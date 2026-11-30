@@ -418,10 +418,8 @@ QWidget *MainWindow::createRoamingPage()
     m_eventList->setRootIsDecorated(false);
     m_eventList->setAlternatingRowColors(true);
     m_eventList->setFrameShape(QFrame::NoFrame);
-    m_eventList->setHeaderLabels({i18nc("@title:column", "Time"),
-                                  i18nc("@title:column", "Event"),
-                                  i18nc("@title:column", "BSSID"),
-                                  i18nc("@title:column", "Details")});
+    m_eventList->setHeaderLabels(
+        {i18nc("@title:column", "Time"), i18nc("@title:column", "Event"), i18nc("@title:column", "BSSID"), i18nc("@title:column", "Details")});
     m_eventList->header()->setSectionResizeMode(QHeaderView::ResizeToContents);
     bottom->addTab(m_eventList, QIcon::fromTheme(u"view-list-text"_s), i18nc("@title:tab", "MLME Events"));
 
@@ -487,10 +485,8 @@ void MainWindow::createDocks()
     m_pointDetails = new QTreeWidget(splitter);
     m_pointDetails->setRootIsDecorated(false);
     m_pointDetails->setAlternatingRowColors(true);
-    m_pointDetails->setHeaderLabels({i18nc("@title:column", "SSID"),
-                                     i18nc("@title:column", "BSSID"),
-                                     i18nc("@title:column", "Ch"),
-                                     i18nc("@title:column", "Signal")});
+    m_pointDetails->setHeaderLabels(
+        {i18nc("@title:column", "SSID"), i18nc("@title:column", "BSSID"), i18nc("@title:column", "Ch"), i18nc("@title:column", "Signal")});
     m_pointDetails->setSortingEnabled(true);
     m_pointDetails->header()->setSectionResizeMode(QHeaderView::ResizeToContents);
     splitter->addWidget(m_pointList);
@@ -531,8 +527,7 @@ void MainWindow::populateInterfaces()
     m_interfaceAction->setItems(names);
 
     if (m_interfaces.isEmpty()) {
-        showMessage(error.isEmpty() ? i18n("No wireless interface in station mode was found.")
-                                    : i18n("Cannot list wireless interfaces: %1", error),
+        showMessage(error.isEmpty() ? i18n("No wireless interface in station mode was found.") : i18n("Cannot list wireless interfaces: %1", error),
                     KMessageWidget::Error);
         m_scanAction->setEnabled(false);
         return;
@@ -684,10 +679,10 @@ void MainWindow::loadFloorPlan()
         return;
     }
     if (!m_survey->points().isEmpty()
-        && KMessageBox::warningContinueCancel(this,
-                                              i18n("The survey already has %1 measurement points. Their positions will not match a different floor plan.",
-                                                   m_survey->points().size()),
-                                              i18nc("@title:window", "Replace Floor Plan"))
+        && KMessageBox::warningContinueCancel(
+               this,
+               i18n("The survey already has %1 measurement points. Their positions will not match a different floor plan.", m_survey->points().size()),
+               i18nc("@title:window", "Replace Floor Plan"))
             != KMessageBox::Continue) {
         return;
     }
@@ -756,7 +751,8 @@ void MainWindow::updatePointDetails()
     }
     QList<QTreeWidgetItem *> items;
     for (const auto &s : p->samples) {
-        auto *item = new QTreeWidgetItem({s.ssid.isEmpty() ? i18n("(hidden)") : s.ssid, s.bssid, QString::number(channelFromFrequency(s.freqMhz)), dbmString(s.signalDbm)});
+        auto *item = new QTreeWidgetItem(
+            {s.ssid.isEmpty() ? i18n("(hidden)") : s.ssid, s.bssid, QString::number(channelFromFrequency(s.freqMhz)), dbmString(s.signalDbm)});
         item->setData(3, Qt::UserRole, s.signalDbm);
         if (s.bssid == p->linkBssid) {
             QFont f = item->font(0);
@@ -1077,8 +1073,8 @@ void MainWindow::exportPointsCsv()
     for (const auto &p : m_survey->points()) {
         for (const auto &s : p.samples) {
             out << p.id << ',' << qRound(p.pos.x()) << ',' << qRound(p.pos.y()) << ',' << p.time.toString(Qt::ISODate) << ',' << csvField(s.ssid) << ','
-                << s.bssid << ',' << s.freqMhz << ',' << channelFromFrequency(s.freqMhz) << ',' << s.signalDbm << ','
-                << (s.bssid == p.linkBssid ? "yes" : "no") << '\n';
+                << s.bssid << ',' << s.freqMhz << ',' << channelFromFrequency(s.freqMhz) << ',' << s.signalDbm << ',' << (s.bssid == p.linkBssid ? "yes" : "no")
+                << '\n';
         }
     }
     out.flush();
@@ -1105,8 +1101,9 @@ void MainWindow::exportRoamingCsv()
     out << "time,from_bssid,to_bssid,auth_algorithm,duration_ms,authorized_ms,signal_before_dbm,signal_after_dbm,success,hard_roam,status,reason,note\n";
     for (const auto &r : m_roaming->roams()) {
         out << QDateTime::fromMSecsSinceEpoch(r.timestampMs).toString(Qt::ISODateWithMs) << ',' << r.fromBssid << ',' << r.toBssid << ','
-            << csvField(r.methodLabel()) << ',' << r.durationMs << ',' << r.authorizedMs << ',' << (std::isnan(r.fromSignalDbm) ? QString() : QString::number(r.fromSignalDbm))
-            << ',' << (std::isnan(r.toSignalDbm) ? QString() : QString::number(r.toSignalDbm)) << ',' << (r.success ? "yes" : "no") << ','
+            << csvField(r.methodLabel()) << ',' << r.durationMs << ',' << r.authorizedMs << ','
+            << (std::isnan(r.fromSignalDbm) ? QString() : QString::number(r.fromSignalDbm)) << ','
+            << (std::isnan(r.toSignalDbm) ? QString() : QString::number(r.toSignalDbm)) << ',' << (r.success ? "yes" : "no") << ','
             << (r.hardRoam ? "yes" : "no") << ',' << r.statusCode << ',' << r.reasonCode << ',' << csvField(r.note) << '\n';
     }
     out.flush();

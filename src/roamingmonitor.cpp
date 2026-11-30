@@ -41,7 +41,7 @@ void RoamingMonitor::setInterface(const WifiInterface &iface)
     m_iface = iface;
     m_currentBssid.clear();
     m_attemptStartMs = 0;
-    if (m_iface.ifindex > 0) {
+    if (m_iface.ifindex > 0 && m_pollingEnabled) {
         m_pollTimer.start();
         poll();
     } else {
@@ -49,10 +49,18 @@ void RoamingMonitor::setInterface(const WifiInterface &iface)
     }
 }
 
-void RoamingMonitor::setLatestScan(const QList<BssInfo> &scan)
+void RoamingMonitor::setLatestScan(const QList<BssInfo> &scan, qint64 nowMs)
 {
     m_latestScan = scan;
-    m_latestScanMs = QDateTime::currentMSecsSinceEpoch();
+    m_latestScanMs = nowMs ? nowMs : QDateTime::currentMSecsSinceEpoch();
+}
+
+void RoamingMonitor::setPollingEnabled(bool enabled)
+{
+    m_pollingEnabled = enabled;
+    if (!enabled) {
+        m_pollTimer.stop();
+    }
 }
 
 const QList<SignalSample> &RoamingMonitor::samples() const
@@ -106,9 +114,6 @@ void RoamingMonitor::clear()
 
 void RoamingMonitor::poll()
 {
-    const qint64 now = QDateTime::currentMSecsSinceEpoch();
-    m_station = Nl80211::station(m_iface.ifindex);
-
     // Refresh SSID from the interface (cheap and keeps the status bar accurate).
     const auto ifaces = Nl80211::interfaces();
     for (const auto &i : ifaces) {
@@ -117,6 +122,12 @@ void RoamingMonitor::poll()
             m_iface.freqMhz = i.freqMhz;
         }
     }
+    processStation(Nl80211::station(m_iface.ifindex), QDateTime::currentMSecsSinceEpoch());
+}
+
+void RoamingMonitor::processStation(const StationInfo &station, qint64 now)
+{
+    m_station = station;
 
     if (m_station.valid) {
         if (m_currentBssid.isEmpty()) {

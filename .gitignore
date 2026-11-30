@@ -1,1 +1,6 @@
 build/
+build-*/
+fuzz/corpus/
+fuzz/artifacts/
+fuzz/logs/
+fuzz-run-*.log

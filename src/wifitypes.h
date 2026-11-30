@@ -18,7 +18,12 @@ struct WifiInterface {
     int freqMhz = 0;
 };
 
-enum class Band { Unknown, Band24, Band5, Band6 };
+enum class Band {
+    Unknown,
+    Band24,
+    Band5,
+    Band6
+};
 
 struct BssInfo {
     QString bssid;
@@ -52,7 +57,10 @@ struct BssInfo {
 
     QString phy; // "a/b/g", "n", "ac", "ax", "be"
 
-    bool ft() const { return mdiePresent && ftAkm; }
+    bool ft() const
+    {
+        return mdiePresent && ftAkm;
+    }
     Band band() const;
     QString bandName() const;
     QString securityLabel() const;

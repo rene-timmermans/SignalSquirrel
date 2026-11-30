@@ -173,6 +173,25 @@ void Survey::touch()
 
 bool Survey::save(const QString &path, QString *error) const
 {
+    QSaveFile file(path);
+    if (!file.open(QIODevice::WriteOnly)) {
+        if (error) {
+            *error = file.errorString();
+        }
+        return false;
+    }
+    file.write(saveToData());
+    if (!file.commit()) {
+        if (error) {
+            *error = file.errorString();
+        }
+        return false;
+    }
+    return true;
+}
+
+QByteArray Survey::saveToData() const
+{
     QJsonObject root;
     root[u"format"_s] = u"signalsquirrel"_s;
     root[u"version"_s] = FormatVersion;
@@ -235,22 +254,7 @@ bool Survey::save(const QString &path, QString *error) const
         });
     }
     root[u"catalogue"_s] = catalogue;
-
-    QSaveFile file(path);
-    if (!file.open(QIODevice::WriteOnly)) {
-        if (error) {
-            *error = file.errorString();
-        }
-        return false;
-    }
-    file.write(QJsonDocument(root).toJson(QJsonDocument::Compact));
-    if (!file.commit()) {
-        if (error) {
-            *error = file.errorString();
-        }
-        return false;
-    }
-    return true;
+    return QJsonDocument(root).toJson(QJsonDocument::Compact);
 }
 
 bool Survey::load(const QString &path, QString *error)
@@ -262,8 +266,13 @@ bool Survey::load(const QString &path, QString *error)
         }
         return false;
     }
+    return loadFromData(file.readAll(), error);
+}
+
+bool Survey::loadFromData(const QByteArray &data, QString *error)
+{
     QJsonParseError parseError;
-    const auto doc = QJsonDocument::fromJson(file.readAll(), &parseError);
+    const auto doc = QJsonDocument::fromJson(data, &parseError);
     if (doc.isNull()) {
         if (error) {
             *error = parseError.errorString();

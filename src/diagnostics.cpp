@@ -209,10 +209,7 @@ QList<Finding> Diagnostics::analyse(const QHash<QString, BssInfo> &catalogue,
     for (int i = 0; i < roams.size(); ++i) {
         const auto &r = roams[i];
         if (!r.success) {
-            out << Finding{Finding::Error,
-                           roaming,
-                           i18n("Roam to %1 failed", r.toBssid.isEmpty() ? i18n("unknown access point") : r.toBssid),
-                           r.note};
+            out << Finding{Finding::Error, roaming, i18n("Roam to %1 failed", r.toBssid.isEmpty() ? i18n("unknown access point") : r.toBssid), r.note};
             continue;
         }
         ++ok;
@@ -233,8 +230,7 @@ QList<Finding> Diagnostics::analyse(const QHash<QString, BssInfo> &catalogue,
                                 "authentication.",
                                 r.methodLabel())};
         }
-        if (i >= 2 && roams[i - 2].fromBssid == r.toBssid && roams[i - 1].toBssid == r.fromBssid
-            && r.timestampMs - roams[i - 2].timestampMs < 30000) {
+        if (i >= 2 && roams[i - 2].fromBssid == r.toBssid && roams[i - 1].toBssid == r.fromBssid && r.timestampMs - roams[i - 2].timestampMs < 30000) {
             out << Finding{Finding::Warning,
                            roaming,
                            i18n("Ping-pong roaming between %1 and %2", r.fromBssid, r.toBssid),
@@ -245,8 +241,7 @@ QList<Finding> Diagnostics::analyse(const QHash<QString, BssInfo> &catalogue,
     if (ok > 0) {
         out << Finding{Finding::Info,
                        roaming,
-                       timed > 0 ? i18np("%1 roam, average %2 ms", "%1 roams, average %2 ms", ok, sum / timed)
-                                 : i18np("%1 roam", "%1 roams", ok),
+                       timed > 0 ? i18np("%1 roam, average %2 ms", "%1 roams, average %2 ms", ok, sum / timed) : i18np("%1 roam", "%1 roams", ok),
                        {}};
     }
     for (const auto &w : sticky) {

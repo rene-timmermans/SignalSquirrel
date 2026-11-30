@@ -60,6 +60,8 @@ public:
 
     bool save(const QString &path, QString *error) const;
     bool load(const QString &path, QString *error);
+    QByteArray saveToData() const;
+    bool loadFromData(const QByteArray &data, QString *error);
 
 Q_SIGNALS:
     void changed();

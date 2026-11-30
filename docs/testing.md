@@ -1,0 +1,45 @@
+# Testing and stability
+
+| Layer | Tool | Command | Runs |
+|---|---|---|---|
+| Unit tests | QtTest via ECM | `ctest --test-dir build` | every change |
+| Sanitized unit tests | ASan + UBSan (clang) | `scripts/quality.sh` | every change |
+| Static analysis | gcc/clang `-Werror`, clang-tidy, clazy, cppcheck, clang-format | `scripts/quality.sh` | every change |
+| Fuzzing | libFuzzer + ASan + UBSan | `scripts/fuzz.sh [seconds] [workers]` | before a release, long runs |
+| Integration | virtme-ng VM, KASAN/KFENCE/UBSAN/lockdep kernel, mac80211_hwsim, hostapd, wpa_supplicant | `itests/run.sh` | before a release |
+
+## Fuzz targets
+
+Ordered by exposure:
+
+1. `fuzz_ieparser`: information elements from beacons/probe responses. Anyone in radio range
+   controls this input, so it is the primary attack surface.
+2. `fuzz_survey`: `.ssq` survey files, including a save/load round-trip check, heatmap rendering and
+   diagnostics on the loaded data.
+3. `fuzz_nl80211`: nl80211 replies and notifications. Only the kernel or root can send these; the
+   harness links `fuzz/nlshim.cpp` so the libnl attribute accessors are instrumented.
+4. `fuzz_roaming`: arbitrary MLME event orders, clock jumps and link samples into the roam
+   state machine, with invariant checks.
+5. `fuzz_heatmap`: interpolation with arbitrary point layouts and values.
+
+Seeds are synthetic (`scripts/make-seeds.py`); no captured network data is committed.
+Crashes land in `fuzz/artifacts/<target>/`, reproduce with `build-fuzz/bin/<target> <file>`.
+
+## Triage
+
+See `docs/known-issues.md` for severity definitions and the open issues. High and critical
+findings stop the cycle and go to the maintainer; medium and low findings without security
+impact move to the next release. Harnesses may skip a known, deferred issue so that a long run
+keeps finding new ones; every such guard references the issue ID and is removed with the fix.
+
+## Further ideas
+
+- Coverage guided review: `-DSIGNALSQUIRREL_COVERAGE=ON` plus `llvm-cov` on the fuzz corpus
+  shows which parser branches the fuzzers never reach.
+- GUI smoke test: start `MainWindow` offscreen with a survey loaded and walk every tab and action
+  under ASan.
+- Hostile radio environment in the VM: a third hostapd with deliberately broken elements
+  (oversized SSID, truncated RSN, MDIE without FT AKM) to test the full kernel→app path.
+- Long running soak test: the itest VM roaming back and forth for hours, watching memory growth
+  (samples list) and kmemleak.
+- Valgrind/heaptrack on a recorded session for leaks and allocation hot spots.

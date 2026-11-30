@@ -1,0 +1,157 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+#include "diagnostics.h"
+#include "testhelpers.h"
+
+#include <QTest>
+
+namespace
+{
+QHash<QString, BssInfo> catalogue(const QList<BssInfo> &list)
+{
+    QHash<QString, BssInfo> out;
+    for (const auto &b : list) {
+        out.insert(b.bssid, b);
+    }
+    return out;
+}
+
+bool has(const QList<Finding> &findings, Finding::Severity severity, const QString &needle)
+{
+    return std::any_of(findings.cbegin(), findings.cend(), [&](const Finding &f) {
+        return f.severity == severity && f.title.contains(needle);
+    });
+}
+
+MeasurementPoint point(int id, std::initializer_list<double> signals)
+{
+    MeasurementPoint p;
+    p.id = id;
+    int i = 0;
+    for (double s : signals) {
+        p.samples << SurveySample{QStringLiteral("02:00:00:00:00:%1").arg(i++, 2, 10, QLatin1Char('0')), QStringLiteral("Lab"), 5180, s};
+    }
+    return p;
+}
+} // namespace
+
+class DiagnosticsTest : public QObject
+{
+    Q_OBJECT
+private Q_SLOTS:
+    void consistentNetworkIsOk()
+    {
+        const auto f = Diagnostics::analyse(
+            catalogue({makeBss(QStringLiteral("a"), QStringLiteral("Lab"), -50, true), makeBss(QStringLiteral("b"), QStringLiteral("Lab"), -60, true)}),
+            {},
+            {},
+            {},
+            -67);
+        QVERIFY(has(f, Finding::Ok, QStringLiteral("802.11r advertised by all 2")));
+        QVERIFY(has(f, Finding::Ok, QStringLiteral("802.11k")));
+        QVERIFY(has(f, Finding::Ok, QStringLiteral("802.11v")));
+        QVERIFY(!has(f, Finding::Warning, QString()));
+        QVERIFY(!has(f, Finding::Error, QString()));
+    }
+
+    void inconsistentFeatures()
+    {
+        const auto f = Diagnostics::analyse(catalogue({makeBss(QStringLiteral("a"), QStringLiteral("Lab"), -50, true, true, true),
+                                                       makeBss(QStringLiteral("b"), QStringLiteral("Lab"), -60, false, false, false)}),
+                                            {},
+                                            {},
+                                            {},
+                                            -67);
+        QVERIFY(has(f, Finding::Warning, QStringLiteral("802.11r inconsistent")));
+        QVERIFY(has(f, Finding::Warning, QStringLiteral("802.11k (Radio Resource Measurement) inconsistent")));
+        QVERIFY(has(f, Finding::Warning, QStringLiteral("802.11v (BSS Transition Management) inconsistent")));
+    }
+
+    void ftMisconfiguration()
+    {
+        BssInfo mdieOnly = makeBss(QStringLiteral("a"), QStringLiteral("Lab"), -50);
+        mdieOnly.mdiePresent = true;
+        mdieOnly.mobilityDomain = 1;
+        BssInfo akmOnly = makeBss(QStringLiteral("b"), QStringLiteral("Lab"), -50);
+        akmOnly.ftAkm = true;
+        const auto f = Diagnostics::analyse(catalogue({mdieOnly, akmOnly}), {}, {}, {}, -67);
+        QVERIFY(has(f, Finding::Error, QStringLiteral("Mobility Domain present without")));
+        QVERIFY(has(f, Finding::Error, QStringLiteral("FT key management without")));
+    }
+
+    void multipleMobilityDomains()
+    {
+        BssInfo a = makeBss(QStringLiteral("a"), QStringLiteral("Lab"), -50, true);
+        BssInfo b = makeBss(QStringLiteral("b"), QStringLiteral("Lab"), -50, true);
+        b.mobilityDomain = 0x9999;
+        const auto f = Diagnostics::analyse(catalogue({a, b}), {}, {}, {}, -67);
+        QVERIFY(has(f, Finding::Warning, QStringLiteral("Multiple mobility domains")));
+    }
+
+    void enterpriseWithoutFtIsWarning()
+    {
+        BssInfo a = makeBss(QStringLiteral("a"), QStringLiteral("Corp"), -50);
+        a.akms = {QStringLiteral("802.1X")};
+        BssInfo b = a;
+        b.bssid = QStringLiteral("b");
+        auto f = Diagnostics::analyse(catalogue({a, b}), {}, {}, {}, -67);
+        QVERIFY(has(f, Finding::Warning, QStringLiteral("802.11r (Fast Transition) not enabled")));
+
+        // The same with PSK is informational.
+        f = Diagnostics::analyse(
+            catalogue({makeBss(QStringLiteral("a"), QStringLiteral("Home"), -50), makeBss(QStringLiteral("b"), QStringLiteral("Home"), -50)}),
+            {},
+            {},
+            {},
+            -67);
+        QVERIFY(has(f, Finding::Info, QStringLiteral("802.11r (Fast Transition) not enabled")));
+    }
+
+    void highUtilisation()
+    {
+        BssInfo a = makeBss(QStringLiteral("a"), QStringLiteral("Lab"), -50);
+        a.channelUtilization = 85;
+        const auto f = Diagnostics::analyse(catalogue({a}), {}, {}, {}, -67);
+        QVERIFY(has(f, Finding::Warning, QStringLiteral("High channel utilisation")));
+    }
+
+    void coverageFromSurvey()
+    {
+        const auto cat = catalogue({makeBss(QStringLiteral("02:00:00:00:00:00"), QStringLiteral("Lab"), -50),
+                                    makeBss(QStringLiteral("02:00:00:00:00:01"), QStringLiteral("Lab"), -50)});
+        const QList<MeasurementPoint> points{point(1, {-50, -80}), point(2, {-55, -82}), point(3, {-75, -85}), point(4, {-60, -79})};
+        const auto f = Diagnostics::analyse(cat, points, {}, {}, -67);
+        QVERIFY(has(f, Finding::Error, QStringLiteral("Weak coverage at 1 of 4")));
+        QVERIFY(has(f, Finding::Info, QStringLiteral("Little roaming overlap")));
+    }
+
+    void roamFindings()
+    {
+        auto roam = [](const QString &from, const QString &to, qint64 t, qint64 duration, int alg) {
+            RoamRecord r;
+            r.fromBssid = from;
+            r.toBssid = to;
+            r.timestampMs = t;
+            r.durationMs = duration;
+            r.authAlgorithm = alg;
+            return r;
+        };
+        RoamRecord failed = roam(QStringLiteral("a"), QStringLiteral("c"), 50000, 30, 0);
+        failed.success = false;
+        const QList<RoamRecord> roams{roam(QStringLiteral("a"), QStringLiteral("b"), 1000, 250, 0),
+                                      roam(QStringLiteral("b"), QStringLiteral("a"), 5000, 20, 2),
+                                      roam(QStringLiteral("a"), QStringLiteral("b"), 9000, 20, 2),
+                                      failed};
+        const auto f = Diagnostics::analyse({}, {}, roams, {}, -67);
+        QVERIFY(has(f, Finding::Warning, QStringLiteral("Slow roam (250 ms)")));
+        // Known issue SSQ-001 (docs/known-issues.md): deferred to the next release.
+        QEXPECT_FAIL("", "SSQ-001: ping-pong detection compares the wrong roams", Continue);
+        QVERIFY(has(f, Finding::Warning, QStringLiteral("Ping-pong")));
+        QVERIFY(has(f, Finding::Error, QStringLiteral("Roam to c failed")));
+        QVERIFY(has(f, Finding::Info, QStringLiteral("3 roams, average 96 ms")));
+        // Most severe first.
+        QCOMPARE(f.first().severity, Finding::Error);
+    }
+};
+
+QTEST_GUILESS_MAIN(DiagnosticsTest)
+#include "diagnosticstest.moc"

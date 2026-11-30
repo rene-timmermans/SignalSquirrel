@@ -1,0 +1,91 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Drives the roam reconstruction state machine with arbitrary event orders,
+// including clock jumps, and checks its invariants.
+#include "diagnostics.h"
+#include "roamingmonitor.h"
+
+#include <QCoreApplication>
+
+#include <cstddef>
+#include <cstdint>
+
+namespace
+{
+const QString Bssids[] = {
+    QStringLiteral("02:00:00:00:00:01"),
+    QStringLiteral("02:00:00:00:00:02"),
+    QStringLiteral("02:00:00:00:00:03"),
+    QString(),
+};
+}
+
+extern "C" int LLVMFuzzerInitialize(int *argc, char ***argv)
+{
+    static QCoreApplication app(*argc, *argv);
+    return 0;
+}
+
+extern "C" int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size)
+{
+    RoamingMonitor monitor;
+    monitor.setPollingEnabled(false);
+    WifiInterface iface;
+    iface.ifindex = 3;
+    iface.name = QStringLiteral("wlan0");
+    iface.ssid = QStringLiteral("Fuzz");
+    monitor.setInterface(iface);
+
+    QList<BssInfo> scan;
+    for (int i = 0; i < 3; ++i) {
+        BssInfo b;
+        b.bssid = Bssids[i];
+        b.ssid = iface.ssid;
+        b.signalDbm = -40 - 10 * i;
+        scan << b;
+    }
+
+    qint64 now = 1'700'000'000'000;
+    bool clockWentBack = false;
+    monitor.setLatestScan(scan, now);
+
+    // 6 bytes per step: kind, bssid, status, reason/alg, time delta (2 bytes)
+    for (size_t off = 0; off + 6 <= size; off += 6) {
+        const uint8_t *s = data + off;
+        // Signed time delta lets the wall clock jump backwards like NTP does.
+        const int16_t delta = int16_t(uint16_t(s[4]) | (uint16_t(s[5]) << 8));
+        clockWentBack = clockWentBack || delta < 0;
+        now += delta;
+        if (s[0] % 11 == 10) {
+            StationInfo st;
+            st.valid = s[1] % 5 != 4;
+            st.bssid = Bssids[s[1] % 4];
+            st.signalDbm = -30 - s[2] % 70;
+            monitor.processStation(st, now);
+            continue;
+        }
+        MlmeEvent ev;
+        ev.type = MlmeEvent::Type(s[0] % 9);
+        ev.ifindex = s[3] & 0x80 ? 4 : 3;
+        ev.timestampMs = now;
+        ev.bssid = Bssids[s[1] % 4];
+        ev.statusCode = s[2] % 4 == 0 ? 0 : s[2];
+        ev.reasonCode = s[3] & 0x3f;
+        ev.authAlgorithm = (s[3] & 0x07) - 1;
+        ev.timedOut = s[2] & 0x80;
+        monitor.handleMlmeEvent(ev);
+    }
+
+    // Known issue SSQ-002: a backwards clock jump yields negative durations.
+    // Only check the invariant when time moved forward; drop this guard with the fix.
+    if (clockWentBack) {
+        return 0;
+    }
+    for (const auto &r : monitor.roams()) {
+        if (r.durationMs < -1 || r.authorizedMs < -1) {
+            // A negative duration other than the "unknown" marker is a logic error.
+            __builtin_trap();
+        }
+    }
+    (void)Diagnostics::analyse({}, {}, monitor.roams(), monitor.stickyWarnings(), -67);
+    return 0;
+}

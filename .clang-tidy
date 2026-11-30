@@ -1,0 +1,32 @@
+---
+# Bug finding checks; style is handled by clang-format (KDE style via ECM).
+Checks: >
+  -*,
+  bugprone-*,
+  -bugprone-easily-swappable-parameters,
+  -bugprone-narrowing-conversions,
+  -bugprone-branch-clone,
+  -bugprone-suspicious-include,
+  -bugprone-signed-bitwise,
+  cert-*,
+  -cert-err58-cpp,
+  clang-analyzer-*,
+  -clang-analyzer-cplusplus.NewDeleteLeaks,
+  concurrency-*,
+  misc-*,
+  -misc-include-cleaner,
+  -misc-non-private-member-variables-in-classes,
+  -misc-no-recursion,
+  -misc-const-correctness,
+  -misc-use-anonymous-namespace,
+  -misc-use-internal-linkage,
+  performance-*,
+  -performance-enum-size,
+  portability-*,
+  -portability-avoid-pragma-once,
+  readability-container-size-empty,
+  readability-misleading-indentation,
+  readability-redundant-control-flow
+WarningsAsErrors: ''
+HeaderFilterRegex: '.*/signalsquirrel/(src|autotests|fuzz|itests)/.*'
+...

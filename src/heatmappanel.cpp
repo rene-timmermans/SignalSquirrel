@@ -177,6 +177,7 @@ void HeatmapPanel::updateVisibility()
 void HeatmapPanel::updateLegend()
 {
     const auto metric = Heatmap::Metric(m_metric->currentData().toInt());
-    const QImage img = Heatmap::legend(metric, QSize(std::max(180, width() - 24), QFontMetrics(font()).height() + 18), font(), palette().color(QPalette::WindowText));
+    const QImage img =
+        Heatmap::legend(metric, QSize(std::max(180, width() - 24), QFontMetrics(font()).height() + 18), font(), palette().color(QPalette::WindowText));
     m_legend->setPixmap(QPixmap::fromImage(img));
 }

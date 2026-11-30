@@ -1,0 +1,174 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+#include "ieparser.h"
+#include "testhelpers.h"
+
+#include <QTest>
+
+class IeParserTest : public QObject
+{
+    Q_OBJECT
+private Q_SLOTS:
+    void channels_data()
+    {
+        QTest::addColumn<int>("freq");
+        QTest::addColumn<int>("channel");
+        QTest::addColumn<int>("band");
+        QTest::newRow("2.4 ch1") << 2412 << 1 << int(Band::Band24);
+        QTest::newRow("2.4 ch13") << 2472 << 13 << int(Band::Band24);
+        QTest::newRow("2.4 ch14") << 2484 << 14 << int(Band::Band24);
+        QTest::newRow("5 ch36") << 5180 << 36 << int(Band::Band5);
+        QTest::newRow("5 ch165") << 5825 << 165 << int(Band::Band5);
+        QTest::newRow("6 ch2") << 5935 << 2 << int(Band::Band6);
+        QTest::newRow("6 ch1") << 5955 << 1 << int(Band::Band6);
+        QTest::newRow("6 ch37") << 6135 << 37 << int(Band::Band6);
+        QTest::newRow("6 ch233") << 7115 << 233 << int(Band::Band6);
+        QTest::newRow("unknown") << 1000 << 0 << int(Band::Unknown);
+    }
+    void channels()
+    {
+        QFETCH(int, freq);
+        QFETCH(int, channel);
+        QFETCH(int, band);
+        QCOMPARE(channelFromFrequency(freq), channel);
+        QCOMPARE(int(bandFromFrequency(freq)), band);
+    }
+
+    void ssidAndRoamingFeatures()
+    {
+        BssInfo bss;
+        bss.freqMhz = 5180;
+        const QByteArray ies = ie(0, {'L', 'a', 'b'}) + rsnIe({2, 4}) + ie(54, {0x34, 0x12, 0x01}) + ie(70, {0x72, 0, 0, 0, 0}) + ie(127, {0, 0, 0x08});
+        parseInformationElements(ies, bss);
+        QCOMPARE(bss.ssid, QStringLiteral("Lab"));
+        QVERIFY(bss.rsn);
+        QCOMPARE(bss.akms, (QStringList{QStringLiteral("PSK"), QStringLiteral("FT-PSK")}));
+        QVERIFY(bss.ftAkm);
+        QVERIFY(bss.mdiePresent);
+        QCOMPARE(bss.mobilityDomain, 0x1234);
+        QVERIFY(bss.ftOverDs);
+        QVERIFY(bss.ft());
+        QVERIFY(bss.rrm);
+        QVERIFY(bss.rrmNeighborReport);
+        QVERIFY(bss.rrmBeaconReport);
+        QVERIFY(bss.btm);
+        QCOMPARE(bss.securityLabel(), QStringLiteral("WPA2-Personal"));
+    }
+
+    void noRoamingFeatures()
+    {
+        BssInfo bss;
+        bss.freqMhz = 2437;
+        parseInformationElements(ie(0, {'x'}) + rsnIe({1}) + ie(127, {0, 0, 0}), bss);
+        QVERIFY(!bss.rrm);
+        QVERIFY(!bss.btm);
+        QVERIFY(!bss.ft());
+        QCOMPARE(bss.securityLabel(), QStringLiteral("WPA2/3-Enterprise"));
+    }
+
+    void mdieWithoutFtAkmIsNotFt()
+    {
+        BssInfo bss;
+        parseInformationElements(rsnIe({2}) + ie(54, {0x01, 0x00, 0x00}), bss);
+        QVERIFY(bss.mdiePresent);
+        QVERIFY(!bss.ftAkm);
+        QVERIFY(!bss.ft());
+    }
+
+    void securityLabels()
+    {
+        BssInfo open;
+        parseInformationElements({}, open);
+        QCOMPARE(open.securityLabel(), QStringLiteral("Open"));
+
+        BssInfo wep;
+        wep.privacy = true;
+        parseInformationElements({}, wep);
+        QCOMPARE(wep.securityLabel(), QStringLiteral("WEP"));
+
+        BssInfo transition;
+        parseInformationElements(rsnIe({2, 8}), transition);
+        QCOMPARE(transition.securityLabel(), QStringLiteral("WPA2/WPA3-Personal"));
+
+        BssInfo sae;
+        parseInformationElements(rsnIe({8, 9}), sae);
+        QCOMPARE(sae.securityLabel(), QStringLiteral("WPA3-Personal"));
+        QVERIFY(sae.ftAkm);
+
+        BssInfo owe;
+        parseInformationElements(rsnIe({18}), owe);
+        QCOMPARE(owe.securityLabel(), QStringLiteral("OWE"));
+    }
+
+    void bssLoad()
+    {
+        BssInfo bss;
+        parseInformationElements(ie(11, {12, 0, 255, 0, 0}), bss);
+        QCOMPARE(bss.stationCount, 12);
+        QCOMPARE(bss.channelUtilization, 100);
+    }
+
+    void widthsAndPhy()
+    {
+        BssInfo ht40;
+        ht40.freqMhz = 5180;
+        parseInformationElements(ie(45, {0, 0}) + ie(61, {36, 0x05, 0, 0, 0}), ht40);
+        QCOMPARE(ht40.widthMhz, 40);
+        QCOMPARE(ht40.phy, QStringLiteral("n"));
+
+        BssInfo vht80;
+        vht80.freqMhz = 5180;
+        parseInformationElements(ie(191, {0}) + ie(192, {1, 42, 0}), vht80);
+        QCOMPARE(vht80.widthMhz, 80);
+        QCOMPARE(vht80.phy, QStringLiteral("ac"));
+
+        BssInfo vht160;
+        parseInformationElements(ie(192, {1, 42, 50}), vht160);
+        QCOMPARE(vht160.widthMhz, 160);
+
+        // HE operation with 6 GHz Operation Information present (params bit 17), 160 MHz.
+        BssInfo he6;
+        he6.freqMhz = 6135;
+        parseInformationElements(ie(255, {35, 0}) + ie(255, {36, 0x00, 0x00, 0x02, 0x00, 0xfc, 0xff, 37, 0x03, 39, 47, 0}), he6);
+        QCOMPARE(he6.widthMhz, 160);
+        QCOMPARE(he6.phy, QStringLiteral("ax"));
+
+        BssInfo eht;
+        parseInformationElements(ie(255, {35}) + ie(255, {108}), eht);
+        QCOMPARE(eht.phy, QStringLiteral("be"));
+
+        BssInfo legacy;
+        legacy.freqMhz = 2412;
+        parseInformationElements({}, legacy);
+        QCOMPARE(legacy.phy, QStringLiteral("b/g"));
+    }
+
+    void truncatedInputStopsCleanly()
+    {
+        BssInfo bss;
+        QByteArray ies = ie(0, {'a', 'b'});
+        ies.append(char(48));
+        ies.append(char(40)); // claims 40 bytes, none follow
+        parseInformationElements(ies, bss);
+        QCOMPARE(bss.ssid, QStringLiteral("ab"));
+        QVERIFY(!bss.rsn);
+    }
+
+    void truncatedRsnBody()
+    {
+        BssInfo bss;
+        // AKM count says 5 but only one suite present.
+        parseInformationElements(ie(48, {1, 0, 0, 0x0f, 0xac, 4, 1, 0, 0, 0x0f, 0xac, 4, 5, 0, 0, 0x0f, 0xac, 2}), bss);
+        QCOMPARE(bss.akms, QStringList{QStringLiteral("PSK")});
+    }
+
+    void wpa1VendorElement()
+    {
+        BssInfo bss;
+        parseInformationElements(ie(221, {0x00, 0x50, 0xf2, 0x01, 1, 0, 0x00, 0x50, 0xf2, 2, 1, 0, 0x00, 0x50, 0xf2, 2, 1, 0, 0x00, 0x50, 0xf2, 2}), bss);
+        QVERIFY(bss.wpa1);
+        QVERIFY(!bss.rsn);
+    }
+};
+
+QTEST_GUILESS_MAIN(IeParserTest)
+#include "ieparsertest.moc"

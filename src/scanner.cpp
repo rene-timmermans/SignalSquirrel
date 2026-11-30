@@ -97,10 +97,11 @@ void Scanner::requestScan()
     if (!Nl80211::triggerScan(m_iface.ifindex, &error)) {
         m_scanning = false;
         m_timeout.stop();
-        Q_EMIT scanFailed(i18n("Cannot start a scan on %1: %2. The interface is not managed by NetworkManager and a direct scan "
-                               "requires CAP_NET_ADMIN.",
-                               m_iface.name,
-                               error));
+        Q_EMIT scanFailed(
+            i18n("Cannot start a scan on %1: %2. The interface is not managed by NetworkManager and a direct scan "
+                 "requires CAP_NET_ADMIN.",
+                 m_iface.name,
+                 error));
     }
 }
 

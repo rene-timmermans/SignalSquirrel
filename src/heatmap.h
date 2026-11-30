@@ -16,7 +16,12 @@ enum class Metric {
     LinkSignal, // the signal of the associated link while measuring
 };
 
-enum class BandFilter { All, Band24, Band5, Band6 };
+enum class BandFilter {
+    All,
+    Band24,
+    Band5,
+    Band6
+};
 
 struct Settings {
     Metric metric = Metric::StrongestSignal;

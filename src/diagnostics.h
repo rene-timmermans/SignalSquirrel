@@ -5,7 +5,12 @@
 #include "survey.h"
 
 struct Finding {
-    enum Severity { Ok, Info, Warning, Error };
+    enum Severity {
+        Ok,
+        Info,
+        Warning,
+        Error
+    };
     Severity severity = Info;
     QString scope; // SSID, BSSID or "Roaming"
     QString title;

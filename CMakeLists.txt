@@ -13,11 +13,37 @@ include(KDECMakeSettings)
 include(KDECompilerSettings NO_POLICY_SCOPE)
 include(ECMSetupVersion)
 include(FeatureSummary)
+include(KDEClangFormat)
 
+option(SIGNALSQUIRREL_SANITIZE "Build with AddressSanitizer and UndefinedBehaviorSanitizer" OFF)
+option(SIGNALSQUIRREL_FUZZ "Build the libFuzzer targets (clang only, implies sanitizers)" OFF)
+option(SIGNALSQUIRREL_WERROR "Treat compiler warnings as errors" OFF)
+option(SIGNALSQUIRREL_COVERAGE "Build with clang source based coverage" OFF)
+
+if(SIGNALSQUIRREL_SANITIZE OR SIGNALSQUIRREL_FUZZ)
+    # Abort on the first UB report so tests and fuzzers fail loudly.
+    add_compile_options(-fsanitize=address,undefined -fno-sanitize-recover=all -fno-omit-frame-pointer)
+    add_link_options(-fsanitize=address,undefined)
+endif()
+if(SIGNALSQUIRREL_FUZZ AND NOT CMAKE_CXX_COMPILER_ID MATCHES "Clang")
+    message(FATAL_ERROR "SIGNALSQUIRREL_FUZZ requires clang (libFuzzer)")
+endif()
+if(SIGNALSQUIRREL_WERROR)
+    add_compile_options(-Werror)
+endif()
+if(SIGNALSQUIRREL_COVERAGE)
+    add_compile_options(-fprofile-instr-generate -fcoverage-mapping)
+    add_link_options(-fprofile-instr-generate)
+endif()
+
+set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 
 find_package(Qt6 ${QT_MIN_VERSION} REQUIRED COMPONENTS Core Gui Widgets DBus)
+if(BUILD_TESTING)
+    find_package(Qt6 ${QT_MIN_VERSION} REQUIRED COMPONENTS Test)
+endif()
 find_package(KF6 ${KF_MIN_VERSION} REQUIRED COMPONENTS
     CoreAddons
     I18n
@@ -35,6 +61,16 @@ pkg_check_modules(LIBNL REQUIRED IMPORTED_TARGET libnl-3.0 libnl-genl-3.0)
 ecm_setup_version(${PROJECT_VERSION} VARIABLE_PREFIX SIGNALSQUIRREL VERSION_HEADER ${CMAKE_CURRENT_BINARY_DIR}/signalsquirrel_version.h)
 
 add_subdirectory(src)
+if(BUILD_TESTING)
+    add_subdirectory(autotests)
+    add_subdirectory(itests)
+endif()
+if(SIGNALSQUIRREL_FUZZ)
+    add_subdirectory(fuzz)
+endif()
+
+file(GLOB_RECURSE ALL_CLANG_FORMAT_SOURCE_FILES src/*.cpp src/*.h autotests/*.cpp fuzz/*.cpp itests/*.cpp)
+kde_clang_format(${ALL_CLANG_FORMAT_SOURCE_FILES})
 
 install(FILES com.infodatek.signalsquirrel.desktop DESTINATION ${KDE_INSTALL_APPDIR})
 install(FILES com.infodatek.signalsquirrel.metainfo.xml DESTINATION ${KDE_INSTALL_METAINFODIR})

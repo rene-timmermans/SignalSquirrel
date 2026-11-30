@@ -116,6 +116,8 @@ QVariant NetworkModel::data(const QModelIndex &index, int role) const
             return QString(u"802.11"_s + b.phy);
         case LastSeen:
             return i18nc("@item seconds ago", "%1 s", QString::number(b.seenMsAgo / 1000.0, 'f', 1));
+        default:
+            break;
         }
     }
 
@@ -228,6 +230,8 @@ QVariant NetworkModel::headerData(int section, Qt::Orientation orientation, int 
             return i18nc("@title:column", "Standard");
         case LastSeen:
             return i18nc("@title:column", "Last Seen");
+        default:
+            break;
         }
     }
     if (role == Qt::ToolTipRole) {

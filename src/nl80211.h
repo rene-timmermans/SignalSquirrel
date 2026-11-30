@@ -5,9 +5,12 @@
 
 #include <QObject>
 
+#include <optional>
+
 class QSocketNotifier;
 struct nl_sock;
 struct nl_msg;
+struct nlattr;
 
 // Synchronous nl80211 queries. None of these require elevated privileges,
 // except triggerScan() which needs CAP_NET_ADMIN.
@@ -17,6 +20,24 @@ QList<WifiInterface> interfaces(QString *error = nullptr);
 QList<BssInfo> scanDump(int ifindex, QString *error = nullptr);
 StationInfo station(int ifindex, QString *error = nullptr);
 bool triggerScan(int ifindex, QString *error = nullptr);
+
+// Pure parsers for nl80211 replies and notifications (no I/O).
+// tb must hold NL80211_ATTR_MAX + 1 entries.
+namespace Parse
+{
+enum class EventKind {
+    None,
+    ScanResults,
+    ScanAborted,
+    Mlme
+};
+
+int genlAttributes(nl_msg *msg, nlattr **tb);
+std::optional<WifiInterface> interfaceAttrs(nlattr **tb);
+std::optional<BssInfo> scanAttrs(nlattr **tb);
+void stationAttrs(nlattr **tb, StationInfo &station);
+EventKind eventAttrs(int cmd, nlattr **tb, MlmeEvent &event);
+}
 }
 
 // Listens to the nl80211 "mlme" and "scan" multicast groups.

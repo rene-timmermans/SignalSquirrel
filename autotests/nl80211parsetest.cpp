@@ -1,0 +1,188 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+#include "nl80211.h"
+#include "testhelpers.h"
+
+#include <QTest>
+
+#include <linux/nl80211.h>
+#include <netlink/genl/genl.h>
+
+namespace
+{
+const quint8 ApMac[6] = {0x02, 0x11, 0x22, 0x33, 0x44, 0x55};
+
+struct Message {
+    explicit Message(quint8 cmd)
+    {
+        msg = nlmsg_alloc();
+        genlmsg_put(msg, 0, 0, 0x1c, 0, 0, cmd, 0);
+    }
+    ~Message()
+    {
+        nlmsg_free(msg);
+    }
+    int parse()
+    {
+        return Nl80211::Parse::genlAttributes(msg, tb);
+    }
+    nl_msg *msg;
+    nlattr *tb[NL80211_ATTR_MAX + 1];
+};
+} // namespace
+
+class Nl80211ParseTest : public QObject
+{
+    Q_OBJECT
+private Q_SLOTS:
+    void interfaceReply()
+    {
+        Message m(NL80211_CMD_NEW_INTERFACE);
+        nla_put_u32(m.msg, NL80211_ATTR_IFINDEX, 7);
+        nla_put_string(m.msg, NL80211_ATTR_IFNAME, "wlan0");
+        nla_put_u32(m.msg, NL80211_ATTR_IFTYPE, NL80211_IFTYPE_STATION);
+        nla_put(m.msg, NL80211_ATTR_MAC, 6, ApMac);
+        nla_put(m.msg, NL80211_ATTR_SSID, 3, "Lab");
+        nla_put_u32(m.msg, NL80211_ATTR_WIPHY_FREQ, 5180);
+        m.parse();
+        const auto iface = Nl80211::Parse::interfaceAttrs(m.tb);
+        QVERIFY(iface);
+        QCOMPARE(iface->ifindex, 7);
+        QCOMPARE(iface->name, QStringLiteral("wlan0"));
+        QCOMPARE(iface->iftype, int(NL80211_IFTYPE_STATION));
+        QCOMPARE(iface->mac, QStringLiteral("02:11:22:33:44:55"));
+        QCOMPARE(iface->ssid, QStringLiteral("Lab"));
+        QCOMPARE(iface->freqMhz, 5180);
+    }
+
+    void interfaceWithoutIndexIsRejected()
+    {
+        Message m(NL80211_CMD_NEW_INTERFACE);
+        nla_put_string(m.msg, NL80211_ATTR_IFNAME, "wlan0");
+        m.parse();
+        QVERIFY(!Nl80211::Parse::interfaceAttrs(m.tb));
+    }
+
+    void scanResult()
+    {
+        Message m(NL80211_CMD_NEW_SCAN_RESULTS);
+        nla_put_u32(m.msg, NL80211_ATTR_IFINDEX, 7);
+        nlattr *bss = nla_nest_start(m.msg, NL80211_ATTR_BSS);
+        nla_put(m.msg, NL80211_BSS_BSSID, 6, ApMac);
+        nla_put_u32(m.msg, NL80211_BSS_FREQUENCY, 2437);
+        nla_put_u32(m.msg, NL80211_BSS_SIGNAL_MBM, quint32(-6150));
+        nla_put_u32(m.msg, NL80211_BSS_SEEN_MS_AGO, 1200);
+        nla_put_u32(m.msg, NL80211_BSS_STATUS, NL80211_BSS_STATUS_ASSOCIATED);
+        nla_put_u16(m.msg, NL80211_BSS_CAPABILITY, 1 << 4);
+        const QByteArray ies = ie(0, {'L', 'a', 'b'}) + rsnIe({2, 4}) + ie(54, {0x34, 0x12, 0x00}) + ie(70, {0x02, 0, 0, 0, 0});
+        nla_put(m.msg, NL80211_BSS_INFORMATION_ELEMENTS, int(ies.size()), ies.constData());
+        nla_nest_end(m.msg, bss);
+        QCOMPARE(m.parse(), int(NL80211_CMD_NEW_SCAN_RESULTS));
+
+        const auto info = Nl80211::Parse::scanAttrs(m.tb);
+        QVERIFY(info);
+        QCOMPARE(info->bssid, QStringLiteral("02:11:22:33:44:55"));
+        QCOMPARE(info->freqMhz, 2437);
+        QCOMPARE(info->channel, 6);
+        QCOMPARE(info->signalDbm, -61.5);
+        QCOMPARE(info->seenMsAgo, 1200);
+        QVERIFY(info->associated);
+        QVERIFY(info->privacy);
+        QCOMPARE(info->ssid, QStringLiteral("Lab"));
+        QVERIFY(info->ft());
+        QVERIFY(info->rrmNeighborReport);
+    }
+
+    void scanResultFallsBackToBeaconIes()
+    {
+        Message m(NL80211_CMD_NEW_SCAN_RESULTS);
+        nlattr *bss = nla_nest_start(m.msg, NL80211_ATTR_BSS);
+        nla_put(m.msg, NL80211_BSS_BSSID, 6, ApMac);
+        const QByteArray ies = ie(0, {'B'});
+        nla_put(m.msg, NL80211_BSS_BEACON_IES, int(ies.size()), ies.constData());
+        nla_nest_end(m.msg, bss);
+        m.parse();
+        const auto info = Nl80211::Parse::scanAttrs(m.tb);
+        QVERIFY(info);
+        QCOMPARE(info->ssid, QStringLiteral("B"));
+    }
+
+    void station()
+    {
+        Message m(NL80211_CMD_NEW_STATION);
+        nla_put(m.msg, NL80211_ATTR_MAC, 6, ApMac);
+        nlattr *sta = nla_nest_start(m.msg, NL80211_ATTR_STA_INFO);
+        nla_put_u8(m.msg, NL80211_STA_INFO_SIGNAL, quint8(qint8(-55)));
+        nla_put_u8(m.msg, NL80211_STA_INFO_SIGNAL_AVG, quint8(qint8(-57)));
+        nlattr *rate = nla_nest_start(m.msg, NL80211_STA_INFO_TX_BITRATE);
+        nla_put_u32(m.msg, NL80211_RATE_INFO_BITRATE32, 8667);
+        nla_nest_end(m.msg, rate);
+        nla_put_u32(m.msg, NL80211_STA_INFO_TX_RETRIES, 42);
+        nla_put_u32(m.msg, NL80211_STA_INFO_BEACON_LOSS, 3);
+        nla_nest_end(m.msg, sta);
+        m.parse();
+        StationInfo st;
+        Nl80211::Parse::stationAttrs(m.tb, st);
+        QVERIFY(st.valid);
+        QCOMPARE(st.bssid, QStringLiteral("02:11:22:33:44:55"));
+        QCOMPARE(st.signalDbm, -55.0);
+        QCOMPARE(st.signalAvgDbm, -57.0);
+        QCOMPARE(st.txBitrateMbps, 866.7);
+        QCOMPARE(st.txRetries, 42u);
+        QCOMPARE(st.beaconLoss, 3u);
+    }
+
+    void authenticateEventCarriesAlgorithm()
+    {
+        Message m(NL80211_CMD_AUTHENTICATE);
+        nla_put_u32(m.msg, NL80211_ATTR_IFINDEX, 7);
+        quint8 frame[30] = {0xb0, 0x00};
+        memcpy(frame + 16, ApMac, 6);
+        frame[24] = 2; // FT
+        frame[26] = 2; // transaction sequence
+        frame[28] = 0; // status
+        nla_put(m.msg, NL80211_ATTR_FRAME, sizeof(frame), frame);
+        const int cmd = m.parse();
+        MlmeEvent ev;
+        QCOMPARE(Nl80211::Parse::eventAttrs(cmd, m.tb, ev), Nl80211::Parse::EventKind::Mlme);
+        QCOMPARE(ev.type, MlmeEvent::Authenticate);
+        QCOMPARE(ev.ifindex, 7);
+        QCOMPARE(ev.bssid, QStringLiteral("02:11:22:33:44:55"));
+        QCOMPARE(ev.authAlgorithm, 2);
+        QCOMPARE(ev.statusCode, 0);
+    }
+
+    void disconnectEvent()
+    {
+        Message m(NL80211_CMD_DISCONNECT);
+        nla_put_u32(m.msg, NL80211_ATTR_IFINDEX, 7);
+        nla_put_u16(m.msg, NL80211_ATTR_REASON_CODE, 8);
+        nla_put_flag(m.msg, NL80211_ATTR_DISCONNECTED_BY_AP);
+        const int cmd = m.parse();
+        MlmeEvent ev;
+        QCOMPARE(Nl80211::Parse::eventAttrs(cmd, m.tb, ev), Nl80211::Parse::EventKind::Mlme);
+        QCOMPARE(ev.type, MlmeEvent::Disconnect);
+        QCOMPARE(ev.reasonCode, 8);
+        QVERIFY(ev.byAp);
+    }
+
+    void scanNotifications()
+    {
+        {
+            Message m(NL80211_CMD_NEW_SCAN_RESULTS);
+            nla_put_u32(m.msg, NL80211_ATTR_IFINDEX, 9);
+            const int cmd = m.parse();
+            MlmeEvent ev;
+            QCOMPARE(Nl80211::Parse::eventAttrs(cmd, m.tb, ev), Nl80211::Parse::EventKind::ScanResults);
+            QCOMPARE(ev.ifindex, 9);
+        }
+        {
+            Message m(NL80211_CMD_GET_WIPHY);
+            const int cmd = m.parse();
+            MlmeEvent ev;
+            QCOMPARE(Nl80211::Parse::eventAttrs(cmd, m.tb, ev), Nl80211::Parse::EventKind::None);
+        }
+    }
+};
+
+QTEST_GUILESS_MAIN(Nl80211ParseTest)
+#include "nl80211parsetest.moc"

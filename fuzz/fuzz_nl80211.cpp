@@ -1,0 +1,43 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// nl80211 replies and notifications. Only the kernel (or root) can send these,
+// so findings here are robustness issues against driver bugs.
+#include "nl80211.h"
+
+#include <linux/nl80211.h>
+#include <netlink/genl/genl.h>
+
+#include <cstddef>
+#include <cstdint>
+
+extern "C" int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size)
+{
+    if (size < 1) {
+        return 0;
+    }
+    const int cmd = data[0];
+    const size_t payload = size - 1;
+
+    nl_msg *msg = nlmsg_alloc_size(NLMSG_HDRLEN + GENL_HDRLEN + NLMSG_ALIGN(payload) + NLMSG_ALIGNTO);
+    if (!msg) {
+        return 0;
+    }
+    genlmsg_put(msg, 0, 0, 0x1c, 0, 0, uint8_t(cmd), 0);
+    if (payload > 0 && nlmsg_append(msg, const_cast<uint8_t *>(data + 1), payload, NLMSG_ALIGNTO) < 0) {
+        nlmsg_free(msg);
+        return 0;
+    }
+
+    nlattr *tb[NL80211_ATTR_MAX + 1];
+    const int parsedCmd = Nl80211::Parse::genlAttributes(msg, tb);
+    (void)Nl80211::Parse::interfaceAttrs(tb);
+    if (auto bss = Nl80211::Parse::scanAttrs(tb)) {
+        (void)bss->securityLabel();
+    }
+    StationInfo station;
+    Nl80211::Parse::stationAttrs(tb, station);
+    MlmeEvent event;
+    (void)Nl80211::Parse::eventAttrs(parsedCmd, tb, event);
+
+    nlmsg_free(msg);
+    return 0;
+}

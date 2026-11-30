@@ -1,0 +1,161 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+#include "roamingmonitor.h"
+#include "testhelpers.h"
+
+#include <QTest>
+
+namespace
+{
+const QString A = QStringLiteral("02:00:00:00:00:0a");
+const QString B = QStringLiteral("02:00:00:00:00:0b");
+constexpr qint64 T0 = 1'700'000'000'000;
+}
+
+class RoamingTest : public QObject
+{
+    Q_OBJECT
+
+    std::unique_ptr<RoamingMonitor> monitor;
+
+    void station(const QString &bssid, double signal, qint64 t)
+    {
+        StationInfo st;
+        st.valid = !bssid.isEmpty();
+        st.bssid = bssid;
+        st.signalDbm = signal;
+        monitor->processStation(st, t);
+    }
+
+    void sendEvent(MlmeEvent::Type type, const QString &bssid, qint64 t, int status = -1, int alg = -1, int ifindex = 3)
+    {
+        MlmeEvent ev;
+        ev.type = type;
+        ev.ifindex = ifindex;
+        ev.bssid = bssid;
+        ev.timestampMs = t;
+        ev.statusCode = status;
+        ev.authAlgorithm = alg;
+        monitor->handleMlmeEvent(ev);
+    }
+
+private Q_SLOTS:
+    void init()
+    {
+        monitor = std::make_unique<RoamingMonitor>();
+        monitor->setPollingEnabled(false);
+        WifiInterface iface;
+        iface.ifindex = 3;
+        iface.name = QStringLiteral("wlan0");
+        iface.ssid = QStringLiteral("Lab");
+        monitor->setInterface(iface);
+        station(A, -60, T0);
+    }
+
+    void fastTransitionRoam()
+    {
+        sendEvent(MlmeEvent::Authenticate, B, T0 + 1000, 0, 2);
+        sendEvent(MlmeEvent::Associate, B, T0 + 1012, 0);
+        sendEvent(MlmeEvent::Connect, B, T0 + 1020, 0);
+        QCOMPARE(monitor->roams().size(), 1);
+        const RoamRecord r = monitor->roams().first();
+        QCOMPARE(r.fromBssid, A);
+        QCOMPARE(r.toBssid, B);
+        QCOMPARE(r.authAlgorithm, 2);
+        QCOMPARE(r.durationMs, 20);
+        QCOMPARE(r.fromSignalDbm, -60.0);
+        QVERIFY(r.success);
+        QVERIFY(!r.hardRoam);
+    }
+
+    void portAuthorizedAddsTime()
+    {
+        sendEvent(MlmeEvent::Authenticate, B, T0 + 1000, 0, 0);
+        sendEvent(MlmeEvent::Connect, B, T0 + 1030, 0);
+        sendEvent(MlmeEvent::PortAuthorized, B, T0 + 1080);
+        QCOMPARE(monitor->roams().first().authorizedMs, 80);
+    }
+
+    void hardRoamAfterDisconnect()
+    {
+        sendEvent(MlmeEvent::Disconnect, QString(), T0 + 1000);
+        sendEvent(MlmeEvent::Authenticate, B, T0 + 1500, 0, 0);
+        sendEvent(MlmeEvent::Connect, B, T0 + 1800, 0);
+        QCOMPARE(monitor->roams().size(), 1);
+        QVERIFY(monitor->roams().first().hardRoam);
+        QCOMPARE(monitor->roams().first().durationMs, 800);
+    }
+
+    void rejectedAssociation()
+    {
+        sendEvent(MlmeEvent::Authenticate, B, T0 + 1000, 0, 0);
+        sendEvent(MlmeEvent::Connect, B, T0 + 1100, 17);
+        QCOMPARE(monitor->roams().size(), 1);
+        QVERIFY(!monitor->roams().first().success);
+        QCOMPARE(monitor->roams().first().statusCode, 17);
+    }
+
+    void offloadedRoamDetectedByPolling()
+    {
+        station(B, -55, T0 + 500);
+        QCOMPARE(monitor->roams().size(), 1);
+        const RoamRecord r = monitor->roams().first();
+        QCOMPARE(r.fromBssid, A);
+        QCOMPARE(r.toBssid, B);
+        QCOMPARE(r.durationMs, -1);
+        QVERIFY(!r.note.isEmpty());
+    }
+
+    void attemptTimesOut()
+    {
+        sendEvent(MlmeEvent::Authenticate, B, T0 + 1000, 0, 0);
+        station(QString(), NAN, T0 + 17000);
+        QCOMPARE(monitor->roams().size(), 1);
+        QVERIFY(!monitor->roams().first().success);
+    }
+
+    void otherInterfacesAreIgnored()
+    {
+        sendEvent(MlmeEvent::Authenticate, B, T0 + 1000, 0, 2, 99);
+        sendEvent(MlmeEvent::Connect, B, T0 + 1010, 0, -1, 99);
+        QVERIFY(monitor->roams().isEmpty());
+        QVERIFY(monitor->events().isEmpty());
+    }
+
+    void stickyClient()
+    {
+        monitor->setLatestScan({makeBss(A, QStringLiteral("Lab"), -80), makeBss(B, QStringLiteral("Lab"), -50)}, T0);
+        for (qint64 t = 0; t <= 12000; t += 500) {
+            station(A, -80, T0 + t);
+        }
+        QCOMPARE(monitor->stickyWarnings().size(), 1);
+        QCOMPARE(monitor->stickyWarnings().first().betterBssid, B);
+
+        // Not repeated within a minute.
+        for (qint64 t = 12500; t <= 30000; t += 500) {
+            station(A, -80, T0 + t);
+        }
+        QCOMPARE(monitor->stickyWarnings().size(), 1);
+    }
+
+    void noStickyWithoutBetterAp()
+    {
+        monitor->setLatestScan({makeBss(A, QStringLiteral("Lab"), -80), makeBss(B, QStringLiteral("Lab"), -78)}, T0);
+        for (qint64 t = 0; t <= 12000; t += 500) {
+            station(A, -80, T0 + t);
+        }
+        QVERIFY(monitor->stickyWarnings().isEmpty());
+    }
+
+    void clearResetsLogs()
+    {
+        sendEvent(MlmeEvent::Authenticate, B, T0 + 1000, 0, 2);
+        sendEvent(MlmeEvent::Connect, B, T0 + 1020, 0);
+        monitor->clear();
+        QVERIFY(monitor->roams().isEmpty());
+        QVERIFY(monitor->events().isEmpty());
+        QVERIFY(monitor->samples().isEmpty());
+    }
+};
+
+QTEST_GUILESS_MAIN(RoamingTest)
+#include "roamingtest.moc"

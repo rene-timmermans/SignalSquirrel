@@ -1,0 +1,185 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Integration test against real cfg80211/mac80211 via mac80211_hwsim.
+// Expects the environment prepared by itests/guest.sh (two FT/11k/11v APs and a
+// connected station). Not meant to run on a normal workstation.
+#include "diagnostics.h"
+#include "nl80211.h"
+#include "roamingmonitor.h"
+
+#include <QProcess>
+#include <QSignalSpy>
+#include <QTest>
+
+namespace
+{
+QString env(const char *name)
+{
+    return qEnvironmentVariable(name);
+}
+
+QString wpaCli(const QStringList &args)
+{
+    QProcess p;
+    p.start(QStringLiteral("wpa_cli"), QStringList{QStringLiteral("-i"), env("SSQ_STA_IF")} + args);
+    p.waitForFinished(10000);
+    return QString::fromLocal8Bit(p.readAllStandardOutput()).trimmed();
+}
+
+QString hostapdCli(const QString &iface, const QStringList &args)
+{
+    QProcess p;
+    p.start(QStringLiteral("hostapd_cli"), QStringList{QStringLiteral("-i"), iface} + args);
+    p.waitForFinished(10000);
+    return QString::fromLocal8Bit(p.readAllStandardOutput()).trimmed();
+}
+} // namespace
+
+class IntegrationTest : public QObject
+{
+    Q_OBJECT
+
+    WifiInterface sta;
+    QString ap1;
+    QString ap2;
+    QString ssid;
+
+    QList<BssInfo> freshScan()
+    {
+        Nl80211Monitor monitor;
+        QString error;
+        if (!monitor.start(&error)) {
+            qWarning() << error;
+            return {};
+        }
+        QSignalSpy ready(&monitor, &Nl80211Monitor::scanResultsReady);
+        if (!Nl80211::triggerScan(sta.ifindex, &error)) {
+            qWarning() << "trigger scan:" << error;
+            return {};
+        }
+        ready.wait(15000);
+        return Nl80211::scanDump(sta.ifindex);
+    }
+
+    QString currentBssid()
+    {
+        return Nl80211::station(sta.ifindex).bssid;
+    }
+
+private Q_SLOTS:
+    void initTestCase()
+    {
+        ap1 = env("SSQ_AP1_BSSID");
+        ap2 = env("SSQ_AP2_BSSID");
+        ssid = env("SSQ_SSID");
+        if (ap1.isEmpty() || ap2.isEmpty() || env("SSQ_STA_IF").isEmpty()) {
+            QSKIP("Not inside the integration test VM (run itests/run.sh)");
+        }
+        const auto ifaces = Nl80211::interfaces();
+        for (const auto &i : ifaces) {
+            if (i.name == env("SSQ_STA_IF")) {
+                sta = i;
+            }
+        }
+        QVERIFY2(sta.ifindex > 0, "station interface not found");
+    }
+
+    void interfaceReportsAssociation()
+    {
+        const auto ifaces = Nl80211::interfaces();
+        auto it = std::find_if(ifaces.cbegin(), ifaces.cend(), [&](const WifiInterface &i) {
+            return i.ifindex == sta.ifindex;
+        });
+        QVERIFY(it != ifaces.cend());
+        QCOMPARE(it->ssid, ssid);
+        QVERIFY(it->freqMhz > 0);
+    }
+
+    void stationInfo()
+    {
+        const StationInfo st = Nl80211::station(sta.ifindex);
+        QVERIFY(st.valid);
+        QVERIFY(st.bssid == ap1 || st.bssid == ap2);
+        QVERIFY(!std::isnan(st.signalDbm));
+    }
+
+    void scanSeesBothApsWithRoamingFeatures()
+    {
+        const auto results = freshScan();
+        int found = 0;
+        for (const auto &b : results) {
+            if (b.bssid != ap1 && b.bssid != ap2) {
+                continue;
+            }
+            ++found;
+            QCOMPARE(b.ssid, ssid);
+            QVERIFY2(b.rrm && b.rrmNeighborReport, qPrintable(b.bssid));
+            QVERIFY2(b.btm, qPrintable(b.bssid));
+            QVERIFY2(b.ft(), qPrintable(b.bssid));
+            QCOMPARE(b.mobilityDomain, 0xa1b2);
+            QVERIFY(b.akms.contains(QStringLiteral("FT-PSK")));
+            QVERIFY(b.seenMsAgo < 15000);
+        }
+        QCOMPARE(found, 2);
+
+        QHash<QString, BssInfo> cat;
+        for (const auto &b : results) {
+            if (b.ssid == ssid) {
+                cat.insert(b.bssid, b);
+            }
+        }
+        const auto findings = Diagnostics::analyse(cat, {}, {}, {}, -67);
+        for (const auto &f : findings) {
+            QVERIFY2(f.severity < Finding::Warning, qPrintable(f.title));
+        }
+    }
+
+    void fastTransitionRoamIsReconstructed()
+    {
+        // Make sure the supplicant knows both BSSes.
+        freshScan();
+        RoamingMonitor monitor;
+        Nl80211Monitor events;
+        QVERIFY(events.start());
+        connect(&events, &Nl80211Monitor::mlmeEvent, &monitor, &RoamingMonitor::handleMlmeEvent);
+        monitor.setInterface(sta);
+        QTest::qWait(600);
+
+        const QString from = currentBssid();
+        const QString to = from == ap1 ? ap2 : ap1;
+        QSignalSpy recorded(&monitor, &RoamingMonitor::roamRecorded);
+        QCOMPARE(wpaCli({QStringLiteral("roam"), to}), QStringLiteral("OK"));
+        QVERIFY(recorded.wait(10000));
+        QTRY_COMPARE_WITH_TIMEOUT(currentBssid(), to, 5000);
+
+        const RoamRecord r = monitor.roams().last();
+        QCOMPARE(r.fromBssid, from);
+        QCOMPARE(r.toBssid, to);
+        QVERIFY(r.success);
+        QVERIFY(!r.hardRoam);
+        QCOMPARE(r.authAlgorithm, 2); // FT over the air
+        QVERIFY2(r.durationMs >= 0 && r.durationMs < 1000, qPrintable(QString::number(r.durationMs)));
+    }
+
+    void hardRoamAfterDeauthentication()
+    {
+        RoamingMonitor monitor;
+        Nl80211Monitor events;
+        QVERIFY(events.start());
+        connect(&events, &Nl80211Monitor::mlmeEvent, &monitor, &RoamingMonitor::handleMlmeEvent);
+        monitor.setInterface(sta);
+        QTest::qWait(600);
+
+        const QString from = currentBssid();
+        const QString apIf = from == ap1 ? env("SSQ_AP1_IF") : env("SSQ_AP2_IF");
+        QSignalSpy recorded(&monitor, &RoamingMonitor::roamRecorded);
+        hostapdCli(apIf, {QStringLiteral("deauthenticate"), sta.mac});
+        QVERIFY(recorded.wait(20000));
+        const RoamRecord r = monitor.roams().last();
+        QVERIFY(r.hardRoam);
+        QVERIFY(r.success);
+        QTRY_VERIFY_WITH_TIMEOUT(Nl80211::station(sta.ifindex).valid, 10000);
+    }
+};
+
+QTEST_GUILESS_MAIN(IntegrationTest)
+#include "itest.moc"

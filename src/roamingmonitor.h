@@ -47,7 +47,12 @@ public:
     explicit RoamingMonitor(QObject *parent = nullptr);
 
     void setInterface(const WifiInterface &iface);
-    void setLatestScan(const QList<BssInfo> &scan);
+    void setLatestScan(const QList<BssInfo> &scan, qint64 nowMs = 0);
+
+    // Disables reading the kernel; tests and fuzzers feed processStation() instead.
+    void setPollingEnabled(bool enabled);
+    // One link sample, normally produced by the poll timer.
+    void processStation(const StationInfo &station, qint64 nowMs);
 
     const QList<SignalSample> &samples() const;
     const QList<RoamRecord> &roams() const;
@@ -81,6 +86,7 @@ private:
 
     WifiInterface m_iface;
     QTimer m_pollTimer;
+    bool m_pollingEnabled = true;
     StationInfo m_station;
     QString m_currentBssid;
     double m_lastGoodSignal = NAN;
