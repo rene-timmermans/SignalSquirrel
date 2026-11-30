@@ -81,7 +81,7 @@ public:
         }
 
         struct Context {
-            const Handler *handler;
+            const Handler *handler = nullptr;
             int status = 1; // 1 = pending, 0 = done, <0 = -errno
         } ctx{&handler};
 

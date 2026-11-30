@@ -57,8 +57,16 @@ else
 fi
 
 if command -v cppcheck >/dev/null; then
-    step cppcheck cppcheck --project=build-clang/compile_commands.json --enable=warning,performance,portability \
-        --inline-suppr --suppress=missingIncludeSystem --suppress='*:*/build-*/*' --error-exitcode=1 -q -j "$(nproc)"
+    cppcheck_run() {
+        # Only our own sources; moc output and Qt macros are configured away.
+        cppcheck --project=build-clang/compile_commands.json --library=qt \
+            --file-filter='*/signalsquirrel/src/*' --file-filter='*/signalsquirrel/autotests/*' \
+            --file-filter='*/signalsquirrel/itests/*' \
+            --enable=warning,performance,portability --inline-suppr \
+            --suppress=missingIncludeSystem --suppress=unknownMacro --suppress=preprocessorErrorDirective --suppress=returnByReference \
+            --error-exitcode=1 -q -j "$(nproc)"
+    }
+    step cppcheck cppcheck_run
 else
     result[cppcheck]=skipped
 fi

@@ -27,7 +27,7 @@ OUT=$ROOT/build-itest/itest-results/$(date +%Y%m%d-%H%M%S)
 mkdir -p "$OUT"
 cd "$KSRC"
 set +e
-vng --run --user root --cpus 4 --memory 4G --rwdir "$OUT" --cwd "$ROOT" \
+vng --run --user root --cpus 4 --memory 4G --append "mac80211_hwsim.radios=3" --rwdir "$OUT" --cwd "$ROOT" \
     --exec "bash $ROOT/itests/guest.sh $ROOT/build-itest $OUT"
 status=$?
 set -e

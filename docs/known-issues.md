@@ -47,3 +47,16 @@ or root can send to our netlink sockets), local configuration.
   Fix: validate on load (`Survey::loadFromData`: reject or clamp signals outside -150..+30 dBm,
   coordinates outside the floor plan, non-finite numbers) and clamp before rounding.
 - The heatmap harness clamps values to ±1e9; remove that guard with the fix.
+
+### SSQ-004: heap over-read on short nl80211 attributes
+- Severity: medium (read-only out-of-bounds; input is trusted, only the kernel or root can send
+  to our generic netlink sockets, so no security impact)
+- Found by: `fuzz_nl80211` first long run, 30 Nov 2026 (309 crash files, all this class:
+  38 of 40 sampled in `Parse::eventAttrs`, one each in `interfaceAttrs` and `scanAttrs`)
+- Target: next release (0.2.0)
+- Details: the parsers call `nla_parse` without a policy and then read fixed sizes
+  (`macToString` 6 bytes, `nla_get_u32/u16`) without checking `nla_len`. A driver or kernel bug
+  sending a short attribute makes us read past it.
+- Fix: pass `nla_policy` tables (NLA_U32, NLA_U16, `minlen = ETH_ALEN` for MAC/BSSID) to
+  `nla_parse`/`nla_parse_nested`, and use `strnlen` for IFNAME. Then rerun
+  `build-fuzz/bin/fuzz_nl80211 fuzz/artifacts/fuzz_nl80211/*` to confirm all reproducers are gone.

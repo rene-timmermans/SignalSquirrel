@@ -130,7 +130,7 @@ void HeatmapPanel::refreshNetworks()
         std::sort(list.begin(), list.end(), [](const BssInfo &a, const BssInfo &b) {
             return a.ssid == b.ssid ? a.bssid < b.bssid : a.ssid.compare(b.ssid, Qt::CaseInsensitive) < 0;
         });
-        for (const auto &b : list) {
+        for (const auto &b : std::as_const(list)) {
             m_network->addItem(u"%1 — %2 (ch %3)"_s.arg(b.ssid.isEmpty() ? i18n("(hidden)") : b.ssid, b.bssid).arg(b.channel), b.bssid);
         }
     } else {

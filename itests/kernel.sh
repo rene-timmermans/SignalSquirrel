@@ -25,7 +25,7 @@ vng --kconfig \
     --configitem CONFIG_DEBUG_LIST=y --configitem CONFIG_SLUB_DEBUG=y --configitem CONFIG_DEBUG_KMEMLEAK=y \
     --configitem CONFIG_DEBUG_KMEMLEAK_DEFAULT_OFF=y \
     --configitem CONFIG_PANIC_ON_OOPS=y \
-    --configitem CONFIG_WIRELESS=y --configitem CONFIG_CFG80211=y --configitem CONFIG_CFG80211_DEBUGFS=y \
+    --configitem CONFIG_WLAN=y --configitem CONFIG_WIRELESS=y --configitem CONFIG_CFG80211=y --configitem CONFIG_CFG80211_DEBUGFS=y \
     --configitem CONFIG_MAC80211=y --configitem CONFIG_MAC80211_DEBUGFS=y --configitem CONFIG_MAC80211_HWSIM=y \
     --configitem CONFIG_RFKILL=y --configitem CONFIG_CRYPTO_CCM=y --configitem CONFIG_CRYPTO_GCM=y \
     --configitem CONFIG_CRYPTO_CMAC=y --configitem CONFIG_CRYPTO_AES=y \

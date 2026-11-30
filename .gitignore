@@ -4,3 +4,5 @@ fuzz/corpus/
 fuzz/artifacts/
 fuzz/logs/
 fuzz-run-*.log
+build-kernel.log
+build-quality.log

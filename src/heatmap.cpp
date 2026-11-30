@@ -12,7 +12,7 @@ using namespace Qt::StringLiterals;
 namespace
 {
 struct Stop {
-    double value;
+    double value = 0;
     QColor color;
 };
 
