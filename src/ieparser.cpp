@@ -1,0 +1,266 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+#include "ieparser.h"
+
+using namespace Qt::StringLiterals;
+
+namespace
+{
+enum ElementId : quint8 {
+    EidSsid = 0,
+    EidBssLoad = 11,
+    EidHtCapabilities = 45,
+    EidRsn = 48,
+    EidMobilityDomain = 54,
+    EidHtOperation = 61,
+    EidRmEnabledCapabilities = 70,
+    EidExtendedCapabilities = 127,
+    EidVhtCapabilities = 191,
+    EidVhtOperation = 192,
+    EidVendor = 221,
+    EidExtension = 255,
+};
+
+enum ExtElementId : quint8 {
+    ExtHeCapabilities = 35,
+    ExtHeOperation = 36,
+    ExtEhtOperation = 106,
+    ExtEhtCapabilities = 108,
+};
+
+quint16 le16(const quint8 *p)
+{
+    return quint16(p[0]) | (quint16(p[1]) << 8);
+}
+
+QString akmName(quint32 suite)
+{
+    // OUI 00-0F-AC, suite type in low byte
+    if ((suite >> 8) != 0x000FAC) {
+        return u"Vendor"_s;
+    }
+    switch (suite & 0xFF) {
+    case 1:
+        return u"802.1X"_s;
+    case 2:
+        return u"PSK"_s;
+    case 3:
+        return u"FT-802.1X"_s;
+    case 4:
+        return u"FT-PSK"_s;
+    case 5:
+        return u"802.1X-SHA256"_s;
+    case 6:
+        return u"PSK-SHA256"_s;
+    case 8:
+        return u"SAE"_s;
+    case 9:
+        return u"FT-SAE"_s;
+    case 11:
+        return u"802.1X-SuiteB"_s;
+    case 12:
+        return u"802.1X-SuiteB-192"_s;
+    case 13:
+        return u"FT-802.1X-SHA384"_s;
+    case 14:
+        return u"FILS-SHA256"_s;
+    case 15:
+        return u"FILS-SHA384"_s;
+    case 16:
+        return u"FT-FILS-SHA256"_s;
+    case 17:
+        return u"FT-FILS-SHA384"_s;
+    case 18:
+        return u"OWE"_s;
+    case 24:
+        return u"SAE-EXT"_s;
+    case 25:
+        return u"FT-SAE-EXT"_s;
+    default:
+        return u"AKM-%1"_s.arg(suite & 0xFF);
+    }
+}
+
+void parseRsn(const quint8 *p, int len, BssInfo &bss)
+{
+    // version(2) group(4) pairwise_count(2) pairwise(4n) akm_count(2) akm(4n) caps(2)
+    int off = 2 + 4;
+    if (len < off + 2) {
+        return;
+    }
+    const int pairwiseCount = le16(p + off);
+    off += 2 + 4 * pairwiseCount;
+    if (len < off + 2) {
+        return;
+    }
+    const int akmCount = le16(p + off);
+    off += 2;
+    for (int i = 0; i < akmCount && off + 4 <= len; ++i, off += 4) {
+        const quint32 suite = (quint32(p[off]) << 24) | (quint32(p[off + 1]) << 16) | (quint32(p[off + 2]) << 8) | quint32(p[off + 3]);
+        const QString name = akmName(suite);
+        if (!bss.akms.contains(name)) {
+            bss.akms << name;
+        }
+        if (name.startsWith(u"FT-"_s)) {
+            bss.ftAkm = true;
+        }
+    }
+}
+
+int vhtWidth(const quint8 *p, int len)
+{
+    if (len < 3) {
+        return 0;
+    }
+    switch (p[0]) {
+    case 1: {
+        // 80 MHz, or 160/80+80 signalled through CCFS1 (VHT op with new signalling)
+        // CCFS1 set means 160 MHz or 80+80 MHz (new signalling)
+        return p[2] != 0 ? 160 : 80;
+    }
+    case 2:
+    case 3:
+        return 160;
+    default:
+        return 0;
+    }
+}
+// Channel width from the 6 GHz Operation Information inside the HE Operation element.
+int he6GhzWidth(const quint8 *p, int len)
+{
+    // ext id(1) HE operation parameters(3) BSS color(1) basic HE-MCS(2) [VHT op(3)] [co-hosted(1)] [6 GHz op(5)]
+    if (len < 7) {
+        return 0;
+    }
+    const quint32 params = quint32(p[1]) | (quint32(p[2]) << 8) | (quint32(p[3]) << 16);
+    int off = 7;
+    if (params & (1u << 14)) {
+        off += 3;
+    }
+    if (params & (1u << 15)) {
+        off += 1;
+    }
+    if (!(params & (1u << 17)) || len < off + 5) {
+        return 0;
+    }
+    return 20 << (p[off + 1] & 0x03);
+}
+} // namespace
+
+void parseInformationElements(const QByteArray &ies, BssInfo &bss)
+{
+    const auto *data = reinterpret_cast<const quint8 *>(ies.constData());
+    const int total = ies.size();
+    bool ht = false;
+    bool vht = false;
+    bool he = false;
+    bool eht = false;
+    int width = 20;
+
+    int pos = 0;
+    while (pos + 2 <= total) {
+        const quint8 id = data[pos];
+        const quint8 len = data[pos + 1];
+        const quint8 *body = data + pos + 2;
+        if (pos + 2 + len > total) {
+            break;
+        }
+        switch (id) {
+        case EidSsid:
+            if (bss.ssid.isEmpty() && len > 0) {
+                bss.ssid = QString::fromUtf8(reinterpret_cast<const char *>(body), len);
+            }
+            break;
+        case EidBssLoad:
+            if (len >= 5) {
+                bss.stationCount = le16(body);
+                bss.channelUtilization = qRound(body[2] * 100.0 / 255.0);
+            }
+            break;
+        case EidHtCapabilities:
+            ht = true;
+            break;
+        case EidHtOperation:
+            if (len >= 2) {
+                const int secondaryOffset = body[1] & 0x03;
+                const bool anyWidth = body[1] & 0x04;
+                if (anyWidth && (secondaryOffset == 1 || secondaryOffset == 3)) {
+                    width = std::max(width, 40);
+                }
+            }
+            break;
+        case EidRsn:
+            bss.rsn = true;
+            parseRsn(body, len, bss);
+            break;
+        case EidMobilityDomain:
+            if (len >= 3) {
+                bss.mdiePresent = true;
+                bss.mobilityDomain = le16(body);
+                bss.ftOverDs = body[2] & 0x01;
+            }
+            break;
+        case EidRmEnabledCapabilities:
+            bss.rrm = true;
+            if (len >= 1) {
+                bss.rrmNeighborReport = body[0] & 0x02;
+                bss.rrmBeaconReport = body[0] & (0x10 | 0x20 | 0x40);
+            }
+            break;
+        case EidExtendedCapabilities:
+            // bit 19: BSS Transition (802.11v)
+            if (len >= 3) {
+                bss.btm = body[2] & 0x08;
+            }
+            break;
+        case EidVhtCapabilities:
+            vht = true;
+            break;
+        case EidVhtOperation:
+            width = std::max(width, vhtWidth(body, len));
+            break;
+        case EidVendor:
+            // Microsoft WPA IE: 00:50:F2 type 1
+            if (len >= 4 && body[0] == 0x00 && body[1] == 0x50 && body[2] == 0xF2 && body[3] == 0x01) {
+                bss.wpa1 = true;
+                if (!bss.rsn) {
+                    parseRsn(body + 4, len - 4, bss);
+                }
+            }
+            break;
+        case EidExtension:
+            if (len >= 1) {
+                switch (body[0]) {
+                case ExtHeCapabilities:
+                    he = true;
+                    break;
+                case ExtEhtCapabilities:
+                    eht = true;
+                    break;
+                case ExtHeOperation:
+                    width = std::max(width, he6GhzWidth(body, len));
+                    break;
+                case ExtEhtOperation:
+                default:
+                    break;
+                }
+            }
+            break;
+        default:
+            break;
+        }
+        pos += 2 + len;
+    }
+
+    bss.widthMhz = width;
+    if (eht) {
+        bss.phy = u"be"_s;
+    } else if (he) {
+        bss.phy = u"ax"_s;
+    } else if (vht) {
+        bss.phy = u"ac"_s;
+    } else if (ht) {
+        bss.phy = u"n"_s;
+    } else {
+        bss.phy = bss.band() == Band::Band24 ? u"b/g"_s : u"a"_s;
+    }
+}

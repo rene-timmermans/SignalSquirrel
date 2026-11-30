@@ -1,0 +1,52 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE gui SYSTEM "kpartgui.dtd">
+<gui name="signalsquirrel" version="1"
+     xmlns="http://www.kde.org/standards/kxmlgui/1.0"
+     xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+     xsi:schemaLocation="http://www.kde.org/standards/kxmlgui/1.0 http://www.kde.org/standards/kxmlgui/1.0/kxmlgui.xsd">
+  <MenuBar>
+    <Menu name="file">
+      <Action name="load_floorplan" append="open_merge"/>
+      <Menu name="export" append="save_merge">
+        <text>&amp;Export</text>
+        <Action name="export_heatmap"/>
+        <Action name="export_points"/>
+        <Action name="export_roaming"/>
+      </Menu>
+    </Menu>
+    <Menu name="view">
+      <Action name="chart_window"/>
+    </Menu>
+    <Menu name="survey">
+      <text>&amp;Survey</text>
+      <Action name="interface"/>
+      <Separator/>
+      <Action name="scan_now"/>
+      <Action name="auto_scan"/>
+      <Separator/>
+      <Action name="measure_mode"/>
+      <Action name="delete_point"/>
+    </Menu>
+    <Menu name="roaming">
+      <text>&amp;Roaming</text>
+      <Action name="clear_roaming"/>
+      <Action name="export_roaming"/>
+    </Menu>
+  </MenuBar>
+  <ToolBar name="mainToolBar">
+    <text>Main Toolbar</text>
+    <Action name="file_open"/>
+    <Action name="file_save"/>
+    <Separator/>
+    <Action name="load_floorplan"/>
+    <Action name="measure_mode"/>
+    <Action name="scan_now"/>
+    <Action name="auto_scan"/>
+    <Separator/>
+    <Action name="interface"/>
+    <Separator/>
+    <Action name="view_zoom_in"/>
+    <Action name="view_zoom_out"/>
+    <Action name="zoom_fit_page"/>
+  </ToolBar>
+</gui>

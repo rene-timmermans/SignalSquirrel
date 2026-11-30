@@ -1,0 +1,44 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+#pragma once
+
+#include "wifitypes.h"
+
+#include <QObject>
+
+class QSocketNotifier;
+struct nl_sock;
+struct nl_msg;
+
+// Synchronous nl80211 queries. None of these require elevated privileges,
+// except triggerScan() which needs CAP_NET_ADMIN.
+namespace Nl80211
+{
+QList<WifiInterface> interfaces(QString *error = nullptr);
+QList<BssInfo> scanDump(int ifindex, QString *error = nullptr);
+StationInfo station(int ifindex, QString *error = nullptr);
+bool triggerScan(int ifindex, QString *error = nullptr);
+}
+
+// Listens to the nl80211 "mlme" and "scan" multicast groups.
+class Nl80211Monitor : public QObject
+{
+    Q_OBJECT
+public:
+    explicit Nl80211Monitor(QObject *parent = nullptr);
+    ~Nl80211Monitor() override;
+
+    bool start(QString *error = nullptr);
+    bool isRunning() const;
+
+Q_SIGNALS:
+    void scanResultsReady(int ifindex);
+    void scanAborted(int ifindex);
+    void mlmeEvent(const MlmeEvent &event);
+
+private:
+    static int handleMessage(nl_msg *msg, void *arg);
+    void readSocket();
+
+    nl_sock *m_sock = nullptr;
+    QSocketNotifier *m_notifier = nullptr;
+};

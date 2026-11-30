@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<component type="desktop-application">
+  <id>com.infodatek.signalsquirrel</id>
+  <metadata_license>CC0-1.0</metadata_license>
+  <project_license>GPL-3.0-or-later</project_license>
+  <name>SignalSquirrel</name>
+  <summary>Wi-Fi site survey, heatmaps and roaming diagnostics</summary>
+  <description>
+    <p>SignalSquirrel measures Wi-Fi coverage on a floor plan, renders heatmaps and analyses 802.11k, 802.11v and 802.11r roaming behaviour.</p>
+  </description>
+  <launchable type="desktop-id">com.infodatek.signalsquirrel.desktop</launchable>
+</component>

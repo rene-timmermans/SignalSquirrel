@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=SignalSquirrel
+GenericName=Wi-Fi Site Survey
+Comment=Wi-Fi heatmaps and 802.11k/v/r roaming diagnostics
+Exec=signalsquirrel %f
+Icon=network-wireless
+Terminal=false
+Categories=Qt;KDE;Network;Monitor;
+Keywords=wifi;wlan;survey;heatmap;roaming;802.11;
+MimeType=application/x-signalsquirrel;

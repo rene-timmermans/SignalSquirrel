@@ -1,0 +1,136 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+#pragma once
+
+#include "wifitypes.h"
+
+#include <KXmlGuiWindow>
+
+#include <QPointF>
+#include <QTimer>
+
+class QComboBox;
+class QDockWidget;
+class QLabel;
+class QLineEdit;
+class QSortFilterProxyModel;
+class QStackedWidget;
+class QTabWidget;
+class QTreeView;
+class QTreeWidget;
+class QAction;
+class KBusyIndicatorWidget;
+class KMessageWidget;
+class KSelectAction;
+class KToggleAction;
+
+class FloorPlanView;
+class HeatmapPanel;
+class NetworkModel;
+class Nl80211Monitor;
+class RoamingMonitor;
+class Scanner;
+class SignalChart;
+class Survey;
+
+class MainWindow : public KXmlGuiWindow
+{
+    Q_OBJECT
+public:
+    explicit MainWindow(QWidget *parent = nullptr);
+    ~MainWindow() override;
+
+    bool openFile(const QString &path);
+
+protected:
+    bool queryClose() override;
+
+private:
+    void setupActions();
+    QWidget *createSurveyPage();
+    QWidget *createNetworksPage();
+    QWidget *createRoamingPage();
+    QWidget *createDiagnosticsPage();
+    void createDocks();
+
+    void populateInterfaces();
+    void selectInterface(const WifiInterface &iface);
+
+    // File handling
+    void newSurvey();
+    void openSurvey();
+    bool saveSurvey();
+    bool saveSurveyAs();
+    bool saveTo(const QString &path);
+    void loadFloorPlan();
+    void updateCaption();
+
+    // Survey
+    void startMeasurement(const QPointF &pos);
+    void deletePoint(int id);
+    void selectPoint(int id);
+    void updatePointDetails();
+    void refreshHeatmap();
+    void refreshPointList();
+
+    // Scanning
+    void onScanFinished(const QList<BssInfo> &results, bool fresh);
+    void onScanFailed(const QString &message);
+
+    // Roaming
+    void appendRoam(int index);
+    void updateRoam(int index);
+    void appendEvent(const MlmeEvent &event);
+    void updateLinkStatus(const StationInfo &station);
+    void refreshDiagnostics();
+
+    // Export
+    void exportHeatmap();
+    void exportPointsCsv();
+    void exportRoamingCsv();
+
+    void showMessage(const QString &text, int type);
+
+    Survey *m_survey;
+    Nl80211Monitor *m_monitor;
+    Scanner *m_scanner;
+    RoamingMonitor *m_roaming;
+    NetworkModel *m_networkModel;
+    QSortFilterProxyModel *m_networkProxy;
+
+    QList<WifiInterface> m_interfaces;
+    QList<BssInfo> m_lastScan;
+    QString m_currentPath;
+
+    bool m_measurementPending = false;
+    QPointF m_pendingPos;
+    int m_selectedPoint = -1;
+    QTimer m_autoScanTimer;
+    QList<QDockWidget *> m_hiddenDocks;
+
+    // Widgets
+    KMessageWidget *m_message;
+    QTabWidget *m_tabs;
+    QStackedWidget *m_surveyStack;
+    FloorPlanView *m_view;
+    QTreeView *m_networkView;
+    QLineEdit *m_networkFilter;
+    SignalChart *m_chart;
+    QTreeWidget *m_roamList;
+    QTreeWidget *m_eventList;
+    QLabel *m_linkSummary;
+    QTreeWidget *m_diagnostics;
+    QComboBox *m_diagnosticsScope;
+    HeatmapPanel *m_heatmapPanel;
+    QTreeWidget *m_pointList;
+    QTreeWidget *m_pointDetails;
+    QLabel *m_statusLink;
+    QLabel *m_statusScan;
+    KBusyIndicatorWidget *m_busy;
+
+    // Actions
+    KSelectAction *m_interfaceAction;
+    KToggleAction *m_measureAction;
+    KToggleAction *m_autoScanAction;
+    QAction *m_scanAction;
+    QAction *m_deletePointAction;
+};

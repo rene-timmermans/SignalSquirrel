@@ -1,0 +1,267 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+#include "diagnostics.h"
+#include "heatmap.h"
+
+#include <KLocalizedString>
+
+#include <QSet>
+
+using namespace Qt::StringLiterals;
+
+namespace
+{
+void checkSsid(const QString &ssid, const QList<BssInfo> &bsses, QList<Finding> &out)
+{
+    const int total = int(bsses.size());
+    int rrm = 0;
+    int neighbor = 0;
+    int btm = 0;
+    int ft = 0;
+    int mdieWithoutFt = 0;
+    int ftAkmWithoutMdie = 0;
+    QSet<int> domains;
+    QSet<QString> securities;
+    bool enterprise = false;
+
+    for (const auto &b : bsses) {
+        rrm += b.rrm;
+        neighbor += b.rrmNeighborReport;
+        btm += b.btm;
+        ft += b.ft();
+        if (b.mdiePresent && !b.ftAkm) {
+            ++mdieWithoutFt;
+        }
+        if (b.ftAkm && !b.mdiePresent) {
+            ++ftAkmWithoutMdie;
+        }
+        if (b.mdiePresent) {
+            domains.insert(b.mobilityDomain);
+        }
+        securities.insert(b.securityLabel());
+        if (b.securityLabel().contains(u"Enterprise"_s)) {
+            enterprise = true;
+        }
+        if (b.channelUtilization >= 70) {
+            out << Finding{Finding::Warning,
+                           b.bssid,
+                           i18n("High channel utilisation (%1%)", b.channelUtilization),
+                           i18n("The access point reports %1% airtime in use on channel %2. Roaming decisions and throughput suffer on "
+                                "congested channels.",
+                                b.channelUtilization,
+                                b.channel)};
+        }
+    }
+
+    const bool multi = total > 1;
+    auto featureCheck = [&](int count, const QString &name, const QString &missingMeaning) {
+        if (count == total) {
+            out << Finding{Finding::Ok, ssid, i18n("%1 advertised by all %2 access points", name, total), {}};
+        } else if (count == 0) {
+            if (multi) {
+                out << Finding{Finding::Info, ssid, i18n("%1 not advertised", name), missingMeaning};
+            }
+        } else {
+            out << Finding{Finding::Warning,
+                           ssid,
+                           i18n("%1 inconsistent: %2 of %3 access points", name, count, total),
+                           i18n("Access points broadcasting the same SSID should share one roaming configuration. Clients that "
+                                "pick a BSS without it behave differently after a roam.")};
+        }
+    };
+
+    featureCheck(rrm,
+                 i18n("802.11k (Radio Resource Measurement)"),
+                 i18n("Clients cannot request a neighbour report and must scan every channel before roaming, which makes roams slower."));
+    if (rrm > 0 && neighbor < rrm) {
+        out << Finding{Finding::Warning,
+                       ssid,
+                       i18n("802.11k without neighbour reports on %1 access points", rrm - neighbor),
+                       i18n("RM capabilities are advertised, but the Neighbor Report bit is off. Most clients only benefit from 11k "
+                            "through neighbour reports.")};
+    }
+    featureCheck(btm,
+                 i18n("802.11v (BSS Transition Management)"),
+                 i18n("The network cannot steer clients to a better access point; clients decide entirely on their own."));
+
+    if (mdieWithoutFt > 0) {
+        out << Finding{Finding::Error,
+                       ssid,
+                       i18n("Mobility Domain present without an FT key management suite"),
+                       i18n("%1 access points send a Mobility Domain element but offer no FT-PSK/FT-SAE/FT-802.1X AKM. Clients "
+                            "cannot use Fast Transition.",
+                            mdieWithoutFt)};
+    }
+    if (ftAkmWithoutMdie > 0) {
+        out << Finding{Finding::Error,
+                       ssid,
+                       i18n("FT key management without Mobility Domain element"),
+                       i18n("%1 access points offer an FT AKM but no Mobility Domain element. This is invalid and can break "
+                            "association for some clients.",
+                            ftAkmWithoutMdie)};
+    }
+    if (domains.size() > 1) {
+        QStringList ids;
+        for (int d : std::as_const(domains)) {
+            ids << u"0x%1"_s.arg(d, 4, 16, QLatin1Char('0'));
+        }
+        out << Finding{Finding::Warning,
+                       ssid,
+                       i18n("Multiple mobility domains (%1)", ids.join(u", "_s)),
+                       i18n("Fast Transition only works between access points in the same mobility domain. Roams across domains "
+                            "fall back to a full authentication.")};
+    }
+    if (ft == 0 && multi && (bsses.first().rsn || bsses.first().wpa1)) {
+        out << Finding{enterprise ? Finding::Warning : Finding::Info,
+                       ssid,
+                       i18n("802.11r (Fast Transition) not enabled"),
+                       enterprise ? i18n("Every roam requires a full 802.1X/EAP exchange with the RADIUS server, typically "
+                                         "taking hundreds of milliseconds. Voice and video calls will notice this.")
+                                  : i18n("Each roam needs a full 4-way handshake. Usually acceptable for PSK, noticeable for "
+                                         "real-time traffic.")};
+    } else if (ft > 0 && ft == total) {
+        out << Finding{Finding::Ok, ssid, i18n("802.11r advertised by all %1 access points", total), {}};
+    } else if (ft > 0) {
+        out << Finding{Finding::Warning,
+                       ssid,
+                       i18n("802.11r inconsistent: %1 of %2 access points", ft, total),
+                       i18n("Clients roaming to an access point without FT need a full authentication.")};
+    }
+
+    if (securities.size() > 1) {
+        out << Finding{Finding::Warning,
+                       ssid,
+                       i18n("Mixed security settings"),
+                       i18n("Access points advertise different security: %1. Clients may refuse to roam between them.",
+                            QStringList(securities.cbegin(), securities.cend()).join(u"; "_s))};
+    }
+}
+} // namespace
+
+QList<Finding> Diagnostics::analyse(const QHash<QString, BssInfo> &catalogue,
+                                    const QList<MeasurementPoint> &points,
+                                    const QList<RoamRecord> &roams,
+                                    const QList<StickyWarning> &sticky,
+                                    double coverageThresholdDbm)
+{
+    QList<Finding> out;
+
+    QHash<QString, QList<BssInfo>> bySsid;
+    for (const auto &b : catalogue) {
+        if (!b.ssid.isEmpty()) {
+            bySsid[b.ssid] << b;
+        }
+    }
+    QStringList ssids = bySsid.keys();
+    ssids.sort(Qt::CaseInsensitive);
+    for (const auto &ssid : std::as_const(ssids)) {
+        checkSsid(ssid, bySsid.value(ssid), out);
+    }
+
+    // Coverage and roaming overlap from survey points
+    if (!points.isEmpty()) {
+        for (const auto &ssid : std::as_const(ssids)) {
+            Heatmap::Settings s;
+            s.ssid = ssid;
+            int seen = 0;
+            int weak = 0;
+            int noCandidate = 0;
+            for (const auto &p : points) {
+                s.metric = Heatmap::Metric::StrongestSignal;
+                const double best = Heatmap::valueAt(p, s);
+                if (std::isnan(best)) {
+                    continue;
+                }
+                ++seen;
+                if (best < coverageThresholdDbm) {
+                    ++weak;
+                }
+                s.metric = Heatmap::Metric::SecondSignal;
+                if (Heatmap::valueAt(p, s) < -75) {
+                    ++noCandidate;
+                }
+            }
+            if (seen < 3) {
+                continue;
+            }
+            if (weak > 0) {
+                out << Finding{weak * 5 > seen ? Finding::Error : Finding::Warning,
+                               ssid,
+                               i18n("Weak coverage at %1 of %2 measurement points", weak, seen),
+                               i18n("The strongest access point is below %1 dBm there.", qRound(coverageThresholdDbm))};
+            } else {
+                out << Finding{Finding::Ok, ssid, i18n("Coverage above %1 dBm at all %2 measurement points", qRound(coverageThresholdDbm), seen), {}};
+            }
+            if (bySsid.value(ssid).size() > 1 && noCandidate * 2 > seen) {
+                out << Finding{Finding::Info,
+                               ssid,
+                               i18n("Little roaming overlap (%1 of %2 points)", noCandidate, seen),
+                               i18n("At these points no second access point is stronger than -75 dBm. Clients have no roaming "
+                                    "candidate until the current link is already poor.")};
+            }
+        }
+    }
+
+    // Roaming behaviour
+    const QString roaming = i18nc("@item scope of a finding", "Roaming");
+    int ok = 0;
+    qint64 sum = 0;
+    int timed = 0;
+    for (int i = 0; i < roams.size(); ++i) {
+        const auto &r = roams[i];
+        if (!r.success) {
+            out << Finding{Finding::Error,
+                           roaming,
+                           i18n("Roam to %1 failed", r.toBssid.isEmpty() ? i18n("unknown access point") : r.toBssid),
+                           r.note};
+            continue;
+        }
+        ++ok;
+        if (r.durationMs >= 0) {
+            sum += r.durationMs;
+            ++timed;
+        }
+        if (r.hardRoam) {
+            out << Finding{Finding::Warning,
+                           roaming,
+                           i18n("Hard roam %1 → %2", r.fromBssid, r.toBssid),
+                           i18n("The connection was lost (reason %1) before the client associated again.", r.reasonCode)};
+        } else if (r.durationMs > 100 && r.authAlgorithm != 2) {
+            out << Finding{Finding::Warning,
+                           roaming,
+                           i18n("Slow roam (%1 ms) %2 → %3", r.durationMs, r.fromBssid, r.toBssid),
+                           i18n("Method: %1. Roams above 100 ms are audible in voice calls; 802.11r would remove the full "
+                                "authentication.",
+                                r.methodLabel())};
+        }
+        if (i >= 2 && roams[i - 2].fromBssid == r.toBssid && roams[i - 1].toBssid == r.fromBssid
+            && r.timestampMs - roams[i - 2].timestampMs < 30000) {
+            out << Finding{Finding::Warning,
+                           roaming,
+                           i18n("Ping-pong roaming between %1 and %2", r.fromBssid, r.toBssid),
+                           i18n("The client roamed back and forth within 30 seconds. Check for equal signal levels and overly "
+                                "aggressive roaming thresholds.")};
+        }
+    }
+    if (ok > 0) {
+        out << Finding{Finding::Info,
+                       roaming,
+                       timed > 0 ? i18np("%1 roam, average %2 ms", "%1 roams, average %2 ms", ok, sum / timed)
+                                 : i18np("%1 roam", "%1 roams", ok),
+                       {}};
+    }
+    for (const auto &w : sticky) {
+        out << Finding{Finding::Warning,
+                       roaming,
+                       i18n("Sticky client on %1 (%2 dBm)", w.currentBssid, qRound(w.currentSignalDbm)),
+                       i18n("%1 was %2 dB stronger (%3 dBm) but the client did not roam. Consider 802.11v steering or minimum "
+                            "RSSI on the access points.",
+                            w.betterBssid,
+                            qRound(w.betterSignalDbm - w.currentSignalDbm),
+                            qRound(w.betterSignalDbm))};
+    }
+
+    std::stable_sort(out.begin(), out.end(), [](const Finding &a, const Finding &b) {
+        return a.severity > b.severity;
+    });
+    return out;
+}

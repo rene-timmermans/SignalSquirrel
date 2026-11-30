@@ -1,0 +1,139 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+#include "wifitypes.h"
+
+#include <KLocalizedString>
+
+#include <algorithm>
+
+using namespace Qt::StringLiterals;
+
+int channelFromFrequency(int f)
+{
+    if (f == 2484) {
+        return 14;
+    }
+    if (f >= 2412 && f <= 2472) {
+        return (f - 2407) / 5;
+    }
+    if (f == 5935) {
+        return 2;
+    }
+    if (f >= 5955 && f <= 7115) {
+        return (f - 5950) / 5;
+    }
+    if (f >= 5000 && f < 5935) {
+        return (f - 5000) / 5;
+    }
+    if (f >= 4910 && f <= 4980) {
+        return (f - 4000) / 5;
+    }
+    return 0;
+}
+
+Band bandFromFrequency(int f)
+{
+    if (f >= 2400 && f < 2500) {
+        return Band::Band24;
+    }
+    if (f >= 4900 && f < 5935) {
+        return Band::Band5;
+    }
+    if (f >= 5935 && f <= 7125) {
+        return Band::Band6;
+    }
+    return Band::Unknown;
+}
+
+Band BssInfo::band() const
+{
+    return bandFromFrequency(freqMhz);
+}
+
+QString BssInfo::bandName() const
+{
+    switch (band()) {
+    case Band::Band24:
+        return u"2.4 GHz"_s;
+    case Band::Band5:
+        return u"5 GHz"_s;
+    case Band::Band6:
+        return u"6 GHz"_s;
+    case Band::Unknown:
+        break;
+    }
+    return i18nc("@item unknown band", "Unknown");
+}
+
+QString BssInfo::securityLabel() const
+{
+    if (!rsn && !wpa1) {
+        return privacy ? u"WEP"_s : i18nc("@item security", "Open");
+    }
+    QStringList parts;
+    const bool sae = akms.contains(u"SAE"_s) || akms.contains(u"FT-SAE"_s) || akms.contains(u"SAE-EXT"_s);
+    const bool psk = akms.contains(u"PSK"_s) || akms.contains(u"FT-PSK"_s) || akms.contains(u"PSK-SHA256"_s);
+    const bool eap = std::any_of(akms.cbegin(), akms.cend(), [](const QString &a) {
+        return a.contains(u"802.1X"_s);
+    });
+    const bool owe = akms.contains(u"OWE"_s);
+    if (owe) {
+        parts << u"OWE"_s;
+    }
+    if (eap) {
+        parts << (rsn ? u"WPA2/3-Enterprise"_s : u"WPA-Enterprise"_s);
+    }
+    if (sae && psk) {
+        parts << u"WPA2/WPA3-Personal"_s;
+    } else if (sae) {
+        parts << u"WPA3-Personal"_s;
+    } else if (psk) {
+        parts << (rsn ? u"WPA2-Personal"_s : u"WPA-Personal"_s);
+    }
+    if (parts.isEmpty()) {
+        parts << (rsn ? u"RSN"_s : u"WPA"_s);
+    }
+    return parts.join(u", "_s);
+}
+
+QString authAlgorithmName(int alg)
+{
+    switch (alg) {
+    case 0:
+        return i18nc("@item 802.11 auth algorithm", "Open System");
+    case 1:
+        return i18nc("@item 802.11 auth algorithm", "Shared Key");
+    case 2:
+        return i18nc("@item 802.11 auth algorithm", "Fast Transition (802.11r)");
+    case 3:
+        return u"SAE"_s;
+    case 4:
+        return u"FILS"_s;
+    default:
+        return i18nc("@item unknown auth algorithm", "Unknown");
+    }
+}
+
+QString mlmeEventName(MlmeEvent::Type type)
+{
+    switch (type) {
+    case MlmeEvent::Authenticate:
+        return i18nc("@item mlme event", "Authenticate");
+    case MlmeEvent::Associate:
+        return i18nc("@item mlme event", "Associate");
+    case MlmeEvent::Connect:
+        return i18nc("@item mlme event", "Connect");
+    case MlmeEvent::Roam:
+        return i18nc("@item mlme event", "Roam");
+    case MlmeEvent::Disconnect:
+        return i18nc("@item mlme event", "Disconnect");
+    case MlmeEvent::Deauthenticate:
+        return i18nc("@item mlme event", "Deauthenticate");
+    case MlmeEvent::Disassociate:
+        return i18nc("@item mlme event", "Disassociate");
+    case MlmeEvent::PortAuthorized:
+        return i18nc("@item mlme event", "Port authorized");
+    case MlmeEvent::ChannelSwitch:
+        return i18nc("@item mlme event", "Channel switch");
+    }
+    return {};
+}

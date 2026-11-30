@@ -1,0 +1,1123 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+#include "mainwindow.h"
+#include "diagnostics.h"
+#include "floorplanview.h"
+#include "heatmap.h"
+#include "heatmappanel.h"
+#include "networkmodel.h"
+#include "nl80211.h"
+#include "roamingmonitor.h"
+#include "scanner.h"
+#include "signalchart.h"
+#include "survey.h"
+
+#include <KActionCollection>
+#include <KBusyIndicatorWidget>
+#include <KConfigGroup>
+#include <KLocalizedString>
+#include <KMessageBox>
+#include <KMessageWidget>
+#include <KSelectAction>
+#include <KSharedConfig>
+#include <KStandardAction>
+#include <KToggleAction>
+
+#include <QApplication>
+#include <QComboBox>
+#include <QDateTime>
+#include <QDockWidget>
+#include <QFileDialog>
+#include <QFileInfo>
+#include <QHeaderView>
+#include <QImageReader>
+#include <QLabel>
+#include <QLineEdit>
+#include <QPainter>
+#include <QPushButton>
+#include <QSaveFile>
+#include <QSortFilterProxyModel>
+#include <QSplitter>
+#include <QStackedWidget>
+#include <QStandardPaths>
+#include <QStatusBar>
+#include <QTabWidget>
+#include <QTextStream>
+#include <QTreeView>
+#include <QTreeWidget>
+#include <QVBoxLayout>
+
+using namespace Qt::StringLiterals;
+
+namespace
+{
+constexpr int AutoScanIntervalMs = 15000;
+const auto SurveyFilter = []() {
+    return i18n("SignalSquirrel Survey (*.ssq)");
+};
+
+QString timeString(qint64 ms)
+{
+    return QDateTime::fromMSecsSinceEpoch(ms).toString(u"HH:mm:ss.zzz"_s);
+}
+
+QString dbmString(double v)
+{
+    return std::isnan(v) ? u"–"_s : i18nc("@item signal", "%1 dBm", qRound(v));
+}
+
+QIcon severityIcon(Finding::Severity s)
+{
+    switch (s) {
+    case Finding::Ok:
+        return QIcon::fromTheme(u"data-success"_s);
+    case Finding::Info:
+        return QIcon::fromTheme(u"data-information"_s);
+    case Finding::Warning:
+        return QIcon::fromTheme(u"data-warning"_s);
+    case Finding::Error:
+        return QIcon::fromTheme(u"data-error"_s);
+    }
+    return {};
+}
+
+QString csvField(const QString &s)
+{
+    if (s.contains(QLatin1Char(',')) || s.contains(QLatin1Char('"')) || s.contains(QLatin1Char('\n'))) {
+        QString escaped = s;
+        escaped.replace(u"\""_s, u"\"\""_s);
+        return u"\"%1\""_s.arg(escaped);
+    }
+    return s;
+}
+} // namespace
+
+MainWindow::MainWindow(QWidget *parent)
+    : KXmlGuiWindow(parent)
+    , m_survey(new Survey(this))
+    , m_monitor(new Nl80211Monitor(this))
+    , m_scanner(new Scanner(m_monitor, this))
+    , m_roaming(new RoamingMonitor(this))
+    , m_networkModel(new NetworkModel(this))
+    , m_networkProxy(new QSortFilterProxyModel(this))
+{
+    QString error;
+    if (!m_monitor->start(&error)) {
+        qWarning() << "nl80211 monitor:" << error;
+    }
+
+    auto *central = new QWidget(this);
+    auto *layout = new QVBoxLayout(central);
+    layout->setContentsMargins(0, 0, 0, 0);
+    layout->setSpacing(0);
+
+    m_message = new KMessageWidget(central);
+    m_message->setWordWrap(true);
+    m_message->setCloseButtonVisible(true);
+    m_message->setPosition(KMessageWidget::Header);
+    m_message->hide();
+    layout->addWidget(m_message);
+
+    m_tabs = new QTabWidget(central);
+    m_tabs->setDocumentMode(true);
+    m_tabs->addTab(createSurveyPage(), QIcon::fromTheme(u"map-flat"_s), i18nc("@title:tab", "Site Survey"));
+    m_tabs->addTab(createNetworksPage(), QIcon::fromTheme(u"network-wireless"_s), i18nc("@title:tab", "Networks"));
+    m_tabs->addTab(createRoamingPage(), QIcon::fromTheme(u"network-wireless-hotspot"_s), i18nc("@title:tab", "Roaming"));
+    m_tabs->addTab(createDiagnosticsPage(), QIcon::fromTheme(u"tools-report-bug"_s), i18nc("@title:tab", "Diagnostics"));
+    layout->addWidget(m_tabs);
+    setCentralWidget(central);
+
+    createDocks();
+
+    // Status bar
+    m_busy = new KBusyIndicatorWidget(this);
+    m_busy->setVisible(false);
+    m_statusScan = new QLabel(this);
+    m_statusLink = new QLabel(this);
+    statusBar()->addWidget(m_statusLink, 1);
+    statusBar()->addPermanentWidget(m_busy);
+    statusBar()->addPermanentWidget(m_statusScan);
+
+    setupActions();
+
+    // Wiring
+    connect(m_scanner, &Scanner::scanStarted, this, [this] {
+        m_busy->setVisible(true);
+        m_statusScan->setText(i18nc("@info:status", "Scanning…"));
+        m_scanAction->setEnabled(false);
+    });
+    connect(m_scanner, &Scanner::scanFinished, this, &MainWindow::onScanFinished);
+    connect(m_scanner, &Scanner::scanFailed, this, &MainWindow::onScanFailed);
+    connect(m_monitor, &Nl80211Monitor::mlmeEvent, m_roaming, &RoamingMonitor::handleMlmeEvent);
+    connect(m_roaming, &RoamingMonitor::stationUpdated, this, &MainWindow::updateLinkStatus);
+    connect(m_roaming, &RoamingMonitor::roamRecorded, this, &MainWindow::appendRoam);
+    connect(m_roaming, &RoamingMonitor::roamUpdated, this, &MainWindow::updateRoam);
+    connect(m_roaming, &RoamingMonitor::eventAdded, this, &MainWindow::appendEvent);
+    connect(m_roaming, &RoamingMonitor::stickyClientDetected, this, &MainWindow::refreshDiagnostics);
+    connect(m_roaming, &RoamingMonitor::cleared, this, [this] {
+        m_roamList->clear();
+        m_eventList->clear();
+        refreshDiagnostics();
+    });
+
+    connect(m_survey, &Survey::floorPlanChanged, this, [this] {
+        m_view->setFloorPlan(m_survey->floorPlan());
+        m_surveyStack->setCurrentIndex(m_survey->floorPlan().isNull() ? 0 : 1);
+        refreshHeatmap();
+    });
+    connect(m_survey, &Survey::changed, this, [this] {
+        m_heatmapPanel->refreshNetworks();
+        refreshPointList();
+        refreshHeatmap();
+        refreshDiagnostics();
+    });
+    connect(m_survey, &Survey::modifiedChanged, this, &MainWindow::updateCaption);
+
+    connect(m_view, &FloorPlanView::measureRequested, this, &MainWindow::startMeasurement);
+    connect(m_view, &FloorPlanView::pointActivated, this, &MainWindow::selectPoint);
+    connect(m_view, &FloorPlanView::deletePointRequested, this, &MainWindow::deletePoint);
+    connect(m_heatmapPanel, &HeatmapPanel::settingsChanged, this, [this] {
+        refreshHeatmap();
+        refreshPointList();
+        refreshDiagnostics();
+    });
+    connect(m_heatmapPanel, &HeatmapPanel::opacityChanged, m_view, &FloorPlanView::setHeatmapOpacity);
+
+    m_autoScanTimer.setInterval(AutoScanIntervalMs);
+    connect(&m_autoScanTimer, &QTimer::timeout, this, [this] {
+        if (!m_scanner->isScanning()) {
+            m_scanner->requestScan();
+        }
+    });
+
+    setupGUI(Default);
+    updateCaption();
+    populateInterfaces();
+
+    if (!m_monitor->isRunning()) {
+        showMessage(i18n("Cannot listen to nl80211 events (%1). Roaming detection falls back to polling.", error), KMessageWidget::Warning);
+    }
+}
+
+MainWindow::~MainWindow() = default;
+
+// ---------------------------------------------------------------------------
+// UI construction
+
+void MainWindow::setupActions()
+{
+    KActionCollection *ac = actionCollection();
+
+    KStandardAction::openNew(this, &MainWindow::newSurvey, ac);
+    KStandardAction::open(this, &MainWindow::openSurvey, ac);
+    KStandardAction::save(this, &MainWindow::saveSurvey, ac);
+    KStandardAction::saveAs(this, &MainWindow::saveSurveyAs, ac);
+    KStandardAction::quit(this, &QWidget::close, ac);
+
+    KStandardAction::zoomIn(m_view, &FloorPlanView::zoomIn, ac);
+    KStandardAction::zoomOut(m_view, &FloorPlanView::zoomOut, ac);
+    KStandardAction::fitToPage(m_view, &FloorPlanView::zoomToFit, ac);
+    KStandardAction::actualSize(m_view, &FloorPlanView::zoomActualSize, ac);
+
+    auto *loadPlan = ac->addAction(u"load_floorplan"_s, this, &MainWindow::loadFloorPlan);
+    loadPlan->setText(i18nc("@action", "Load &Floor Plan…"));
+    loadPlan->setIcon(QIcon::fromTheme(u"insert-image"_s));
+    ac->setDefaultShortcut(loadPlan, QKeySequence(Qt::CTRL | Qt::SHIFT | Qt::Key_I));
+
+    m_measureAction = new KToggleAction(QIcon::fromTheme(u"crosshairs"_s), i18nc("@action", "&Measure Mode"), this);
+    m_measureAction->setToolTip(i18n("Click on the floor plan to take a measurement at that spot"));
+    ac->addAction(u"measure_mode"_s, m_measureAction);
+    ac->setDefaultShortcut(m_measureAction, QKeySequence(Qt::Key_M));
+    connect(m_measureAction, &KToggleAction::toggled, m_view, &FloorPlanView::setMeasureMode);
+
+    m_scanAction = ac->addAction(u"scan_now"_s, m_scanner, &Scanner::requestScan);
+    m_scanAction->setText(i18nc("@action", "&Scan Now"));
+    m_scanAction->setIcon(QIcon::fromTheme(u"view-refresh"_s));
+    ac->setDefaultShortcut(m_scanAction, QKeySequence(Qt::Key_F5));
+
+    m_autoScanAction = new KToggleAction(QIcon::fromTheme(u"chronometer"_s), i18nc("@action", "Scan &Continuously"), this);
+    m_autoScanAction->setToolTip(i18n("Scan every %1 seconds", AutoScanIntervalMs / 1000));
+    ac->addAction(u"auto_scan"_s, m_autoScanAction);
+    connect(m_autoScanAction, &KToggleAction::toggled, this, [this](bool on) {
+        if (on) {
+            m_autoScanTimer.start();
+            m_scanner->requestScan();
+        } else {
+            m_autoScanTimer.stop();
+        }
+    });
+
+    m_deletePointAction = ac->addAction(u"delete_point"_s, this, [this] {
+        deletePoint(m_selectedPoint);
+    });
+    m_deletePointAction->setText(i18nc("@action", "&Delete Measurement Point"));
+    m_deletePointAction->setIcon(QIcon::fromTheme(u"edit-delete"_s));
+    m_deletePointAction->setEnabled(false);
+    ac->setDefaultShortcut(m_deletePointAction, QKeySequence::Delete);
+
+    m_interfaceAction = new KSelectAction(QIcon::fromTheme(u"network-wireless"_s), i18nc("@action", "&Interface"), this);
+    m_interfaceAction->setToolBarMode(KSelectAction::ComboBoxMode);
+    m_interfaceAction->setToolTip(i18n("Wireless interface used for scanning and roaming diagnostics"));
+    ac->addAction(u"interface"_s, m_interfaceAction);
+    connect(m_interfaceAction, &KSelectAction::indexTriggered, this, [this](int index) {
+        if (index >= 0 && index < m_interfaces.size()) {
+            selectInterface(m_interfaces.at(index));
+        }
+    });
+
+    auto *exportHeatmap = ac->addAction(u"export_heatmap"_s, this, &MainWindow::exportHeatmap);
+    exportHeatmap->setText(i18nc("@action", "Export &Heatmap as Image…"));
+    exportHeatmap->setIcon(QIcon::fromTheme(u"image-x-generic"_s));
+
+    auto *exportPoints = ac->addAction(u"export_points"_s, this, &MainWindow::exportPointsCsv);
+    exportPoints->setText(i18nc("@action", "Export &Measurements as CSV…"));
+    exportPoints->setIcon(QIcon::fromTheme(u"text-csv"_s));
+
+    auto *exportRoaming = ac->addAction(u"export_roaming"_s, this, &MainWindow::exportRoamingCsv);
+    exportRoaming->setText(i18nc("@action", "Export &Roaming Log as CSV…"));
+    exportRoaming->setIcon(QIcon::fromTheme(u"text-csv"_s));
+
+    auto *clearRoaming = ac->addAction(u"clear_roaming"_s, m_roaming, &RoamingMonitor::clear);
+    clearRoaming->setText(i18nc("@action", "&Clear Roaming Log"));
+    clearRoaming->setIcon(QIcon::fromTheme(u"edit-clear-history"_s));
+
+    auto *chartWindow = new KSelectAction(QIcon::fromTheme(u"view-time-schedule"_s), i18nc("@action", "Chart &Time Span"), this);
+    const QList<int> spans{60, 300, 900, 3600};
+    for (int s : spans) {
+        chartWindow->addAction(s < 3600 ? i18np("%1 minute", "%1 minutes", s / 60) : i18np("%1 hour", "%1 hours", s / 3600));
+    }
+    chartWindow->setCurrentItem(1);
+    ac->addAction(u"chart_window"_s, chartWindow);
+    connect(chartWindow, &KSelectAction::indexTriggered, this, [this, spans](int index) {
+        m_chart->setWindowSeconds(spans.value(index, 300));
+    });
+}
+
+QWidget *MainWindow::createSurveyPage()
+{
+    m_surveyStack = new QStackedWidget(this);
+
+    // Placeholder shown until a floor plan is loaded.
+    auto *placeholder = new QWidget(m_surveyStack);
+    auto *pl = new QVBoxLayout(placeholder);
+    pl->addStretch();
+    auto *icon = new QLabel(placeholder);
+    icon->setPixmap(QIcon::fromTheme(u"map-flat"_s).pixmap(128));
+    icon->setAlignment(Qt::AlignCenter);
+    icon->setEnabled(false);
+    auto *title = new QLabel(i18nc("@info:placeholder", "No floor plan loaded"), placeholder);
+    QFont tf = title->font();
+    tf.setPointSizeF(tf.pointSizeF() * 1.4);
+    title->setFont(tf);
+    title->setAlignment(Qt::AlignCenter);
+    title->setEnabled(false);
+    auto *explanation =
+        new QLabel(i18nc("@info:placeholder", "Load an image of the floor plan, enable Measure Mode and click where you are standing."), placeholder);
+    explanation->setAlignment(Qt::AlignCenter);
+    explanation->setWordWrap(true);
+    explanation->setEnabled(false);
+    auto *button = new QPushButton(QIcon::fromTheme(u"insert-image"_s), i18nc("@action:button", "Load Floor Plan…"), placeholder);
+    connect(button, &QPushButton::clicked, this, &MainWindow::loadFloorPlan);
+    auto *buttonRow = new QHBoxLayout;
+    buttonRow->addStretch();
+    buttonRow->addWidget(button);
+    buttonRow->addStretch();
+    pl->addWidget(icon);
+    pl->addWidget(title);
+    pl->addWidget(explanation);
+    pl->addSpacing(12);
+    pl->addLayout(buttonRow);
+    pl->addStretch();
+
+    m_view = new FloorPlanView(m_surveyStack);
+    m_surveyStack->addWidget(placeholder);
+    m_surveyStack->addWidget(m_view);
+    return m_surveyStack;
+}
+
+QWidget *MainWindow::createNetworksPage()
+{
+    auto *page = new QWidget(this);
+    auto *layout = new QVBoxLayout(page);
+    layout->setContentsMargins(0, 0, 0, 0);
+    layout->setSpacing(0);
+
+    m_networkFilter = new QLineEdit(page);
+    m_networkFilter->setPlaceholderText(i18nc("@info:placeholder", "Filter by SSID, BSSID, channel or security…"));
+    m_networkFilter->setClearButtonEnabled(true);
+    auto *filterRow = new QHBoxLayout;
+    filterRow->setContentsMargins(6, 6, 6, 6);
+    filterRow->addWidget(m_networkFilter);
+    layout->addLayout(filterRow);
+
+    m_networkProxy->setSourceModel(m_networkModel);
+    m_networkProxy->setFilterCaseSensitivity(Qt::CaseInsensitive);
+    m_networkProxy->setFilterKeyColumn(-1);
+    m_networkProxy->setSortRole(NetworkModel::SortRole);
+    connect(m_networkFilter, &QLineEdit::textChanged, m_networkProxy, &QSortFilterProxyModel::setFilterFixedString);
+
+    m_networkView = new QTreeView(page);
+    m_networkView->setModel(m_networkProxy);
+    m_networkView->setRootIsDecorated(false);
+    m_networkView->setUniformRowHeights(true);
+    m_networkView->setSortingEnabled(true);
+    m_networkView->setAlternatingRowColors(true);
+    m_networkView->setFrameShape(QFrame::NoFrame);
+    m_networkView->sortByColumn(NetworkModel::Signal, Qt::DescendingOrder);
+    m_networkView->header()->setSectionResizeMode(QHeaderView::ResizeToContents);
+    m_networkView->header()->setStretchLastSection(false);
+    m_networkView->setToolTip(i18n("Double-click an access point to show its coverage on the heatmap"));
+    connect(m_networkView, &QTreeView::doubleClicked, this, [this](const QModelIndex &index) {
+        const QString bssid = index.data(NetworkModel::BssidRole).toString();
+        if (!m_survey->catalogue().contains(bssid)) {
+            showMessage(i18n("%1 has not been seen at any measurement point yet.", bssid), KMessageWidget::Information);
+            return;
+        }
+        m_heatmapPanel->selectBssid(bssid);
+        m_tabs->setCurrentIndex(0);
+    });
+    layout->addWidget(m_networkView);
+    return page;
+}
+
+QWidget *MainWindow::createRoamingPage()
+{
+    auto *page = new QWidget(this);
+    auto *layout = new QVBoxLayout(page);
+    layout->setContentsMargins(0, 0, 0, 0);
+
+    m_linkSummary = new QLabel(page);
+    m_linkSummary->setTextFormat(Qt::RichText);
+    m_linkSummary->setContentsMargins(8, 6, 8, 0);
+    m_linkSummary->setTextInteractionFlags(Qt::TextSelectableByMouse);
+    layout->addWidget(m_linkSummary);
+
+    auto *splitter = new QSplitter(Qt::Vertical, page);
+    m_chart = new SignalChart(m_roaming, splitter);
+    splitter->addWidget(m_chart);
+
+    auto *bottom = new QTabWidget(splitter);
+    bottom->setDocumentMode(true);
+
+    m_roamList = new QTreeWidget(bottom);
+    m_roamList->setRootIsDecorated(false);
+    m_roamList->setAlternatingRowColors(true);
+    m_roamList->setFrameShape(QFrame::NoFrame);
+    m_roamList->setHeaderLabels({i18nc("@title:column", "Time"),
+                                 i18nc("@title:column", "From"),
+                                 i18nc("@title:column", "To"),
+                                 i18nc("@title:column", "Method"),
+                                 i18nc("@title:column", "Duration"),
+                                 i18nc("@title:column", "Authorized"),
+                                 i18nc("@title:column", "Signal Before"),
+                                 i18nc("@title:column", "Signal After"),
+                                 i18nc("@title:column", "Notes")});
+    m_roamList->header()->setSectionResizeMode(QHeaderView::ResizeToContents);
+    bottom->addTab(m_roamList, QIcon::fromTheme(u"network-wireless-hotspot"_s), i18nc("@title:tab", "Roams"));
+
+    m_eventList = new QTreeWidget(bottom);
+    m_eventList->setRootIsDecorated(false);
+    m_eventList->setAlternatingRowColors(true);
+    m_eventList->setFrameShape(QFrame::NoFrame);
+    m_eventList->setHeaderLabels({i18nc("@title:column", "Time"),
+                                  i18nc("@title:column", "Event"),
+                                  i18nc("@title:column", "BSSID"),
+                                  i18nc("@title:column", "Details")});
+    m_eventList->header()->setSectionResizeMode(QHeaderView::ResizeToContents);
+    bottom->addTab(m_eventList, QIcon::fromTheme(u"view-list-text"_s), i18nc("@title:tab", "MLME Events"));
+
+    splitter->addWidget(bottom);
+    splitter->setStretchFactor(0, 3);
+    splitter->setStretchFactor(1, 2);
+    layout->addWidget(splitter);
+    return page;
+}
+
+QWidget *MainWindow::createDiagnosticsPage()
+{
+    auto *page = new QWidget(this);
+    auto *layout = new QVBoxLayout(page);
+    layout->setContentsMargins(0, 0, 0, 0);
+    layout->setSpacing(0);
+
+    auto *row = new QHBoxLayout;
+    row->setContentsMargins(6, 6, 6, 6);
+    auto *label = new QLabel(i18nc("@label:listbox", "Network:"), page);
+    m_diagnosticsScope = new QComboBox(page);
+    m_diagnosticsScope->setMinimumContentsLength(20);
+    label->setBuddy(m_diagnosticsScope);
+    row->addWidget(label);
+    row->addWidget(m_diagnosticsScope);
+    row->addStretch();
+    layout->addLayout(row);
+    connect(m_diagnosticsScope, &QComboBox::currentIndexChanged, this, &MainWindow::refreshDiagnostics);
+
+    m_diagnostics = new QTreeWidget(page);
+    m_diagnostics->setRootIsDecorated(false);
+    m_diagnostics->setWordWrap(true);
+    m_diagnostics->setFrameShape(QFrame::NoFrame);
+    m_diagnostics->setAlternatingRowColors(true);
+    m_diagnostics->setHeaderLabels({i18nc("@title:column", "Finding"), i18nc("@title:column", "Scope"), i18nc("@title:column", "Details")});
+    m_diagnostics->header()->setSectionResizeMode(0, QHeaderView::ResizeToContents);
+    m_diagnostics->header()->setSectionResizeMode(1, QHeaderView::ResizeToContents);
+    m_diagnostics->header()->setSectionResizeMode(2, QHeaderView::Stretch);
+    layout->addWidget(m_diagnostics);
+    return page;
+}
+
+void MainWindow::createDocks()
+{
+    auto *heatDock = new QDockWidget(i18nc("@title:window", "Heatmap"), this);
+    heatDock->setObjectName(u"heatmapDock"_s);
+    m_heatmapPanel = new HeatmapPanel(m_survey, heatDock);
+    heatDock->setWidget(m_heatmapPanel);
+    addDockWidget(Qt::RightDockWidgetArea, heatDock);
+
+    auto *pointsDock = new QDockWidget(i18nc("@title:window", "Measurement Points"), this);
+    pointsDock->setObjectName(u"pointsDock"_s);
+    auto *splitter = new QSplitter(Qt::Vertical, pointsDock);
+    m_pointList = new QTreeWidget(splitter);
+    m_pointList->setRootIsDecorated(false);
+    m_pointList->setHeaderLabels({i18nc("@title:column", "#"), i18nc("@title:column", "Time"), i18nc("@title:column", "Value")});
+    m_pointList->header()->setSectionResizeMode(QHeaderView::ResizeToContents);
+    connect(m_pointList, &QTreeWidget::currentItemChanged, this, [this](QTreeWidgetItem *item) {
+        if (item) {
+            selectPoint(item->data(0, Qt::UserRole).toInt());
+        }
+    });
+    m_pointDetails = new QTreeWidget(splitter);
+    m_pointDetails->setRootIsDecorated(false);
+    m_pointDetails->setAlternatingRowColors(true);
+    m_pointDetails->setHeaderLabels({i18nc("@title:column", "SSID"),
+                                     i18nc("@title:column", "BSSID"),
+                                     i18nc("@title:column", "Ch"),
+                                     i18nc("@title:column", "Signal")});
+    m_pointDetails->setSortingEnabled(true);
+    m_pointDetails->header()->setSectionResizeMode(QHeaderView::ResizeToContents);
+    splitter->addWidget(m_pointList);
+    splitter->addWidget(m_pointDetails);
+    pointsDock->setWidget(splitter);
+    addDockWidget(Qt::RightDockWidgetArea, pointsDock);
+
+    // The survey docks are only useful next to the floor plan; give the other
+    // pages the full width and restore whatever the user had open on return.
+    connect(m_tabs, &QTabWidget::currentChanged, this, [this, heatDock, pointsDock](int index) {
+        if (index == 0) {
+            for (auto *dock : std::as_const(m_hiddenDocks)) {
+                dock->show();
+            }
+            m_hiddenDocks.clear();
+            return;
+        }
+        for (auto *dock : {heatDock, pointsDock}) {
+            if (dock->isVisible() && !dock->isFloating()) {
+                m_hiddenDocks << dock;
+                dock->hide();
+            }
+        }
+    });
+}
+
+// ---------------------------------------------------------------------------
+// Interfaces
+
+void MainWindow::populateInterfaces()
+{
+    QString error;
+    m_interfaces = Nl80211::interfaces(&error);
+    QStringList names;
+    for (const auto &i : std::as_const(m_interfaces)) {
+        names << (i.ssid.isEmpty() ? i.name : i18nc("@item interface (connected ssid)", "%1 (%2)", i.name, i.ssid));
+    }
+    m_interfaceAction->setItems(names);
+
+    if (m_interfaces.isEmpty()) {
+        showMessage(error.isEmpty() ? i18n("No wireless interface in station mode was found.")
+                                    : i18n("Cannot list wireless interfaces: %1", error),
+                    KMessageWidget::Error);
+        m_scanAction->setEnabled(false);
+        return;
+    }
+
+    const QString remembered = KSharedConfig::openConfig()->group(u"General"_s).readEntry("Interface", QString());
+    int index = 0;
+    for (int i = 0; i < m_interfaces.size(); ++i) {
+        if (m_interfaces[i].name == remembered) {
+            index = i;
+            break;
+        }
+        if (remembered.isEmpty() && !m_interfaces[i].ssid.isEmpty()) {
+            index = i;
+        }
+    }
+    m_interfaceAction->setCurrentItem(index);
+    selectInterface(m_interfaces.at(index));
+}
+
+void MainWindow::selectInterface(const WifiInterface &iface)
+{
+    m_scanner->setInterface(iface);
+    m_roaming->setInterface(iface);
+    KSharedConfig::openConfig()->group(u"General"_s).writeEntry("Interface", iface.name);
+
+    QString error;
+    m_lastScan = m_scanner->cachedResults(&error);
+    m_networkModel->setResults(m_lastScan);
+    m_roaming->setLatestScan(m_lastScan);
+    refreshDiagnostics();
+    // The kernel cache usually only holds the associated BSS; get a full picture.
+    m_scanner->requestScan();
+}
+
+// ---------------------------------------------------------------------------
+// Files
+
+void MainWindow::updateCaption()
+{
+    const QString name = m_currentPath.isEmpty() ? i18nc("@title:window", "Untitled Survey") : QFileInfo(m_currentPath).completeBaseName();
+    setCaption(name, m_survey->isModified());
+}
+
+bool MainWindow::queryClose()
+{
+    if (!m_survey->isModified()) {
+        return true;
+    }
+    const auto answer = KMessageBox::warningTwoActionsCancel(this,
+                                                             i18n("The survey has unsaved changes. Do you want to save them?"),
+                                                             i18nc("@title:window", "Unsaved Changes"),
+                                                             KStandardGuiItem::save(),
+                                                             KStandardGuiItem::discard());
+    if (answer == KMessageBox::PrimaryAction) {
+        return saveSurvey();
+    }
+    return answer == KMessageBox::SecondaryAction;
+}
+
+void MainWindow::newSurvey()
+{
+    if (!queryClose()) {
+        return;
+    }
+    m_currentPath.clear();
+    m_survey->clear();
+    m_selectedPoint = -1;
+    updateCaption();
+}
+
+void MainWindow::openSurvey()
+{
+    if (!queryClose()) {
+        return;
+    }
+    const QString path = QFileDialog::getOpenFileName(this, i18nc("@title:window", "Open Survey"), QString(), SurveyFilter());
+    if (!path.isEmpty()) {
+        openFile(path);
+    }
+}
+
+bool MainWindow::openFile(const QString &path)
+{
+    QString error;
+    if (!m_survey->load(path, &error)) {
+        KMessageBox::error(this, i18n("Could not open %1:\n%2", path, error));
+        return false;
+    }
+    m_currentPath = path;
+    m_selectedPoint = -1;
+    updateCaption();
+    updatePointDetails();
+    return true;
+}
+
+bool MainWindow::saveSurvey()
+{
+    if (m_currentPath.isEmpty()) {
+        return saveSurveyAs();
+    }
+    return saveTo(m_currentPath);
+}
+
+bool MainWindow::saveSurveyAs()
+{
+    QString path = QFileDialog::getSaveFileName(this, i18nc("@title:window", "Save Survey"), m_currentPath, SurveyFilter());
+    if (path.isEmpty()) {
+        return false;
+    }
+    if (QFileInfo(path).suffix().isEmpty()) {
+        path += u".ssq"_s;
+    }
+    return saveTo(path);
+}
+
+bool MainWindow::saveTo(const QString &path)
+{
+    QString error;
+    if (!m_survey->save(path, &error)) {
+        KMessageBox::error(this, i18n("Could not save %1:\n%2", path, error));
+        return false;
+    }
+    m_currentPath = path;
+    m_survey->setModified(false);
+    updateCaption();
+    return true;
+}
+
+void MainWindow::loadFloorPlan()
+{
+    QStringList patterns;
+    const auto formats = QImageReader::supportedImageFormats();
+    for (const auto &f : formats) {
+        patterns << u"*."_s + QString::fromLatin1(f);
+    }
+    const QString path = QFileDialog::getOpenFileName(this,
+                                                      i18nc("@title:window", "Load Floor Plan"),
+                                                      QStandardPaths::writableLocation(QStandardPaths::PicturesLocation),
+                                                      i18n("Images (%1)", patterns.join(u' ')));
+    if (path.isEmpty()) {
+        return;
+    }
+    QImageReader reader(path);
+    reader.setAutoTransform(true);
+    const QImage image = reader.read();
+    if (image.isNull()) {
+        KMessageBox::error(this, i18n("Could not load %1:\n%2", path, reader.errorString()));
+        return;
+    }
+    if (!m_survey->points().isEmpty()
+        && KMessageBox::warningContinueCancel(this,
+                                              i18n("The survey already has %1 measurement points. Their positions will not match a different floor plan.",
+                                                   m_survey->points().size()),
+                                              i18nc("@title:window", "Replace Floor Plan"))
+            != KMessageBox::Continue) {
+        return;
+    }
+    m_survey->setFloorPlan(image);
+    if (m_survey->name().isEmpty()) {
+        m_survey->setName(QFileInfo(path).completeBaseName());
+    }
+    m_measureAction->setChecked(true);
+}
+
+// ---------------------------------------------------------------------------
+// Survey
+
+void MainWindow::startMeasurement(const QPointF &pos)
+{
+    if (m_measurementPending) {
+        statusBar()->showMessage(i18n("A measurement is still in progress."), 3000);
+        return;
+    }
+    m_measurementPending = true;
+    m_pendingPos = pos;
+    refreshPointList();
+    statusBar()->showMessage(i18n("Measuring, stay at this spot…"));
+    if (!m_scanner->isScanning()) {
+        m_scanner->requestScan();
+    }
+}
+
+void MainWindow::deletePoint(int id)
+{
+    if (id < 0) {
+        return;
+    }
+    m_survey->removePoint(id);
+    if (m_selectedPoint == id) {
+        m_selectedPoint = -1;
+        m_deletePointAction->setEnabled(false);
+        updatePointDetails();
+    }
+}
+
+void MainWindow::selectPoint(int id)
+{
+    if (m_selectedPoint == id) {
+        return;
+    }
+    m_selectedPoint = id;
+    m_deletePointAction->setEnabled(id >= 0);
+    m_view->setSelectedPoint(id);
+    for (int i = 0; i < m_pointList->topLevelItemCount(); ++i) {
+        auto *item = m_pointList->topLevelItem(i);
+        if (item->data(0, Qt::UserRole).toInt() == id) {
+            const QSignalBlocker blocker(m_pointList);
+            m_pointList->setCurrentItem(item);
+        }
+    }
+    updatePointDetails();
+}
+
+void MainWindow::updatePointDetails()
+{
+    m_pointDetails->clear();
+    const MeasurementPoint *p = m_survey->point(m_selectedPoint);
+    if (!p) {
+        return;
+    }
+    QList<QTreeWidgetItem *> items;
+    for (const auto &s : p->samples) {
+        auto *item = new QTreeWidgetItem({s.ssid.isEmpty() ? i18n("(hidden)") : s.ssid, s.bssid, QString::number(channelFromFrequency(s.freqMhz)), dbmString(s.signalDbm)});
+        item->setData(3, Qt::UserRole, s.signalDbm);
+        if (s.bssid == p->linkBssid) {
+            QFont f = item->font(0);
+            f.setBold(true);
+            for (int c = 0; c < 4; ++c) {
+                item->setFont(c, f);
+            }
+        }
+        item->setForeground(3, Heatmap::colorFor(s.signalDbm, Heatmap::Metric::StrongestSignal).darker(115));
+        items << item;
+    }
+    std::sort(items.begin(), items.end(), [](QTreeWidgetItem *a, QTreeWidgetItem *b) {
+        return a->data(3, Qt::UserRole).toDouble() > b->data(3, Qt::UserRole).toDouble();
+    });
+    m_pointDetails->addTopLevelItems(items);
+}
+
+void MainWindow::refreshPointList()
+{
+    const auto settings = m_heatmapPanel->settings();
+    QList<PointMarker> markers;
+    {
+        const QSignalBlocker blocker(m_pointList);
+        m_pointList->clear();
+        for (const auto &p : m_survey->points()) {
+            const double v = Heatmap::valueAt(p, settings);
+            PointMarker m;
+            m.id = p.id;
+            m.pos = p.pos;
+            m.color = std::isnan(v) ? QColor(Qt::gray) : Heatmap::colorFor(v, settings.metric);
+            if (m_heatmapPanel->showValues()) {
+                m.label = std::isnan(v) ? u"–"_s : QString::number(qRound(v));
+            }
+            markers << m;
+
+            auto *item = new QTreeWidgetItem({QString::number(p.id), p.time.toString(u"HH:mm:ss"_s), Heatmap::formatValue(v, settings.metric)});
+            item->setData(0, Qt::UserRole, p.id);
+            item->setForeground(2, m.color.darker(115));
+            m_pointList->addTopLevelItem(item);
+            if (p.id == m_selectedPoint) {
+                m_pointList->setCurrentItem(item);
+            }
+        }
+    }
+    if (m_measurementPending) {
+        PointMarker pending;
+        pending.id = -1;
+        pending.pos = m_pendingPos;
+        pending.pending = true;
+        markers << pending;
+    }
+    m_view->setMarkers(markers);
+}
+
+void MainWindow::refreshHeatmap()
+{
+    if (m_survey->floorPlan().isNull()) {
+        return;
+    }
+    QApplication::setOverrideCursor(Qt::BusyCursor);
+    m_view->setHeatmap(Heatmap::render(m_survey->floorPlan().size(), m_survey->points(), m_heatmapPanel->settings()));
+    m_view->setHeatmapOpacity(m_heatmapPanel->opacity());
+    QApplication::restoreOverrideCursor();
+}
+
+// ---------------------------------------------------------------------------
+// Scanning
+
+void MainWindow::onScanFinished(const QList<BssInfo> &results, bool fresh)
+{
+    m_busy->setVisible(false);
+    m_scanAction->setEnabled(true);
+    m_lastScan = results;
+    m_networkModel->setResults(results);
+    m_roaming->setLatestScan(results);
+    m_statusScan->setText(i18ncp("@info:status", "%1 access point", "%1 access points", results.size()));
+
+    if (m_measurementPending) {
+        m_measurementPending = false;
+        const StationInfo link = Nl80211::station(m_scanner->interface().ifindex);
+        const int id = m_survey->addPoint(m_pendingPos, results, link);
+        selectPoint(id);
+        statusBar()->showMessage(fresh ? i18n("Measurement %1 recorded.", id)
+                                       : i18n("Measurement %1 recorded from cached results; the scan did not complete in time.", id),
+                                 5000);
+    } else {
+        refreshDiagnostics();
+    }
+}
+
+void MainWindow::onScanFailed(const QString &message)
+{
+    m_busy->setVisible(false);
+    m_scanAction->setEnabled(true);
+    m_statusScan->setText(i18nc("@info:status", "Scan failed"));
+    if (m_measurementPending) {
+        m_measurementPending = false;
+        refreshPointList();
+    }
+    showMessage(message, KMessageWidget::Error);
+}
+
+// ---------------------------------------------------------------------------
+// Roaming
+
+void MainWindow::updateLinkStatus(const StationInfo &station)
+{
+    const auto iface = m_scanner->interface();
+    if (!station.valid) {
+        m_statusLink->setText(i18nc("@info:status", "%1: not connected", iface.name));
+        m_linkSummary->setText(i18n("<b>Not connected.</b> Roaming events are still recorded once the interface associates."));
+        return;
+    }
+    const QString ssid = m_roaming->currentSsid();
+    BssInfo bss;
+    for (const auto &b : std::as_const(m_lastScan)) {
+        if (b.bssid == station.bssid) {
+            bss = b;
+        }
+    }
+    m_statusLink->setText(i18nc("@info:status interface: ssid, bssid, channel, signal, bitrate",
+                                "%1: %2 · %3 · channel %4 · %5 · %6 Mbit/s",
+                                iface.name,
+                                ssid,
+                                station.bssid,
+                                bss.channel ? QString::number(bss.channel) : u"?"_s,
+                                dbmString(station.signalDbm),
+                                QString::number(station.txBitrateMbps, 'f', 0)));
+
+    auto flag = [&](bool v) {
+        return v ? u"✔"_s : u"✘"_s;
+    };
+    // More than nine placeholders: use the substitution API.
+    m_linkSummary->setText(ki18n("<b>%1</b> on %2 · signal %3 (avg %4) · TX %5 Mbit/s, RX %6 Mbit/s · retries %7, failed %8, beacon loss %9<br/>"
+                                 "Current AP: 802.11k %10 · 802.11v %11 · 802.11r %12 · %13")
+                               .subs(ssid.toHtmlEscaped())
+                               .subs(station.bssid)
+                               .subs(dbmString(station.signalDbm))
+                               .subs(dbmString(station.signalAvgDbm))
+                               .subs(QString::number(station.txBitrateMbps, 'f', 1))
+                               .subs(QString::number(station.rxBitrateMbps, 'f', 1))
+                               .subs(station.txRetries)
+                               .subs(station.txFailed)
+                               .subs(station.beaconLoss)
+                               .subs(flag(bss.rrm))
+                               .subs(flag(bss.btm))
+                               .subs(flag(bss.ft()))
+                               .subs(bss.bssid.isEmpty() ? i18n("not in last scan") : bss.securityLabel())
+                               .toString());
+}
+
+void MainWindow::appendRoam(int index)
+{
+    auto *item = new QTreeWidgetItem;
+    m_roamList->addTopLevelItem(item);
+    updateRoam(index);
+    m_roamList->scrollToItem(item);
+    refreshDiagnostics();
+}
+
+void MainWindow::updateRoam(int index)
+{
+    const auto &roams = m_roaming->roams();
+    if (index < 0 || index >= roams.size() || index >= m_roamList->topLevelItemCount()) {
+        return;
+    }
+    const RoamRecord &r = roams.at(index);
+    auto *item = m_roamList->topLevelItem(index);
+    item->setText(0, timeString(r.timestampMs));
+    item->setText(1, r.fromBssid.isEmpty() ? u"–"_s : r.fromBssid);
+    item->setText(2, r.toBssid.isEmpty() ? u"–"_s : r.toBssid);
+    item->setText(3, r.methodLabel() + (r.hardRoam ? i18nc("@item suffix", " (after disconnect)") : QString()));
+    item->setText(4, r.durationMs >= 0 ? i18nc("@item milliseconds", "%1 ms", r.durationMs) : u"–"_s);
+    item->setText(5, r.authorizedMs >= 0 ? i18nc("@item milliseconds", "%1 ms", r.authorizedMs) : u"–"_s);
+    item->setText(6, dbmString(r.fromSignalDbm));
+    item->setText(7, dbmString(r.toSignalDbm));
+    item->setText(8, r.note);
+    Finding::Severity sev = Finding::Ok;
+    if (!r.success) {
+        sev = Finding::Error;
+    } else if (r.hardRoam || r.durationMs > 100) {
+        sev = Finding::Warning;
+    }
+    item->setIcon(0, severityIcon(sev));
+}
+
+void MainWindow::appendEvent(const MlmeEvent &e)
+{
+    QStringList details;
+    if (e.authAlgorithm >= 0) {
+        details << i18n("algorithm: %1", authAlgorithmName(e.authAlgorithm));
+    }
+    if (e.statusCode >= 0) {
+        details << (e.type == MlmeEvent::ChannelSwitch ? i18n("frequency %1 MHz", e.statusCode) : i18n("status %1", e.statusCode));
+    }
+    if (e.reasonCode >= 0) {
+        details << i18n("reason %1", e.reasonCode);
+    }
+    if (e.byAp) {
+        details << i18n("initiated by AP");
+    }
+    if (e.timedOut) {
+        details << i18n("timed out");
+    }
+    auto *item = new QTreeWidgetItem({timeString(e.timestampMs), mlmeEventName(e.type), e.bssid, details.join(u", "_s)});
+    m_eventList->addTopLevelItem(item);
+    m_eventList->scrollToItem(item);
+}
+
+void MainWindow::refreshDiagnostics()
+{
+    // Merge the survey catalogue with what is visible right now.
+    QHash<QString, BssInfo> all = m_survey->catalogue();
+    for (const auto &b : std::as_const(m_lastScan)) {
+        all.insert(b.bssid, b);
+    }
+
+    // Keep the scope selector up to date.
+    QStringList ssids;
+    for (const auto &b : std::as_const(all)) {
+        if (!b.ssid.isEmpty() && !ssids.contains(b.ssid)) {
+            ssids << b.ssid;
+        }
+    }
+    ssids.sort(Qt::CaseInsensitive);
+    QString scope = m_diagnosticsScope->currentData().toString();
+    if (m_diagnosticsScope->count() == 0 && !m_roaming->currentSsid().isEmpty()) {
+        scope = m_roaming->currentSsid();
+    }
+    {
+        const QSignalBlocker blocker(m_diagnosticsScope);
+        m_diagnosticsScope->clear();
+        m_diagnosticsScope->addItem(QIcon::fromTheme(u"network-wireless"_s), i18nc("@item:inlistbox", "All networks"), QString());
+        for (const auto &s : std::as_const(ssids)) {
+            m_diagnosticsScope->addItem(s, s);
+        }
+        const int idx = m_diagnosticsScope->findData(scope);
+        m_diagnosticsScope->setCurrentIndex(idx >= 0 ? idx : 0);
+        scope = m_diagnosticsScope->currentData().toString();
+    }
+
+    if (!scope.isEmpty()) {
+        for (auto it = all.begin(); it != all.end();) {
+            it = it->ssid == scope ? std::next(it) : all.erase(it);
+        }
+    }
+
+    const auto findings = Diagnostics::analyse(all, m_survey->points(), m_roaming->roams(), m_roaming->stickyWarnings(), m_heatmapPanel->coverageThreshold());
+    m_diagnostics->clear();
+    for (const auto &f : findings) {
+        if (!scope.isEmpty() && f.scope != scope && f.scope != i18nc("@item scope of a finding", "Roaming") && !all.contains(f.scope)) {
+            continue;
+        }
+        auto *item = new QTreeWidgetItem({f.title, f.scope, f.detail});
+        item->setIcon(0, severityIcon(f.severity));
+        item->setToolTip(2, f.detail);
+        m_diagnostics->addTopLevelItem(item);
+    }
+    if (findings.isEmpty()) {
+        auto *item = new QTreeWidgetItem({i18n("Nothing to report yet"), QString(), i18n("Scan, take measurements or walk around to collect roaming data.")});
+        item->setIcon(0, QIcon::fromTheme(u"data-information"_s));
+        m_diagnostics->addTopLevelItem(item);
+    }
+}
+
+// ---------------------------------------------------------------------------
+// Export
+
+void MainWindow::exportHeatmap()
+{
+    if (m_survey->floorPlan().isNull()) {
+        showMessage(i18n("Load a floor plan and take measurements before exporting a heatmap."), KMessageWidget::Information);
+        return;
+    }
+    QString path = QFileDialog::getSaveFileName(this, i18nc("@title:window", "Export Heatmap"), QString(), i18n("PNG Image (*.png)"));
+    if (path.isEmpty()) {
+        return;
+    }
+    if (QFileInfo(path).suffix().isEmpty()) {
+        path += u".png"_s;
+    }
+    QImage image = m_view->renderComposite();
+    {
+        QPainter p(&image);
+        const auto metric = m_heatmapPanel->settings().metric;
+        QFont f = font();
+        f.setPointSizeF(std::max(9.0, image.width() / 120.0));
+        const QSize legendSize(std::min(420, image.width() / 3), QFontMetrics(f).height() + 22);
+        const QImage legend = Heatmap::legend(metric, legendSize, f, QColor(0x23, 0x26, 0x29));
+        const QRect box(image.width() - legendSize.width() - 28, image.height() - legendSize.height() - 28, legendSize.width() + 16, legendSize.height() + 16);
+        p.setRenderHint(QPainter::Antialiasing);
+        p.setPen(Qt::NoPen);
+        p.setBrush(QColor(255, 255, 255, 230));
+        p.drawRoundedRect(box, 6, 6);
+        p.drawImage(QRect(box.topLeft() + QPoint(8, 8), legendSize), legend);
+    }
+    if (!image.save(path)) {
+        KMessageBox::error(this, i18n("Could not write %1.", path));
+    }
+}
+
+void MainWindow::exportPointsCsv()
+{
+    QString path = QFileDialog::getSaveFileName(this, i18nc("@title:window", "Export Measurements"), QString(), i18n("CSV File (*.csv)"));
+    if (path.isEmpty()) {
+        return;
+    }
+    if (QFileInfo(path).suffix().isEmpty()) {
+        path += u".csv"_s;
+    }
+    QSaveFile file(path);
+    if (!file.open(QIODevice::WriteOnly | QIODevice::Text)) {
+        KMessageBox::error(this, file.errorString());
+        return;
+    }
+    QTextStream out(&file);
+    out << "point,x,y,time,ssid,bssid,frequency_mhz,channel,signal_dbm,associated\n";
+    for (const auto &p : m_survey->points()) {
+        for (const auto &s : p.samples) {
+            out << p.id << ',' << qRound(p.pos.x()) << ',' << qRound(p.pos.y()) << ',' << p.time.toString(Qt::ISODate) << ',' << csvField(s.ssid) << ','
+                << s.bssid << ',' << s.freqMhz << ',' << channelFromFrequency(s.freqMhz) << ',' << s.signalDbm << ','
+                << (s.bssid == p.linkBssid ? "yes" : "no") << '\n';
+        }
+    }
+    out.flush();
+    if (!file.commit()) {
+        KMessageBox::error(this, file.errorString());
+    }
+}
+
+void MainWindow::exportRoamingCsv()
+{
+    QString path = QFileDialog::getSaveFileName(this, i18nc("@title:window", "Export Roaming Log"), QString(), i18n("CSV File (*.csv)"));
+    if (path.isEmpty()) {
+        return;
+    }
+    if (QFileInfo(path).suffix().isEmpty()) {
+        path += u".csv"_s;
+    }
+    QSaveFile file(path);
+    if (!file.open(QIODevice::WriteOnly | QIODevice::Text)) {
+        KMessageBox::error(this, file.errorString());
+        return;
+    }
+    QTextStream out(&file);
+    out << "time,from_bssid,to_bssid,auth_algorithm,duration_ms,authorized_ms,signal_before_dbm,signal_after_dbm,success,hard_roam,status,reason,note\n";
+    for (const auto &r : m_roaming->roams()) {
+        out << QDateTime::fromMSecsSinceEpoch(r.timestampMs).toString(Qt::ISODateWithMs) << ',' << r.fromBssid << ',' << r.toBssid << ','
+            << csvField(r.methodLabel()) << ',' << r.durationMs << ',' << r.authorizedMs << ',' << (std::isnan(r.fromSignalDbm) ? QString() : QString::number(r.fromSignalDbm))
+            << ',' << (std::isnan(r.toSignalDbm) ? QString() : QString::number(r.toSignalDbm)) << ',' << (r.success ? "yes" : "no") << ','
+            << (r.hardRoam ? "yes" : "no") << ',' << r.statusCode << ',' << r.reasonCode << ',' << csvField(r.note) << '\n';
+    }
+    out.flush();
+    if (!file.commit()) {
+        KMessageBox::error(this, file.errorString());
+    }
+}
+
+void MainWindow::showMessage(const QString &text, int type)
+{
+    m_message->setText(text);
+    m_message->setMessageType(KMessageWidget::MessageType(type));
+    m_message->animatedShow();
+}
