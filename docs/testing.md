@@ -3,6 +3,7 @@
 | Layer | Tool | Command | Runs |
 |---|---|---|---|
 | Unit tests | QtTest via ECM | `ctest --test-dir build` | every change |
+| GUI smoke test | QtTest, offscreen; `SSQ_SCREENSHOT_DIR=<dir>` saves a PNG per page | part of `ctest` | every change |
 | Sanitized unit tests | ASan + UBSan (clang) | `scripts/quality.sh` | every change |
 | Static analysis | gcc/clang `-Werror`, clang-tidy, clazy, cppcheck, clang-format | `scripts/quality.sh` | every change |
 | Fuzzing | libFuzzer + ASan + UBSan | `scripts/fuzz.sh [seconds] [workers]` | before a release, long runs |
@@ -36,8 +37,6 @@ keeps finding new ones; every such guard references the issue ID and is removed 
 
 - Coverage guided review: `-DSIGNALSQUIRREL_COVERAGE=ON` plus `llvm-cov` on the fuzz corpus
   shows which parser branches the fuzzers never reach.
-- GUI smoke test: start `MainWindow` offscreen with a survey loaded and walk every tab and action
-  under ASan.
 - Hostile radio environment in the VM: a third hostapd with deliberately broken elements
   (oversized SSID, truncated RSN, MDIE without FT AKM) to test the full kernel→app path.
 - Long running soak test: the itest VM roaming back and forth for hours, watching memory growth

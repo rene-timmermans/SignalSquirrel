@@ -31,6 +31,7 @@ struct BssInfo {
     int freqMhz = 0;
     int channel = 0;
     int widthMhz = 20;
+    int centerFreqMhz = 0; // centre of the whole (possibly wide) channel, 0 when unknown
     double signalDbm = NAN;
     int seenMsAgo = 0;
     bool associated = false;

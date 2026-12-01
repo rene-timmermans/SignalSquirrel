@@ -9,6 +9,7 @@ add_library(signalsquirrel_core STATIC
     survey.cpp
     heatmap.cpp
     diagnostics.cpp
+    channelplan.cpp
 )
 target_include_directories(signalsquirrel_core PUBLIC ${CMAKE_CURRENT_SOURCE_DIR})
 target_compile_definitions(signalsquirrel_core PRIVATE TRANSLATION_DOMAIN="signalsquirrel")
@@ -24,20 +25,18 @@ if(SIGNALSQUIRREL_FUZZ)
     target_compile_options(signalsquirrel_core PRIVATE -fsanitize=fuzzer-no-link)
 endif()
 
-add_executable(signalsquirrel
-    main.cpp
+# Widgets, shared by the application and the GUI smoke test.
+add_library(signalsquirrel_ui STATIC
     floorplanview.cpp
     networkmodel.cpp
     signalchart.cpp
     heatmappanel.cpp
+    channelgraph.cpp
     mainwindow.cpp
-    signalsquirrel.qrc
 )
-
-target_include_directories(signalsquirrel PRIVATE ${CMAKE_BINARY_DIR})
-target_compile_definitions(signalsquirrel PRIVATE TRANSLATION_DOMAIN="signalsquirrel")
-
-target_link_libraries(signalsquirrel PRIVATE
+target_include_directories(signalsquirrel_ui PUBLIC ${CMAKE_CURRENT_SOURCE_DIR} ${CMAKE_BINARY_DIR})
+target_compile_definitions(signalsquirrel_ui PRIVATE TRANSLATION_DOMAIN="signalsquirrel")
+target_link_libraries(signalsquirrel_ui PUBLIC
     signalsquirrel_core
     Qt6::Widgets
     KF6::CoreAddons
@@ -45,6 +44,15 @@ target_link_libraries(signalsquirrel PRIVATE
     KF6::ConfigWidgets
     KF6::WidgetsAddons
     KF6::IconThemes
+)
+
+add_executable(signalsquirrel
+    main.cpp
+    signalsquirrel.qrc
+)
+target_compile_definitions(signalsquirrel PRIVATE TRANSLATION_DOMAIN="signalsquirrel")
+target_link_libraries(signalsquirrel PRIVATE
+    signalsquirrel_ui
     KF6::Crash
 )
 

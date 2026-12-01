@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "ieparser.h"
 
+#include <cstdlib>
+
 using namespace Qt::StringLiterals;
 
 namespace
@@ -124,12 +126,18 @@ int vhtWidth(const quint8 *p, int len)
         return 0;
     }
 }
-// Channel width from the 6 GHz Operation Information inside the HE Operation element.
-int he6GhzWidth(const quint8 *p, int len)
+struct OperatingChannel {
+    int widthMhz = 0;
+    int ccfs0 = 0; // channel number of the (primary 80 MHz) segment centre
+    int ccfs1 = 0; // channel number of the 160 MHz centre, 0 when unused
+};
+
+// 6 GHz Operation Information inside the HE Operation element.
+OperatingChannel he6GhzOperation(const quint8 *p, int len)
 {
     // ext id(1) HE operation parameters(3) BSS color(1) basic HE-MCS(2) [VHT op(3)] [co-hosted(1)] [6 GHz op(5)]
     if (len < 7) {
-        return 0;
+        return {};
     }
     const quint32 params = quint32(p[1]) | (quint32(p[2]) << 8) | (quint32(p[3]) << 16);
     int off = 7;
@@ -140,9 +148,10 @@ int he6GhzWidth(const quint8 *p, int len)
         off += 1;
     }
     if (!(params & (1u << 17)) || len < off + 5) {
-        return 0;
+        return {};
     }
-    return 20 << (p[off + 1] & 0x03);
+    // primary channel(1) control(1) ccfs0(1) ccfs1(1) min rate(1)
+    return {20 << (p[off + 1] & 0x03), p[off + 2], p[off + 3]};
 }
 } // namespace
 
@@ -155,6 +164,9 @@ void parseInformationElements(const QByteArray &ies, BssInfo &bss)
     bool he = false;
     bool eht = false;
     int width = 20;
+    int htSecondaryOffset = 0;
+    OperatingChannel vhtOp;
+    OperatingChannel he6Op;
 
     int pos = 0;
     while (pos + 2 <= total) {
@@ -185,6 +197,7 @@ void parseInformationElements(const QByteArray &ies, BssInfo &bss)
                 const bool anyWidth = body[1] & 0x04;
                 if (anyWidth && (secondaryOffset == 1 || secondaryOffset == 3)) {
                     width = std::max(width, 40);
+                    htSecondaryOffset = secondaryOffset;
                 }
             }
             break;
@@ -217,6 +230,9 @@ void parseInformationElements(const QByteArray &ies, BssInfo &bss)
             break;
         case EidVhtOperation:
             width = std::max(width, vhtWidth(body, len));
+            if (len >= 3) {
+                vhtOp = {vhtWidth(body, len), body[1], body[2]};
+            }
             break;
         case EidVendor:
             // Microsoft WPA IE: 00:50:F2 type 1
@@ -237,7 +253,8 @@ void parseInformationElements(const QByteArray &ies, BssInfo &bss)
                     eht = true;
                     break;
                 case ExtHeOperation:
-                    width = std::max(width, he6GhzWidth(body, len));
+                    he6Op = he6GhzOperation(body, len);
+                    width = std::max(width, he6Op.widthMhz);
                     break;
                 case ExtEhtOperation:
                 default:
@@ -252,6 +269,26 @@ void parseInformationElements(const QByteArray &ies, BssInfo &bss)
     }
 
     bss.widthMhz = width;
+
+    // Centre of the whole channel, so wide channels are drawn where they really are.
+    auto centreOf = [width](const OperatingChannel &op, int base) {
+        const int ch = (width >= 160 && op.ccfs1 != 0) ? op.ccfs1 : op.ccfs0;
+        return ch > 0 ? base + 5 * ch : 0;
+    };
+    bss.centerFreqMhz = 0;
+    if (bss.band() == Band::Band6 && he6Op.widthMhz == width && width > 20) {
+        bss.centerFreqMhz = centreOf(he6Op, 5950);
+    } else if (bss.band() == Band::Band5 && vhtOp.widthMhz == width && width >= 80) {
+        bss.centerFreqMhz = centreOf(vhtOp, 5000);
+    } else if (width == 40 && htSecondaryOffset != 0 && bss.freqMhz > 0) {
+        bss.centerFreqMhz = bss.freqMhz + (htSecondaryOffset == 1 ? 10 : -10);
+    } else if (width == 20) {
+        bss.centerFreqMhz = bss.freqMhz;
+    }
+    // Reject anything that does not contain the primary channel.
+    if (bss.centerFreqMhz != 0 && std::abs(bss.centerFreqMhz - bss.freqMhz) > width / 2) {
+        bss.centerFreqMhz = 0;
+    }
     if (eht) {
         bss.phy = u"be"_s;
     } else if (he) {

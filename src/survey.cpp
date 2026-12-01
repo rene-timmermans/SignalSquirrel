@@ -237,6 +237,7 @@ QByteArray Survey::saveToData() const
             {u"ssid"_s, b.ssid},
             {u"freq"_s, b.freqMhz},
             {u"width"_s, b.widthMhz},
+            {u"center"_s, b.centerFreqMhz},
             {u"phy"_s, b.phy},
             {u"privacy"_s, b.privacy},
             {u"rsn"_s, b.rsn},
@@ -333,6 +334,7 @@ bool Survey::loadFromData(const QByteArray &data, QString *error)
         b.freqMhz = o[u"freq"_s].toInt();
         b.channel = channelFromFrequency(b.freqMhz);
         b.widthMhz = o[u"width"_s].toInt(20);
+        b.centerFreqMhz = o[u"center"_s].toInt(0);
         b.phy = o[u"phy"_s].toString();
         b.privacy = o[u"privacy"_s].toBool();
         b.rsn = o[u"rsn"_s].toBool();

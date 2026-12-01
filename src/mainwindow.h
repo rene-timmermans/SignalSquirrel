@@ -23,6 +23,7 @@ class KMessageWidget;
 class KSelectAction;
 class KToggleAction;
 
+class ChannelGraph;
 class FloorPlanView;
 class HeatmapPanel;
 class NetworkModel;
@@ -50,6 +51,7 @@ private:
     QWidget *createNetworksPage();
     QWidget *createRoamingPage();
     QWidget *createDiagnosticsPage();
+    QWidget *createChannelsPage();
     void createDocks();
 
     void populateInterfaces();
@@ -82,6 +84,7 @@ private:
     void appendEvent(const MlmeEvent &event);
     void updateLinkStatus(const StationInfo &station);
     void refreshDiagnostics();
+    void refreshChannels();
 
     // Export
     void exportHeatmap();
@@ -119,6 +122,12 @@ private:
     QTreeWidget *m_eventList;
     QLabel *m_linkSummary;
     QTreeWidget *m_diagnostics;
+    ChannelGraph *m_channelGraph;
+    QComboBox *m_channelBand;
+    QComboBox *m_channelWidth;
+    QComboBox *m_channelHighlight;
+    QLabel *m_channelAdvice;
+    bool m_channelBandChosen = false;
     QComboBox *m_diagnosticsScope;
     HeatmapPanel *m_heatmapPanel;
     QTreeWidget *m_pointList;

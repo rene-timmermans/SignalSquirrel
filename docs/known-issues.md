@@ -60,3 +60,14 @@ or root can send to our netlink sockets), local configuration.
 - Fix: pass `nla_policy` tables (NLA_U32, NLA_U16, `minlen = ETH_ALEN` for MAC/BSSID) to
   `nla_parse`/`nla_parse_nested`, and use `strnlen` for IFNAME. Then rerun
   `build-fuzz/bin/fuzz_nl80211 fuzz/artifacts/fuzz_nl80211/*` to confirm all reproducers are gone.
+
+### SSQ-005: fuzz_roaming reports out-of-memory and slow units over long runs
+- Severity: low (test harness; no single input reproduces it)
+- Found by: `fuzz_roaming` first long run, 30 Nov 2026 (33 `oom-*`, 5 `slow-unit-*`)
+- Target: next release (0.2.0)
+- Details: each artifact runs in a few milliseconds on its own. Memory grows across iterations in
+  one fuzzing process. Likely cause: `RoamingMonitor::completeRoam` schedules a
+  `QTimer::singleShot` per roam, and without a running event loop in the harness those timers
+  never fire. In the application the event loop runs them after one second.
+- Next step: in the harness call `QCoreApplication::sendPostedEvents` and destroy pending timers
+  per iteration (or inject a timer factory); confirm with `-rss_limit_mb` on a long run.

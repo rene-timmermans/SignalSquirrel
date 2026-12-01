@@ -1,5 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "mainwindow.h"
+#include "channelgraph.h"
+#include "channelplan.h"
 #include "diagnostics.h"
 #include "floorplanview.h"
 #include "heatmap.h"
@@ -23,6 +25,7 @@
 #include <KToggleAction>
 
 #include <QApplication>
+#include <QCheckBox>
 #include <QComboBox>
 #include <QDateTime>
 #include <QDockWidget>
@@ -121,6 +124,7 @@ MainWindow::MainWindow(QWidget *parent)
     m_tabs->setDocumentMode(true);
     m_tabs->addTab(createSurveyPage(), QIcon::fromTheme(u"map-flat"_s), i18nc("@title:tab", "Site Survey"));
     m_tabs->addTab(createNetworksPage(), QIcon::fromTheme(u"network-wireless"_s), i18nc("@title:tab", "Networks"));
+    m_tabs->addTab(createChannelsPage(), QIcon::fromTheme(u"office-chart-area"_s), i18nc("@title:tab", "Channels"));
     m_tabs->addTab(createRoamingPage(), QIcon::fromTheme(u"network-wireless-hotspot"_s), i18nc("@title:tab", "Roaming"));
     m_tabs->addTab(createDiagnosticsPage(), QIcon::fromTheme(u"tools-report-bug"_s), i18nc("@title:tab", "Diagnostics"));
     layout->addWidget(m_tabs);
@@ -430,6 +434,150 @@ QWidget *MainWindow::createRoamingPage()
     return page;
 }
 
+QWidget *MainWindow::createChannelsPage()
+{
+    auto *page = new QWidget(this);
+    auto *layout = new QVBoxLayout(page);
+    layout->setContentsMargins(0, 0, 0, 0);
+    layout->setSpacing(0);
+
+    auto *row = new QHBoxLayout;
+    row->setContentsMargins(6, 6, 6, 6);
+    m_channelBand = new QComboBox(page);
+    m_channelBand->addItem(u"2.4 GHz"_s, int(Band::Band24));
+    m_channelBand->addItem(u"5 GHz"_s, int(Band::Band5));
+    m_channelBand->addItem(u"6 GHz"_s, int(Band::Band6));
+    m_channelWidth = new QComboBox(page);
+    for (int w : {20, 40, 80, 160}) {
+        m_channelWidth->addItem(i18nc("@item:inlistbox channel width", "%1 MHz", w), w);
+    }
+    m_channelWidth->setToolTip(i18n("Channel width you plan to use; the advice looks for free blocks of this width"));
+    m_channelHighlight = new QComboBox(page);
+    m_channelHighlight->setMinimumContentsLength(16);
+    m_channelHighlight->setSizeAdjustPolicy(QComboBox::AdjustToMinimumContentsLengthWithIcon);
+    auto *hidden = new QCheckBox(i18nc("@option:check", "Show hidden networks"), page);
+    hidden->setChecked(true);
+
+    auto addLabeled = [&](const QString &text, QWidget *w) {
+        auto *label = new QLabel(text, page);
+        label->setBuddy(w);
+        row->addWidget(label);
+        row->addWidget(w);
+        row->addSpacing(12);
+    };
+    addLabeled(i18nc("@label:listbox", "Band:"), m_channelBand);
+    addLabeled(i18nc("@label:listbox", "Plan for width:"), m_channelWidth);
+    addLabeled(i18nc("@label:listbox", "Highlight:"), m_channelHighlight);
+    row->addWidget(hidden);
+    row->addStretch();
+    layout->addLayout(row);
+
+    m_channelAdvice = new QLabel(page);
+    m_channelAdvice->setTextFormat(Qt::RichText);
+    m_channelAdvice->setWordWrap(true);
+    m_channelAdvice->setContentsMargins(8, 0, 8, 6);
+    layout->addWidget(m_channelAdvice);
+
+    m_channelGraph = new ChannelGraph(page);
+    layout->addWidget(m_channelGraph, 1);
+
+    connect(m_channelBand, &QComboBox::activated, this, [this] {
+        m_channelBandChosen = true;
+        refreshChannels();
+    });
+    connect(m_channelWidth, &QComboBox::currentIndexChanged, this, &MainWindow::refreshChannels);
+    connect(m_channelHighlight, &QComboBox::currentIndexChanged, this, [this] {
+        m_channelGraph->setHighlightedSsid(m_channelHighlight->currentData().toString());
+    });
+    connect(hidden, &QCheckBox::toggled, m_channelGraph, &ChannelGraph::setShowHidden);
+    return page;
+}
+
+void MainWindow::refreshChannels()
+{
+    // Start on the band of the current connection until the user picks one.
+    if (!m_channelBandChosen) {
+        for (const auto &b : std::as_const(m_lastScan)) {
+            if (b.associated) {
+                const int idx = m_channelBand->findData(int(b.band()));
+                if (idx >= 0) {
+                    m_channelBand->setCurrentIndex(idx);
+                }
+            }
+        }
+    }
+    const auto band = Band(m_channelBand->currentData().toInt());
+
+    // Network counts per band in the band selector.
+    QHash<int, int> counts;
+    for (const auto &b : std::as_const(m_lastScan)) {
+        ++counts[int(b.band())];
+    }
+    for (int i = 0; i < m_channelBand->count(); ++i) {
+        const auto bnd = Band(m_channelBand->itemData(i).toInt());
+        const QString name = bnd == Band::Band24 ? u"2.4 GHz"_s : (bnd == Band::Band5 ? u"5 GHz"_s : u"6 GHz"_s);
+        m_channelBand->setItemText(i, i18ncp("@item:inlistbox band (network count)", "%2 (%1 network)", "%2 (%1 networks)", counts.value(int(bnd)), name));
+    }
+
+    // 2.4 GHz planning is always 20 MHz.
+    m_channelWidth->setEnabled(band != Band::Band24);
+    const int width = band == Band::Band24 ? 20 : m_channelWidth->currentData().toInt();
+
+    // Shapes and colours first, the highlight list reuses the colours.
+    m_channelGraph->setBand(band);
+    m_channelGraph->setNetworks(m_lastScan);
+    {
+        const QString current = m_channelHighlight->currentData().toString();
+        const QSignalBlocker blocker(m_channelHighlight);
+        m_channelHighlight->clear();
+        m_channelHighlight->addItem(i18nc("@item:inlistbox no highlight", "All networks"), QString());
+        QStringList ssids;
+        for (const auto &b : std::as_const(m_lastScan)) {
+            if (b.band() == band && !b.ssid.isEmpty() && !ssids.contains(b.ssid)) {
+                ssids << b.ssid;
+            }
+        }
+        ssids.sort(Qt::CaseInsensitive);
+        for (const auto &ssid : std::as_const(ssids)) {
+            QPixmap swatch(12, 12);
+            swatch.fill(m_channelGraph->colorForSsid(ssid));
+            m_channelHighlight->addItem(QIcon(swatch), ssid, ssid);
+        }
+        m_channelHighlight->setCurrentIndex(std::max(0, m_channelHighlight->findData(current)));
+    }
+
+    const auto ranked = ChannelPlan::rank(m_lastScan, band, width);
+    m_channelGraph->setHighlightedSsid(m_channelHighlight->currentData().toString());
+    m_channelGraph->setRecommendations(ranked);
+
+    if (ranked.isEmpty()) {
+        m_channelAdvice->setText(i18n("No %1 MHz channels available in this band.", width));
+        return;
+    }
+    QStringList parts;
+    for (int i = 0; i < std::min<qsizetype>(3, ranked.size()); ++i) {
+        const auto &c = ranked.at(i);
+        QString item = i18nc("@info channel advice item: channel, interference, overlapping network count",
+                             "<b>%1</b> (%2, %3)",
+                             c.channel,
+                             c.overlapping == 0 ? i18n("free") : i18n("%1 dBm", qRound(c.interferenceDbm)),
+                             i18np("%1 network", "%1 networks", c.overlapping));
+        if (c.dfs) {
+            item += i18nc("@info suffix for radar channels", " DFS");
+        }
+        parts << item;
+    }
+    QString advice = i18nc("@info", "Least used %1 MHz channels: %2", width, parts.join(u", "_s));
+    if (band == Band::Band24) {
+        advice += u"<br/>"_s + i18n("Only 1, 6 and 11 are considered: other 2.4 GHz channels overlap with them.");
+    } else if (std::any_of(ranked.cbegin(), ranked.cbegin() + std::min<qsizetype>(3, ranked.size()), [](const auto &c) {
+                   return c.dfs;
+               })) {
+        advice += u"<br/>"_s + i18n("DFS channels need radar detection: the AP waits up to a minute before transmitting and must move on radar.");
+    }
+    m_channelAdvice->setText(advice);
+}
+
 QWidget *MainWindow::createDiagnosticsPage()
 {
     auto *page = new QWidget(this);
@@ -557,6 +705,7 @@ void MainWindow::selectInterface(const WifiInterface &iface)
     QString error;
     m_lastScan = m_scanner->cachedResults(&error);
     m_networkModel->setResults(m_lastScan);
+    refreshChannels();
     m_roaming->setLatestScan(m_lastScan);
     refreshDiagnostics();
     // The kernel cache usually only holds the associated BSS; get a full picture.
@@ -827,6 +976,7 @@ void MainWindow::onScanFinished(const QList<BssInfo> &results, bool fresh)
     m_scanAction->setEnabled(true);
     m_lastScan = results;
     m_networkModel->setResults(results);
+    refreshChannels();
     m_roaming->setLatestScan(results);
     m_statusScan->setText(i18ncp("@info:status", "%1 access point", "%1 access points", results.size()));
 

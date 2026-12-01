@@ -1,0 +1,328 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+#include "channelgraph.h"
+
+#include <KLocalizedString>
+
+#include <QHelpEvent>
+#include <QPainter>
+#include <QPainterPath>
+#include <QSet>
+#include <QToolTip>
+
+using namespace Qt::StringLiterals;
+
+namespace
+{
+constexpr double FloorDbm = -100;
+constexpr double TopDbm = -20;
+}
+
+ChannelGraph::ChannelGraph(QWidget *parent)
+    : QWidget(parent)
+{
+    setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Expanding);
+    setMouseTracking(true);
+}
+
+QSize ChannelGraph::sizeHint() const
+{
+    return {900, 420};
+}
+
+QSize ChannelGraph::minimumSizeHint() const
+{
+    return {320, 200};
+}
+
+void ChannelGraph::setNetworks(const QList<BssInfo> &networks)
+{
+    m_networks = networks;
+    rebuild();
+}
+
+void ChannelGraph::setBand(Band band)
+{
+    m_band = band;
+    rebuild();
+}
+
+Band ChannelGraph::band() const
+{
+    return m_band;
+}
+
+void ChannelGraph::setShowHidden(bool show)
+{
+    m_showHidden = show;
+    rebuild();
+}
+
+void ChannelGraph::setRecommendations(const QList<ChannelPlan::Candidate> &best)
+{
+    m_best = best;
+    update();
+}
+
+void ChannelGraph::setHighlightedSsid(const QString &ssid)
+{
+    m_highlight = ssid;
+    update();
+}
+
+QColor ChannelGraph::colorForSsid(const QString &ssid) const
+{
+    // Qualitative palette (Breeze accents and friends), distinct in light and dark themes.
+    static const QList<QColor> palette{
+        QColor(0x3d, 0xae, 0xe9),
+        QColor(0xe9, 0x3a, 0x3a),
+        QColor(0x27, 0xae, 0x60),
+        QColor(0xf6, 0x74, 0x00),
+        QColor(0x9b, 0x59, 0xb6),
+        QColor(0xfd, 0xbc, 0x4b),
+        QColor(0x1a, 0xbc, 0x9c),
+        QColor(0xe8, 0x43, 0x93),
+        QColor(0x8e, 0x9a, 0x3a),
+        QColor(0x29, 0x80, 0xb9),
+        QColor(0xc0, 0x6c, 0x34),
+        QColor(0x95, 0xa5, 0xa6),
+    };
+    const auto it = m_colorIndex.constFind(ssid);
+    const int idx = it != m_colorIndex.cend() ? *it : int(qHash(ssid) % palette.size());
+    return palette.at(idx % palette.size());
+}
+
+QRectF ChannelGraph::plotRect() const
+{
+    const QFontMetrics fm(font());
+    const double left = fm.horizontalAdvance(u"-100 dBm"_s) + 10;
+    return QRectF(left, fm.height(), width() - left - 12, height() - fm.height() * 4.2);
+}
+
+double ChannelGraph::xFor(double mhz, const QRectF &plot) const
+{
+    const auto range = ChannelPlan::axisRange(m_band);
+    return plot.left() + plot.width() * (mhz - range.lowMhz()) / double(range.widthMhz);
+}
+
+double ChannelGraph::yFor(double dbm, const QRectF &plot) const
+{
+    const double t = (std::clamp(dbm, FloorDbm, TopDbm) - FloorDbm) / (TopDbm - FloorDbm);
+    return plot.bottom() - t * plot.height();
+}
+
+void ChannelGraph::rebuild()
+{
+    m_shapes.clear();
+    const QRectF plot = plotRect();
+    QList<BssInfo> list;
+    for (const auto &b : std::as_const(m_networks)) {
+        if (b.band() == m_band && !std::isnan(b.signalDbm) && (m_showHidden || !b.ssid.isEmpty())) {
+            list << b;
+        }
+    }
+    // Colours by SSID in alphabetical order, so the same view always looks the same.
+    QStringList ssids;
+    for (const auto &b : std::as_const(list)) {
+        if (!ssids.contains(b.ssid)) {
+            ssids << b.ssid;
+        }
+    }
+    ssids.sort(Qt::CaseInsensitive);
+    m_colorIndex.clear();
+    for (int i = 0; i < ssids.size(); ++i) {
+        m_colorIndex.insert(ssids.at(i), i);
+    }
+
+    // Weak networks first so strong ones are drawn on top.
+    std::sort(list.begin(), list.end(), [](const BssInfo &a, const BssInfo &b) {
+        return a.signalDbm < b.signalDbm;
+    });
+    QFont labelFont = font();
+    labelFont.setBold(true);
+    const QFontMetrics fm(labelFont);
+    for (const auto &b : std::as_const(list)) {
+        const auto span = ChannelPlan::spanOf(b);
+        const double x0 = xFor(span.lowMhz(), plot);
+        const double x1 = xFor(span.highMhz(), plot);
+        const double y = yFor(b.signalDbm, plot);
+        const double base = plot.bottom();
+        // Spectral mask: steep skirts, flat top, like a real transmit mask.
+        const double skirt = (x1 - x0) * 0.12;
+        QPainterPath path(QPointF(x0, base));
+        path.cubicTo(QPointF(x0 + skirt * 0.6, base), QPointF(x0 + skirt * 0.4, y), QPointF(x0 + skirt, y));
+        path.lineTo(QPointF(x1 - skirt, y));
+        path.cubicTo(QPointF(x1 - skirt * 0.4, y), QPointF(x1 - skirt * 0.6, base), QPointF(x1, base));
+        path.closeSubpath();
+
+        Shape s;
+        s.bss = b;
+        s.path = path;
+        const QString label = b.ssid.isEmpty() ? i18nc("@label hidden network", "(hidden)") : b.ssid;
+        const double w = fm.horizontalAdvance(label);
+        s.labelRect = QRectF((x0 + x1 - w) / 2, y - fm.height() - 2, w, fm.height());
+        m_shapes << s;
+    }
+
+    // One label per SSID and channel (its strongest BSS), and never on top of another label.
+    QList<QRectF> taken;
+    QSet<QString> labelled;
+    for (auto it = m_shapes.rbegin(); it != m_shapes.rend(); ++it) {
+        const auto span = ChannelPlan::spanOf(it->bss);
+        const QString key = it->bss.ssid + QLatin1Char('|') + QString::number(span.centerMhz);
+        const QRectF padded = it->labelRect.adjusted(-2, -1, 2, 1);
+        const bool collides = std::any_of(taken.cbegin(), taken.cend(), [&](const QRectF &r) {
+            return r.intersects(padded);
+        });
+        it->showLabel = !labelled.contains(key) && !collides;
+        if (it->showLabel) {
+            labelled.insert(key);
+            taken << padded;
+        }
+    }
+    update();
+}
+
+void ChannelGraph::paintEvent(QPaintEvent *)
+{
+    QPainter p(this);
+    p.setRenderHint(QPainter::Antialiasing);
+    const QPalette pal = palette();
+    p.fillRect(rect(), pal.color(QPalette::Base));
+    const QRectF plot = plotRect();
+    if (plot.width() < 50 || plot.height() < 50) {
+        return;
+    }
+    const QFontMetrics fm(font());
+    QColor grid = pal.color(QPalette::Text);
+    grid.setAlphaF(0.15f);
+    QColor text = pal.color(QPalette::Text);
+    text.setAlphaF(0.75f);
+
+    // DFS range in 5 GHz.
+    if (m_band == Band::Band5) {
+        const double x0 = xFor(5250, plot);
+        const double x1 = xFor(5730, plot);
+        QColor dfs = pal.color(QPalette::Text);
+        dfs.setAlphaF(0.05f);
+        p.fillRect(QRectF(x0, plot.top(), x1 - x0, plot.height()), dfs);
+        p.setPen(text);
+        p.drawText(QRectF(x0, plot.top(), x1 - x0, fm.height()), Qt::AlignCenter, i18nc("@label radar detection range", "DFS"));
+    }
+
+    // Horizontal grid
+    for (int dbm = -90; dbm <= -30; dbm += 10) {
+        const double y = yFor(dbm, plot);
+        p.setPen(QPen(grid, 1, Qt::DashLine));
+        p.drawLine(QPointF(plot.left(), y), QPointF(plot.right(), y));
+        p.setPen(text);
+        p.drawText(QRectF(0, y - fm.height() / 2.0, plot.left() - 6, fm.height()), Qt::AlignRight | Qt::AlignVCenter, i18nc("@label axis", "%1 dBm", dbm));
+    }
+
+    // Recommended channels: a green band along the axis, best one strongest.
+    const QColor good(0x27, 0xae, 0x60);
+    QSet<int> recommendedChannels;
+    for (int i = 0; i < std::min<qsizetype>(3, m_best.size()); ++i) {
+        const auto &c = m_best.at(i);
+        // Only mark alternatives that are nearly as quiet as the best one.
+        if (i > 0 && c.interferenceDbm > m_best.first().interferenceDbm + 6) {
+            continue;
+        }
+        const double x0 = xFor(c.span.lowMhz(), plot);
+        const double x1 = xFor(c.span.highMhz(), plot);
+        QColor fill = good;
+        fill.setAlphaF(i == 0 ? 0.30f : 0.15f);
+        p.fillRect(QRectF(x0, plot.top(), x1 - x0, plot.height()), QColor(good.red(), good.green(), good.blue(), i == 0 ? 22 : 12));
+        p.fillRect(QRectF(x0, plot.bottom() - 8, x1 - x0, 8), fill);
+        for (int ch = c.channel; ChannelPlan::frequencyOf(m_band, ch) < c.span.highMhz(); ch += (m_band == Band::Band24 ? 1 : 4)) {
+            if (m_band != Band::Band24 || ch == c.channel) {
+                recommendedChannels.insert(ch);
+            }
+        }
+    }
+
+    // Networks
+    QFont labelFont = font();
+    labelFont.setBold(true);
+    for (const auto &s : std::as_const(m_shapes)) {
+        QColor c = colorForSsid(s.bss.ssid);
+        const bool dim = !m_highlight.isEmpty() && s.bss.ssid != m_highlight;
+        QColor fill = c;
+        fill.setAlphaF(dim ? 0.05f : 0.22f);
+        QColor line = c;
+        line.setAlphaF(dim ? 0.25f : 1.0f);
+        p.setBrush(fill);
+        p.setPen(QPen(line, s.bss.associated ? 3 : 1.6));
+        p.drawPath(s.path);
+    }
+    p.setFont(labelFont);
+    for (const auto &s : std::as_const(m_shapes)) {
+        const bool dim = !m_highlight.isEmpty() && s.bss.ssid != m_highlight;
+        const bool highlighted = !m_highlight.isEmpty() && s.bss.ssid == m_highlight;
+        if (dim || (!s.showLabel && !highlighted)) {
+            continue;
+        }
+        p.setPen(colorForSsid(s.bss.ssid));
+        p.drawText(s.labelRect, Qt::AlignCenter, s.bss.ssid.isEmpty() ? i18nc("@label hidden network", "(hidden)") : s.bss.ssid);
+    }
+    p.setFont(font());
+
+    // Channel axis
+    p.setPen(QPen(text, 1));
+    p.drawLine(plot.bottomLeft(), plot.bottomRight());
+    const auto axis = ChannelPlan::axisChannels(m_band);
+    double lastRight = -1e9;
+    for (int ch : axis) {
+        const double x = xFor(ChannelPlan::frequencyOf(m_band, ch), plot);
+        p.drawLine(QPointF(x, plot.bottom()), QPointF(x, plot.bottom() + 4));
+        const QString label = QString::number(ch);
+        const bool recommended = recommendedChannels.contains(ch);
+        QFont f = font();
+        f.setBold(recommended);
+        p.setFont(f);
+        const double w = QFontMetrics(f).horizontalAdvance(label);
+        if (x - w / 2 > lastRight + 3) { // skip labels that would collide
+            p.setPen(recommended ? good : text);
+            p.drawText(QRectF(x - w / 2 - 2, plot.bottom() + 5, w + 4, fm.height()), Qt::AlignCenter, label);
+            lastRight = x + w / 2;
+        }
+        p.setPen(QPen(text, 1));
+        p.setFont(font());
+    }
+    p.drawText(QRectF(plot.left(), plot.bottom() + fm.height() + 6, plot.width(), fm.height()), Qt::AlignCenter, i18nc("@label axis", "Wi-Fi channel"));
+
+    if (m_shapes.isEmpty()) {
+        p.setPen(text);
+        p.drawText(plot, Qt::AlignCenter, i18nc("@info:placeholder", "No networks in this band. Scan to refresh."));
+    }
+}
+
+bool ChannelGraph::event(QEvent *event)
+{
+    if (event->type() == QEvent::Resize) {
+        rebuild();
+    } else if (event->type() == QEvent::ToolTip) {
+        auto *help = static_cast<QHelpEvent *>(event);
+        QStringList lines;
+        // Topmost (strongest) first.
+        for (auto it = m_shapes.crbegin(); it != m_shapes.crend(); ++it) {
+            if (it->path.contains(help->pos())) {
+                const auto &b = it->bss;
+                lines << i18nc("@info:tooltip ssid, bssid, channel, width, signal",
+                               "<b>%1</b> %2<br/>channel %3, %4 MHz, %5 dBm",
+                               (b.ssid.isEmpty() ? i18n("(hidden)") : b.ssid).toHtmlEscaped(),
+                               b.bssid,
+                               b.channel,
+                               b.widthMhz,
+                               qRound(b.signalDbm));
+            }
+        }
+        if (lines.isEmpty()) {
+            QToolTip::hideText();
+            event->ignore();
+        } else {
+            QToolTip::showText(help->globalPos(), lines.join(u"<hr/>"_s), this);
+        }
+        return true;
+    }
+    return QWidget::event(event);
+}
