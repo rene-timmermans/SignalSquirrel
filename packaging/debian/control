@@ -1,0 +1,32 @@
+Source: signalsquirrel
+Section: net
+Priority: optional
+Maintainer: René Timmermans <rene@localhost>
+Build-Depends: debhelper-compat (= 13),
+               cmake,
+               ninja-build,
+               extra-cmake-modules (>= 6.11),
+               qt6-base-dev (>= 6.8),
+               libkf6coreaddons-dev (>= 6.11),
+               libkf6i18n-dev,
+               libkf6xmlgui-dev,
+               libkf6configwidgets-dev,
+               libkf6widgetsaddons-dev,
+               libkf6iconthemes-dev,
+               libkf6crash-dev,
+               libkf6networkmanagerqt-dev,
+               libnl-3-dev,
+               libnl-genl-3-dev,
+               pkgconf,
+Standards-Version: 4.7.0
+Homepage: https://github.com/rene-timmermans/SignalSquirrel
+Rules-Requires-Root: no
+
+Package: signalsquirrel
+Architecture: any
+Depends: ${shlibs:Depends}, ${misc:Depends}, network-manager
+Recommends: breeze, breeze-icon-theme
+Description: Wi-Fi site survey, heatmaps and 802.11k/v/r roaming diagnostics
+ SignalSquirrel measures Wi-Fi coverage on a floor plan, renders heatmaps,
+ shows a channel graph with free channel advice and analyses 802.11k,
+ 802.11v and 802.11r roaming behaviour. Built with KDE Frameworks 6.

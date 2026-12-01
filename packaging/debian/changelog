@@ -1,0 +1,5 @@
+signalsquirrel (0.2.0-1) unstable; urgency=medium
+
+  * First packaged release, see CHANGELOG.md.
+
+ -- René Timmermans <rene@localhost>  Tue, 01 Dec 2026 12:00:00 +0100

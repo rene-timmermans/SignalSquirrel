@@ -1,0 +1,68 @@
+Name:           signalsquirrel
+Version:        0.2.0
+Release:        1%{?dist}
+Summary:        Wi-Fi site survey, heatmaps and 802.11k/v/r roaming diagnostics
+License:        GPL-3.0-or-later
+URL:            https://github.com/rene-timmermans/SignalSquirrel
+# Made locally with scripts/package.sh (git archive); the repository is private.
+Source0:        %{name}-%{version}.tar.gz
+
+BuildRequires:  cmake
+BuildRequires:  ninja-build
+BuildRequires:  gcc-c++
+BuildRequires:  extra-cmake-modules >= 6.11
+BuildRequires:  cmake(Qt6Core) >= 6.8
+BuildRequires:  cmake(Qt6Gui)
+BuildRequires:  cmake(Qt6Widgets)
+BuildRequires:  cmake(Qt6DBus)
+BuildRequires:  cmake(Qt6Test)
+BuildRequires:  cmake(KF6CoreAddons) >= 6.11
+BuildRequires:  cmake(KF6I18n)
+BuildRequires:  cmake(KF6XmlGui)
+BuildRequires:  cmake(KF6ConfigWidgets)
+BuildRequires:  cmake(KF6WidgetsAddons)
+BuildRequires:  cmake(KF6IconThemes)
+BuildRequires:  cmake(KF6Crash)
+BuildRequires:  cmake(KF6NetworkManagerQt)
+BuildRequires:  pkgconfig(libnl-3.0)
+BuildRequires:  pkgconfig(libnl-genl-3.0)
+BuildRequires:  desktop-file-utils
+BuildRequires:  libappstream-glib
+
+Requires:       NetworkManager
+Requires:       hicolor-icon-theme
+Recommends:     breeze-icon-theme
+Recommends:     plasma-breeze
+
+%description
+SignalSquirrel measures Wi-Fi coverage on a floor plan, renders heatmaps,
+shows a channel graph with free channel advice and analyses 802.11k, 802.11v
+and 802.11r roaming behaviour. Built with KDE Frameworks 6.
+
+%prep
+%autosetup
+
+%build
+%cmake -G Ninja -DBUILD_TESTING=ON
+%cmake_build
+
+%install
+%cmake_install
+
+%check
+desktop-file-validate %{buildroot}%{_datadir}/applications/com.infodatek.signalsquirrel.desktop
+appstream-util validate-relax --nonet %{buildroot}%{_metainfodir}/com.infodatek.signalsquirrel.metainfo.xml
+export QT_QPA_PLATFORM=offscreen
+%ctest
+
+%files
+%license LICENSE
+%doc README.md CHANGELOG.md
+%{_bindir}/signalsquirrel
+%{_datadir}/applications/com.infodatek.signalsquirrel.desktop
+%{_metainfodir}/com.infodatek.signalsquirrel.metainfo.xml
+%{_datadir}/mime/packages/com.infodatek.signalsquirrel.xml
+
+%changelog
+* Tue Dec 01 2026 René Timmermans - 0.2.0-1
+- First packaged release, see CHANGELOG.md

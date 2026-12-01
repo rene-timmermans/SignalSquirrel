@@ -74,5 +74,6 @@ kde_clang_format(${ALL_CLANG_FORMAT_SOURCE_FILES})
 
 install(FILES com.infodatek.signalsquirrel.desktop DESTINATION ${KDE_INSTALL_APPDIR})
 install(FILES com.infodatek.signalsquirrel.metainfo.xml DESTINATION ${KDE_INSTALL_METAINFODIR})
+install(FILES com.infodatek.signalsquirrel.mime.xml DESTINATION ${KDE_INSTALL_MIMEDIR} RENAME com.infodatek.signalsquirrel.xml)
 
 feature_summary(WHAT ALL INCLUDE_QUIET_PACKAGES FATAL_ON_MISSING_REQUIRED_PACKAGES)

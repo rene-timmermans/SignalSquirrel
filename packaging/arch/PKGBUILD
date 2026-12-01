@@ -1,0 +1,35 @@
+# Maintainer: René Timmermans
+pkgname=signalsquirrel
+pkgver=0.2.0
+pkgrel=1
+pkgdesc="Wi-Fi site survey, heatmaps and 802.11k/v/r roaming diagnostics for KDE Plasma"
+arch=('x86_64')
+url="https://github.com/rene-timmermans/SignalSquirrel"
+license=('GPL-3.0-or-later')
+depends=('qt6-base' 'kcoreaddons' 'ki18n' 'kxmlgui' 'kconfigwidgets' 'kwidgetsaddons'
+         'kiconthemes' 'kcrash' 'networkmanager-qt' 'libnl' 'networkmanager'
+         'gcc-libs' 'glibc' 'hicolor-icon-theme')
+makedepends=('cmake' 'extra-cmake-modules' 'ninja')
+optdepends=('breeze: native Plasma style and icons')
+# The repository is private, so the source tarball is made locally with
+# scripts/package.sh (git archive) and placed next to this PKGBUILD.
+source=("$pkgname-$pkgver.tar.gz")
+sha256sums=('SKIP')
+
+build() {
+    cmake -B build -S "$pkgname-$pkgver" -G Ninja \
+        -DCMAKE_INSTALL_PREFIX=/usr \
+        -DCMAKE_BUILD_TYPE=None \
+        -DBUILD_TESTING=ON
+    cmake --build build
+}
+
+check() {
+    QT_QPA_PLATFORM=offscreen ctest --test-dir build --output-on-failure
+}
+
+package() {
+    DESTDIR="$pkgdir" cmake --install build
+    install -Dm644 "$pkgname-$pkgver/README.md" "$pkgdir/usr/share/doc/$pkgname/README.md"
+    install -Dm644 "$pkgname-$pkgver/CHANGELOG.md" "$pkgdir/usr/share/doc/$pkgname/CHANGELOG.md"
+}

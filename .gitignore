@@ -6,3 +6,4 @@ fuzz/logs/
 fuzz-run-*.log
 build-kernel.log
 build-quality.log
+dist/

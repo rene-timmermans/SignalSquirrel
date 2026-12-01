@@ -21,6 +21,26 @@ C++20, Qt 6 Widgets and KDE Frameworks 6 (KXmlGui), so it looks and behaves like
 
 On Arch: `pacman -S --needed base-devel cmake extra-cmake-modules ninja libnl networkmanager-qt kxmlgui kconfigwidgets kiconthemes kcrash ki18n`
 
+## Install
+
+Packages are attached to each GitHub release:
+
+| Distribution | Package | Install |
+|---|---|---|
+| Arch Linux | `signalsquirrel-<version>-1-x86_64.pkg.tar.zst` | `sudo pacman -U <file>` |
+| Debian 13 (trixie) | `signalsquirrel_<version>-1~debian13_amd64.deb` | `sudo apt install ./<file>` |
+| Ubuntu 26.04 LTS | `signalsquirrel_<version>-1~ubuntu26.04_amd64.deb` | `sudo apt install ./<file>` |
+| Fedora 45 | `signalsquirrel-<version>-1.fc45.x86_64.rpm` | `sudo dnf install ./<file>` |
+
+KDE Frameworks 6.11 or newer is required, so older releases such as Ubuntu
+24.04 are not supported. `SHA256SUMS` lists the checksums.
+
+To build the packages yourself, run `scripts/package.sh` (needs podman). Each
+package is built in a clean container of its distribution, with the unit tests
+in the package check, and then installed in a second clean container where the
+app must start. The results land in `dist/`. Packaging files are in
+`packaging/`.
+
 ## Build
 
 ```sh
