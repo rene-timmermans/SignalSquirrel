@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Runs all libFuzzer targets in parallel.
 #   scripts/fuzz.sh [seconds per target] [workers per target] [targets...]
+# Exits 1 when the run produced new crash/oom/timeout artifacts.
 # Crashes land in fuzz/artifacts/<target>/, the growing corpus in fuzz/corpus/<target>/.
 set -euo pipefail
 cd "$(dirname "$0")/.."
@@ -23,22 +24,36 @@ export UBSAN_OPTIONS=${UBSAN_OPTIONS:-print_stacktrace=1:halt_on_error=1}
 export QT_QPA_PLATFORM=offscreen
 export QT_LOGGING_RULES="*.debug=false;*.warning=false"
 
+mkdir -p fuzz/logs
+touch fuzz/logs/.started
 pids=()
 for t in "${TARGETS[@]}"; do
-    mkdir -p "fuzz/corpus/$t" "fuzz/artifacts/$t" "fuzz/logs"
+    mkdir -p "fuzz/corpus/$t" "fuzz/artifacts/$t" "fuzz/logs/$t"
     (
-        cd "fuzz/logs"
-        nice -n 19 "../../build-fuzz/bin/$t" "../corpus/$t" "../seeds/$t" \
-            -artifact_prefix="../artifacts/$t/" \
+        cd "fuzz/logs/$t"
+        # Jobs mode: every job restarts after a crash, so a long run keeps collecting
+        # artifacts. -max_total_time applies per job there, so the total duration is
+        # enforced with timeout, which signals the whole process group. (libFuzzer's
+        # -fork mode crashes in its parent process with the Qt GUI harnesses.)
+        timeout --kill-after=30 "$SECONDS_PER_TARGET" \
+            nice -n 19 "../../../build-fuzz/bin/$t" "../../corpus/$t" "../../seeds/$t" \
+            -artifact_prefix="../../artifacts/$t/" \
             -max_total_time="$SECONDS_PER_TARGET" \
-            -workers="$WORKERS" -jobs=1000000 -rss_limit_mb=4096 -timeout=10 \
-            -print_final_stats=1 > "$t.log" 2>&1
+            -workers="$WORKERS" -jobs=1000000 \
+            -rss_limit_mb=4096 -timeout=10 -print_final_stats=1 > "../$t.log" 2>&1
+        true # the timeout ending the run is the normal case
     ) &
     pids+=($!)
 done
-status=0
-for p in "${pids[@]}"; do wait "$p" || status=1; done
+for p in "${pids[@]}"; do wait "$p" || true; done
 
-echo "== artifacts"
-find fuzz/artifacts -type f | sort || true
+# Exit status: 0 when this run produced no new artifacts, 1 otherwise.
+status=0
+echo "== artifacts per target (new this run / total)"
+for t in "${TARGETS[@]}"; do
+    total=$(find "fuzz/artifacts/$t" -type f | wc -l)
+    new=$(find "fuzz/artifacts/$t" -type f -newer "fuzz/logs/.started" | wc -l)
+    printf '%-16s %5s / %s\n' "$t" "$new" "$total"
+    [ "$new" -gt 0 ] && status=1
+done
 exit $status

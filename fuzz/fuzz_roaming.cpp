@@ -19,9 +19,13 @@ const QString Bssids[] = {
 };
 }
 
-extern "C" int LLVMFuzzerInitialize(int *argc, char ***argv)
+extern "C" int LLVMFuzzerInitialize(int *, char ***)
 {
-    static QCoreApplication app(*argc, *argv);
+    // Qt may rewrite argc/argv; give it its own copy, never libFuzzer's.
+    static int qtArgc = 1;
+    static char qtName[] = "fuzz_roaming";
+    static char *qtArgv[] = {qtName, nullptr};
+    static QCoreApplication app(qtArgc, qtArgv);
     return 0;
 }
 

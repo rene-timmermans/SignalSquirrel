@@ -9,10 +9,14 @@
 #include <cstddef>
 #include <cstdint>
 
-extern "C" int LLVMFuzzerInitialize(int *argc, char ***argv)
+extern "C" int LLVMFuzzerInitialize(int *, char ***)
 {
     qputenv("QT_QPA_PLATFORM", "offscreen");
-    static QGuiApplication app(*argc, *argv);
+    // Qt may rewrite argc/argv; give it its own copy, never libFuzzer's.
+    static int qtArgc = 1;
+    static char qtName[] = "fuzz_survey";
+    static char *qtArgv[] = {qtName, nullptr};
+    static QGuiApplication app(qtArgc, qtArgv);
     return 0;
 }
 
