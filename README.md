@@ -28,8 +28,8 @@ Packages are attached to each GitHub release:
 | Distribution | Package | Install |
 |---|---|---|
 | Arch Linux | `signalsquirrel-<version>-1-x86_64.pkg.tar.zst` | `sudo pacman -U <file>` |
-| Debian 13 (trixie) | `signalsquirrel_<version>-1~debian13_amd64.deb` | `sudo apt install ./<file>` |
-| Ubuntu 26.04 LTS | `signalsquirrel_<version>-1~ubuntu26.04_amd64.deb` | `sudo apt install ./<file>` |
+| Debian 13 (trixie) | `signalsquirrel_<version>-1.debian13_amd64.deb` | `sudo apt install ./<file>` |
+| Ubuntu 26.04 LTS | `signalsquirrel_<version>-1.ubuntu26.04_amd64.deb` | `sudo apt install ./<file>` |
 | Fedora 45 | `signalsquirrel-<version>-1.fc45.x86_64.rpm` | `sudo dnf install ./<file>` |
 
 KDE Frameworks 6.11 or newer is required, so older releases such as Ubuntu

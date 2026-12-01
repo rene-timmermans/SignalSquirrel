@@ -133,5 +133,8 @@ for t in "${TARGETS[@]}"; do
     echo "$t: ${RESULT[$t]}"
     [[ ${RESULT[$t]} == ok* ]] || failed=1
 done
-(cd "$DIST" && sha256sum -- *.tar.gz *.pkg.tar.zst *.deb *.rpm 2>/dev/null > SHA256SUMS) || true
+# Debug packages are not published. GitHub replaces "~" in asset names with
+# ".", so the checksum file uses the names as they appear on the release page.
+(cd "$DIST" && sha256sum -- *.tar.gz *.pkg.tar.zst *.deb *.rpm 2>/dev/null |
+    grep -Ev 'debug(info|source)?-|dbgsym' | sed 's/~/./' > SHA256SUMS) || true
 exit $failed
