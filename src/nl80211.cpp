@@ -452,6 +452,11 @@ Nl80211::Parse::EventKind Nl80211::Parse::eventAttrs(int cmd, nlattr **tb, MlmeE
         }
         return int(f[off]) | (int(f[off + 1]) << 8);
     };
+    // The frame came from the AP when its source address (SA) equals the BSSID;
+    // a locally generated deauth/disassoc carries our own address as SA.
+    auto frameFromAp = [&]() {
+        return frame.size() >= 22 && std::memcmp(f + 10, f + 16, 6) == 0;
+    };
     if (frame.size() >= 22 && ev.bssid.isEmpty()) {
         ev.bssid = macToString(f + 16);
     }
@@ -490,10 +495,12 @@ Nl80211::Parse::EventKind Nl80211::Parse::eventAttrs(int cmd, nlattr **tb, MlmeE
     case NL80211_CMD_DEAUTHENTICATE:
         ev.type = MlmeEvent::Deauthenticate;
         ev.reasonCode = frameU16(24);
+        ev.byAp = frameFromAp();
         break;
     case NL80211_CMD_DISASSOCIATE:
         ev.type = MlmeEvent::Disassociate;
         ev.reasonCode = frameU16(24);
+        ev.byAp = frameFromAp();
         break;
     case NL80211_CMD_PORT_AUTHORIZED:
         ev.type = MlmeEvent::PortAuthorized;

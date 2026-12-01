@@ -151,6 +151,28 @@ private Q_SLOTS:
         QCOMPARE(ev.statusCode, 0);
     }
 
+    void deauthDirection()
+    {
+        const quint8 own[6] = {0x02, 0xaa, 0xbb, 0xcc, 0xdd, 0xee};
+        for (const bool fromAp : {true, false}) {
+            Message m(NL80211_CMD_DEAUTHENTICATE);
+            nla_put_u32(m.msg, NL80211_ATTR_IFINDEX, 7);
+            quint8 frame[26] = {0xc0, 0x00};
+            memcpy(frame + 4, fromAp ? own : ApMac, 6); // DA
+            memcpy(frame + 10, fromAp ? ApMac : own, 6); // SA
+            memcpy(frame + 16, ApMac, 6); // BSSID
+            frame[24] = 3; // reason: leaving
+            nla_put(m.msg, NL80211_ATTR_FRAME, sizeof(frame), frame);
+            const int cmd = m.parse();
+            MlmeEvent ev;
+            QCOMPARE(Nl80211::Parse::eventAttrs(cmd, m.tb, ev), Nl80211::Parse::EventKind::Mlme);
+            QCOMPARE(ev.type, MlmeEvent::Deauthenticate);
+            QCOMPARE(ev.reasonCode, 3);
+            QCOMPARE(ev.byAp, fromAp);
+            QCOMPARE(ev.bssid, QStringLiteral("02:11:22:33:44:55"));
+        }
+    }
+
     void disconnectEvent()
     {
         Message m(NL80211_CMD_DISCONNECT);

@@ -26,6 +26,18 @@ class RoamingTest : public QObject
         monitor->processStation(st, t);
     }
 
+    void leave(MlmeEvent::Type type, qint64 t, int reason, bool byAp)
+    {
+        MlmeEvent ev;
+        ev.type = type;
+        ev.ifindex = 3;
+        ev.bssid = A;
+        ev.timestampMs = t;
+        ev.reasonCode = reason;
+        ev.byAp = byAp;
+        monitor->handleMlmeEvent(ev);
+    }
+
     void sendEvent(MlmeEvent::Type type, const QString &bssid, qint64 t, int status = -1, int alg = -1, int ifindex = 3)
     {
         MlmeEvent ev;
@@ -83,6 +95,77 @@ private Q_SLOTS:
         QCOMPARE(monitor->roams().size(), 1);
         QVERIFY(monitor->roams().first().hardRoam);
         QCOMPARE(monitor->roams().first().durationMs, 800);
+    }
+
+    // SSQ-007: mac80211 deauthenticates locally before every roam, with reason 1
+    // ("disconnect from AP for new auth"); the sequence below is what the integration test records.
+    void mac80211LocalLeaveIsANormalRoam()
+    {
+        leave(MlmeEvent::Deauthenticate, T0 + 1000, 1, false);
+        leave(MlmeEvent::Disconnect, T0 + 1001, 1, false);
+        sendEvent(MlmeEvent::Authenticate, B, T0 + 1011, 0, 2);
+        sendEvent(MlmeEvent::Associate, B, T0 + 1040, 0);
+        sendEvent(MlmeEvent::Connect, B, T0 + 1045, 0);
+        QCOMPARE(monitor->roams().size(), 1);
+        const RoamRecord r = monitor->roams().first();
+        QVERIFY(r.success);
+        QVERIFY(!r.hardRoam);
+        QCOMPARE(r.authAlgorithm, 2);
+        QCOMPARE(r.fromBssid, A);
+        QCOMPARE(r.durationMs, 45); // measured from the local leave
+    }
+
+    void supplicantLeaveReason3IsANormalRoam()
+    {
+        leave(MlmeEvent::Deauthenticate, T0 + 1000, 3, false);
+        sendEvent(MlmeEvent::Authenticate, B, T0 + 1020, 0, 0);
+        sendEvent(MlmeEvent::Connect, B, T0 + 1060, 0);
+        QVERIFY(!monitor->roams().first().hardRoam);
+    }
+
+    void localLeaveWithLongGapIsHard()
+    {
+        leave(MlmeEvent::Deauthenticate, T0 + 1000, 3, false);
+        sendEvent(MlmeEvent::Authenticate, B, T0 + 2500, 0, 0);
+        sendEvent(MlmeEvent::Connect, B, T0 + 2600, 0);
+        QCOMPARE(monitor->roams().size(), 1);
+        QVERIFY(monitor->roams().first().hardRoam);
+    }
+
+    void localLeaveWithOtherReasonIsHard()
+    {
+        // Reason 4 (inactivity) is what mac80211 uses after beacon loss.
+        leave(MlmeEvent::Deauthenticate, T0 + 1000, 4, false);
+        sendEvent(MlmeEvent::Authenticate, B, T0 + 1010, 0, 0);
+        sendEvent(MlmeEvent::Connect, B, T0 + 1050, 0);
+        QVERIFY(monitor->roams().first().hardRoam);
+    }
+
+    void deauthByApIsHard()
+    {
+        leave(MlmeEvent::Deauthenticate, T0 + 1000, 3, true);
+        sendEvent(MlmeEvent::Authenticate, B, T0 + 1010, 0, 0);
+        sendEvent(MlmeEvent::Connect, B, T0 + 1050, 0);
+        QVERIFY(monitor->roams().first().hardRoam);
+    }
+
+    void apKickDuringRoamIsHard()
+    {
+        leave(MlmeEvent::Deauthenticate, T0 + 1000, 3, false);
+        sendEvent(MlmeEvent::Authenticate, B, T0 + 1010, 0, 2);
+        leave(MlmeEvent::Disconnect, T0 + 1020, 2, true);
+        sendEvent(MlmeEvent::Authenticate, B, T0 + 1500, 0, 0);
+        sendEvent(MlmeEvent::Connect, B, T0 + 1600, 0);
+        QVERIFY(monitor->roams().first().hardRoam);
+    }
+
+    void localLeaveWithoutFollowUpTimesOutAsHard()
+    {
+        leave(MlmeEvent::Deauthenticate, T0 + 1000, 3, false);
+        station(QString(), NAN, T0 + 17000);
+        QCOMPARE(monitor->roams().size(), 1);
+        QVERIFY(!monitor->roams().first().success);
+        QVERIFY(monitor->roams().first().hardRoam);
     }
 
     void rejectedAssociation()

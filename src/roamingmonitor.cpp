@@ -16,6 +16,16 @@ constexpr int StickyDurationMs = 10000;
 constexpr int StickyRepeatMs = 60000;
 constexpr int ScanValidityMs = 60000;
 constexpr int AttemptTimeoutMs = 15000;
+// Maximum gap between a local "leaving" deauth and the next authentication or
+// association for the pair to count as one normal roam.
+constexpr int LocalLeaveWindowMs = 1000;
+// Reason codes of a local deauth that may be the start of a roam: mac80211 uses
+// 1 (unspecified) for "disconnect from AP ... for new auth/assoc", supplicants and
+// other drivers use 3 (leaving). Connection loss uses 4 (inactivity) and stays a hard roam.
+bool isLeavingReason(int reason)
+{
+    return reason == 1 || reason == 3;
+}
 } // namespace
 
 QString RoamRecord::methodLabel() const
@@ -164,7 +174,7 @@ void RoamingMonitor::processStation(const StationInfo &station, qint64 now)
         r.fromSignalDbm = m_attemptFromSignal;
         r.authAlgorithm = m_attemptAuthAlg;
         r.success = false;
-        r.hardRoam = m_attemptAfterDisconnect;
+        r.hardRoam = m_attemptAfterDisconnect || m_attemptLocalLeave; // nothing followed the local leave
         r.reasonCode = m_attemptReason;
         r.note = i18n("No successful (re)association within %1 seconds.", AttemptTimeoutMs / 1000);
         m_roams << r;
@@ -196,12 +206,15 @@ void RoamingMonitor::handleMlmeEvent(const MlmeEvent &event)
         m_attemptAuthAlg = -1;
         m_attemptTarget.clear();
         m_attemptAfterDisconnect = afterDisconnect;
+        m_attemptLocalLeave = false;
+        m_attemptLeaveMs = 0;
         m_attemptReason = event.reasonCode;
     };
 
     switch (event.type) {
     case MlmeEvent::Authenticate:
         if (event.bssid != m_currentBssid || m_currentBssid.isEmpty()) {
+            noteAttemptProgress(now);
             beginAttempt(false);
             m_attemptTarget = event.bssid;
             if (event.authAlgorithm >= 0) {
@@ -210,6 +223,7 @@ void RoamingMonitor::handleMlmeEvent(const MlmeEvent &event)
         }
         break;
     case MlmeEvent::Associate:
+        noteAttemptProgress(now);
         if (m_attemptStartMs == 0 && event.bssid != m_currentBssid) {
             beginAttempt(false);
         }
@@ -217,11 +231,23 @@ void RoamingMonitor::handleMlmeEvent(const MlmeEvent &event)
         break;
     case MlmeEvent::Deauthenticate:
     case MlmeEvent::Disassociate:
-    case MlmeEvent::Disconnect:
-        beginAttempt(true);
+    case MlmeEvent::Disconnect: {
+        const bool localLeave = !event.byAp && isLeavingReason(event.reasonCode);
+        if (m_attemptStartMs == 0) {
+            // A local leave is only a hard roam if nothing follows quickly (noteAttemptProgress).
+            beginAttempt(!localLeave);
+            m_attemptLocalLeave = localLeave;
+            m_attemptLeaveMs = now;
+        } else if (!localLeave) {
+            // Kicked by the AP or lost the link while roaming.
+            m_attemptAfterDisconnect = true;
+            m_attemptLocalLeave = false;
+        }
         m_attemptReason = event.reasonCode;
         break;
+    }
     case MlmeEvent::Connect:
+        noteAttemptProgress(now);
         if (event.statusCode == 0) {
             if (m_currentBssid.isEmpty() && m_attemptStartMs == 0) {
                 m_currentBssid = event.bssid; // initial connection
@@ -249,6 +275,7 @@ void RoamingMonitor::handleMlmeEvent(const MlmeEvent &event)
         }
         break;
     case MlmeEvent::Roam:
+        noteAttemptProgress(now);
         if (m_attemptStartMs == 0) {
             beginAttempt(false);
         }
@@ -287,6 +314,7 @@ void RoamingMonitor::completeRoam(const QString &toBssid, qint64 now, int status
     m_currentBssid = toBssid;
     m_attemptStartMs = 0;
     m_attemptAfterDisconnect = false;
+    m_attemptLocalLeave = false;
     m_weakSinceMs = 0;
 
     // Fill in the new signal from the next poll.
@@ -299,6 +327,18 @@ void RoamingMonitor::completeRoam(const QString &toBssid, qint64 now, int status
             Q_EMIT roamUpdated(index);
         }
     });
+}
+
+void RoamingMonitor::noteAttemptProgress(qint64 now)
+{
+    // The first step after a local leave decides: quick means a normal roam,
+    // a longer gap means the client was really without a connection.
+    if (m_attemptStartMs != 0 && m_attemptLocalLeave) {
+        if (now - m_attemptLeaveMs > LocalLeaveWindowMs) {
+            m_attemptAfterDisconnect = true;
+        }
+        m_attemptLocalLeave = false;
+    }
 }
 
 void RoamingMonitor::checkSticky(qint64 now)

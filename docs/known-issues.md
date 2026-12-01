@@ -82,20 +82,6 @@ or root can send to our netlink sockets), local configuration.
 - Fix: fall back to the SSID of the BSS with `NL80211_BSS_STATUS_ASSOCIATED` in the scan dump,
   as `iw dev <if> link` does.
 
-### SSQ-007: every roam through mac80211 is classified as a hard roam
-- Severity: medium (wrong diagnostic result on practically all Linux drivers; trusted input, no
-  security impact). Note: this affects the core roaming diagnostics, see the maintainer's choice.
-- Found by: integration test `fastTransitionRoamIsReconstructed`, 1 Dec 2026
-- Target: next release (0.2.0)
-- Details: mac80211 logs "disconnect from AP X for new auth to Y" and emits a locally generated
-  NL80211_CMD_DEAUTHENTICATE before authenticating with the target, also for FT. `RoamingMonitor`
-  treats any deauth/disassoc/disconnect before the authentication as a hard roam, so the roam
-  list shows "(after disconnect)" and diagnostics warn about hard roams that are normal roams.
-- Fix: a locally generated deauth (no `NL80211_ATTR_DISCONNECTED_BY_AP`, reason 3) followed within
-  about a second by an authentication to another BSS of the same ESS is part of the roam. Only
-  AP-initiated disconnects, beacon loss, or a gap without authentication count as hard roams.
-  The roam duration should still start at the local deauth.
-
 ### SSQ-008: mobility domain shown in reversed byte order
 - Severity: low (display only; equality checks between APs are unaffected)
 - Found by: integration test `scanSeesBothApsWithRoamingFeatures`, 1 Dec 2026
@@ -103,3 +89,20 @@ or root can send to our netlink sockets), local configuration.
 - Details: hostapd `mobility_domain=a1b2` sends the octets a1 b2; wpa_supplicant and hostapd show
   "a1 b2". We read a little endian integer and show 0xb2a1, which does not match what an admin
   configured. Fix: format the two octets in wire order.
+
+## Fixed
+
+### SSQ-007: every roam through mac80211 is classified as a hard roam
+- Severity: medium (wrong diagnostic result on practically all Linux drivers; trusted input, no
+  security impact). Note: this affects the core roaming diagnostics, see the maintainer's choice.
+- Found by: integration test `fastTransitionRoamIsReconstructed`, 1 Dec 2026
+- Fixed: 1 Dec 2026, on the maintainer's decision (not deferred)
+- Details: mac80211 logs "disconnect from AP X for new auth to Y" and emits a locally generated
+  NL80211_CMD_DEAUTHENTICATE before authenticating with the target, also for FT. `RoamingMonitor`
+  treats any deauth/disassoc/disconnect before the authentication as a hard roam, so the roam
+  list shows "(after disconnect)" and diagnostics warn about hard roams that are normal roams.
+- Fix: the deauth/disassoc direction is taken from the frame (SA equals BSSID means sent by the AP).
+  A local leave with reason 1 (mac80211 "for new auth/assoc", confirmed in net/mac80211/mlme.c) or
+  3 (leaving) followed within one second by authentication or association is part of the roam.
+  AP-initiated disconnects, reason 4 (connection loss) and longer gaps stay hard roams. The
+  duration still starts at the local leave. Verified by unit tests and the integration test.

@@ -156,12 +156,15 @@ private Q_SLOTS:
         QVERIFY(recorded.wait(10000));
         QTRY_COMPARE_WITH_TIMEOUT(currentBssid(), to, 5000);
 
+        for (const auto &e : monitor.events()) {
+            qInfo().noquote() << "event" << mlmeEventName(e.type) << e.bssid << "status" << e.statusCode << "reason" << e.reasonCode << "alg" << e.authAlgorithm
+                              << "byAp" << e.byAp << "t" << (e.timestampMs - monitor.events().first().timestampMs);
+        }
         const RoamRecord r = monitor.roams().last();
         QCOMPARE(r.fromBssid, from);
         QCOMPARE(r.toBssid, to);
         QVERIFY(r.success);
-        // Known issue SSQ-007: mac80211 deauthenticates locally before the new authentication.
-        QEXPECT_FAIL("", "SSQ-007: every mac80211 roam is classified as a hard roam", Continue);
+        // mac80211 deauthenticates locally before the new authentication; that is part of the roam (SSQ-007).
         QVERIFY(!r.hardRoam);
         QCOMPARE(r.authAlgorithm, 2); // FT over the air
         QVERIFY2(r.durationMs >= 0 && r.durationMs < 1000, qPrintable(QString::number(r.durationMs)));

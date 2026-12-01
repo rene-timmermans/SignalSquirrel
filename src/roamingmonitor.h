@@ -83,6 +83,7 @@ private:
     void poll();
     void completeRoam(const QString &toBssid, qint64 now, int statusCode);
     void checkSticky(qint64 now);
+    void noteAttemptProgress(qint64 now);
 
     WifiInterface m_iface;
     QTimer m_pollTimer;
@@ -103,6 +104,10 @@ private:
     QString m_attemptTarget;
     int m_attemptAuthAlg = -1;
     bool m_attemptAfterDisconnect = false;
+    // mac80211 deauthenticates locally ("disconnect from AP for new auth") before every
+    // roam. Such a leave is part of the roam when the next step follows quickly.
+    bool m_attemptLocalLeave = false;
+    qint64 m_attemptLeaveMs = 0;
     int m_attemptReason = -1;
     QString m_attemptFrom;
     double m_attemptFromSignal = NAN;
