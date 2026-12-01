@@ -208,7 +208,8 @@ void parseInformationElements(const QByteArray &ies, BssInfo &bss)
         case EidMobilityDomain:
             if (len >= 3) {
                 bss.mdiePresent = true;
-                bss.mobilityDomain = le16(body);
+                // Wire order, as hostapd (mobility_domain=a1b2) and wpa_supplicant show it (SSQ-008).
+                bss.mobilityDomain = (int(body[0]) << 8) | int(body[1]);
                 bss.ftOverDs = body[2] & 0x01;
             }
             break;

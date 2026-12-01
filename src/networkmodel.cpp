@@ -94,7 +94,7 @@ QVariant NetworkModel::data(const QModelIndex &index, int role) const
         case Width:
             return i18nc("@item channel width", "%1 MHz", b.widthMhz);
         case Signal:
-            return std::isnan(b.signalDbm) ? QVariant() : QVariant(i18nc("@item signal", "%1 dBm", qRound(b.signalDbm)));
+            return std::isnan(b.signalDbm) ? QVariant() : QVariant(i18nc("@item signal", "%1 dBm", boundedRound(b.signalDbm)));
         case Security:
             return b.securityLabel();
         case Dot11k:
@@ -107,7 +107,7 @@ QVariant NetworkModel::data(const QModelIndex &index, int role) const
             }
             return yesNo(false);
         case MobilityDomain:
-            return b.mdiePresent ? u"0x%1"_s.arg(b.mobilityDomain, 4, 16, QLatin1Char('0')) : QString();
+            return b.mdiePresent ? mobilityDomainText(b.mobilityDomain) : QString();
         case Stations:
             return b.stationCount >= 0 ? QVariant(b.stationCount) : QVariant();
         case Utilization:

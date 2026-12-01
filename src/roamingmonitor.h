@@ -14,7 +14,8 @@ struct SignalSample {
 };
 
 struct RoamRecord {
-    qint64 timestampMs = 0;
+    qint64 timestampMs = 0; // wall clock at the start of the roam, for display
+    qint64 monotonicMs = 0; // steady clock at the start, for ordering and windows
     QString fromBssid;
     QString toBssid;
     double fromSignalDbm = NAN;
@@ -47,12 +48,14 @@ public:
     explicit RoamingMonitor(QObject *parent = nullptr);
 
     void setInterface(const WifiInterface &iface);
+    // nowMs is on the monotonic clock (monotonicMs()); 0 means now.
     void setLatestScan(const QList<BssInfo> &scan, qint64 nowMs = 0);
 
     // Disables reading the kernel; tests and fuzzers feed processStation() instead.
     void setPollingEnabled(bool enabled);
-    // One link sample, normally produced by the poll timer.
-    void processStation(const StationInfo &station, qint64 nowMs);
+    // One link sample, normally produced by the poll timer. wallMs is shown to the
+    // user; durations use monoMs (defaults to wallMs, as tests use one clock).
+    void processStation(const StationInfo &station, qint64 wallMs, qint64 monoMs = -1);
 
     const QList<SignalSample> &samples() const;
     const QList<RoamRecord> &roams() const;
@@ -81,8 +84,8 @@ Q_SIGNALS:
 
 private:
     void poll();
-    void completeRoam(const QString &toBssid, qint64 now, int statusCode);
-    void checkSticky(qint64 now);
+    void completeRoam(const QString &toBssid, qint64 now, qint64 wall, int statusCode);
+    void checkSticky(qint64 now, qint64 wall);
     void noteAttemptProgress(qint64 now);
 
     WifiInterface m_iface;
@@ -99,8 +102,9 @@ private:
     QList<BssInfo> m_latestScan;
     qint64 m_latestScanMs = 0;
 
-    // In-flight roam attempt
+    // In-flight roam attempt. All *Ms times below are monotonic, except where noted.
     qint64 m_attemptStartMs = 0;
+    qint64 m_attemptStartWallMs = 0;
     QString m_attemptTarget;
     int m_attemptAuthAlg = -1;
     bool m_attemptAfterDisconnect = false;
@@ -111,6 +115,10 @@ private:
     int m_attemptReason = -1;
     QString m_attemptFrom;
     double m_attemptFromSignal = NAN;
+
+    // Signal after a roam is taken from the first link sample of the new AP.
+    int m_pendingSignalIndex = -1;
+    QString m_pendingSignalBssid;
 
     qint64 m_weakSinceMs = 0;
     qint64 m_lastStickyMs = 0;

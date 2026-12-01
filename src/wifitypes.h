@@ -49,7 +49,7 @@ struct BssInfo {
     bool rrmBeaconReport = false;
     bool btm = false;
     bool mdiePresent = false;
-    int mobilityDomain = -1;
+    int mobilityDomain = -1; // MDID octets in wire order: a1 b2 is 0xa1b2
     bool ftOverDs = false;
 
     // BSS load
@@ -95,7 +95,8 @@ struct MlmeEvent {
     };
     Type type = Connect;
     int ifindex = 0;
-    qint64 timestampMs = 0;
+    qint64 timestampMs = 0; // wall clock, for display
+    qint64 monotonicMs = 0; // steady clock, for durations; 0 when unknown
     QString bssid;
     int statusCode = -1;
     int reasonCode = -1;
@@ -108,6 +109,16 @@ Q_DECLARE_METATYPE(BssInfo)
 Q_DECLARE_METATYPE(MlmeEvent)
 
 int channelFromFrequency(int freqMhz);
+
+// Mobility domain as hostapd writes it: four hex digits in wire order, e.g. "a1b2".
+QString mobilityDomainText(int mobilityDomain);
+
+// qRound() for values that may come from files: NaN becomes 0 and the result is
+// clamped, so the conversion to int is always defined (SSQ-003).
+int boundedRound(double value);
+
+// Milliseconds on a clock that never jumps (CLOCK_MONOTONIC), for durations.
+qint64 monotonicMs();
 Band bandFromFrequency(int freqMhz);
 QString authAlgorithmName(int alg);
 QString mlmeEventName(MlmeEvent::Type type);

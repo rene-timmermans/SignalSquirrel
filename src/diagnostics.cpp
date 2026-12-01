@@ -102,7 +102,7 @@ void checkSsid(const QString &ssid, const QList<BssInfo> &bsses, QList<Finding> 
     if (domains.size() > 1) {
         QStringList ids;
         for (int d : std::as_const(domains)) {
-            ids << u"0x%1"_s.arg(d, 4, 16, QLatin1Char('0'));
+            ids << mobilityDomainText(d);
         }
         out << Finding{Finding::Warning,
                        ssid,
@@ -187,9 +187,9 @@ QList<Finding> Diagnostics::analyse(const QHash<QString, BssInfo> &catalogue,
                 out << Finding{weak * 5 > seen ? Finding::Error : Finding::Warning,
                                ssid,
                                i18n("Weak coverage at %1 of %2 measurement points", weak, seen),
-                               i18n("The strongest access point is below %1 dBm there.", qRound(coverageThresholdDbm))};
+                               i18n("The strongest access point is below %1 dBm there.", boundedRound(coverageThresholdDbm))};
             } else {
-                out << Finding{Finding::Ok, ssid, i18n("Coverage above %1 dBm at all %2 measurement points", qRound(coverageThresholdDbm), seen), {}};
+                out << Finding{Finding::Ok, ssid, i18n("Coverage above %1 dBm at all %2 measurement points", boundedRound(coverageThresholdDbm), seen), {}};
             }
             if (bySsid.value(ssid).size() > 1 && noCandidate * 2 > seen) {
                 out << Finding{Finding::Info,
@@ -206,6 +206,8 @@ QList<Finding> Diagnostics::analyse(const QHash<QString, BssInfo> &catalogue,
     int ok = 0;
     qint64 sum = 0;
     int timed = 0;
+    const RoamRecord *previous = nullptr;
+    QSet<QString> pingPongPairs;
     for (int i = 0; i < roams.size(); ++i) {
         const auto &r = roams[i];
         if (!r.success) {
@@ -230,13 +232,21 @@ QList<Finding> Diagnostics::analyse(const QHash<QString, BssInfo> &catalogue,
                                 "authentication.",
                                 r.methodLabel())};
         }
-        if (i >= 2 && roams[i - 2].fromBssid == r.toBssid && roams[i - 1].toBssid == r.fromBssid && r.timestampMs - roams[i - 2].timestampMs < 30000) {
-            out << Finding{Finding::Warning,
-                           roaming,
-                           i18n("Ping-pong roaming between %1 and %2", r.fromBssid, r.toBssid),
-                           i18n("The client roamed back and forth within 30 seconds. Check for equal signal levels and overly "
-                                "aggressive roaming thresholds.")};
+        // Ping-pong (SSQ-001): this roam reverses the previous successful one within 30 s.
+        if (previous && !r.fromBssid.isEmpty() && previous->fromBssid == r.toBssid && previous->toBssid == r.fromBssid) {
+            const qint64 gap =
+                (r.monotonicMs != 0 && previous->monotonicMs != 0) ? r.monotonicMs - previous->monotonicMs : r.timestampMs - previous->timestampMs;
+            const QString pair = std::min(r.fromBssid, r.toBssid) + QLatin1Char('|') + std::max(r.fromBssid, r.toBssid);
+            if (gap >= 0 && gap < 30000 && !pingPongPairs.contains(pair)) {
+                pingPongPairs.insert(pair);
+                out << Finding{Finding::Warning,
+                               roaming,
+                               i18n("Ping-pong roaming between %1 and %2", r.fromBssid, r.toBssid),
+                               i18n("The client roamed back and forth within 30 seconds. Check for equal signal levels and overly "
+                                    "aggressive roaming thresholds.")};
+            }
         }
+        previous = &r;
     }
     if (ok > 0) {
         out << Finding{Finding::Info,
@@ -247,12 +257,12 @@ QList<Finding> Diagnostics::analyse(const QHash<QString, BssInfo> &catalogue,
     for (const auto &w : sticky) {
         out << Finding{Finding::Warning,
                        roaming,
-                       i18n("Sticky client on %1 (%2 dBm)", w.currentBssid, qRound(w.currentSignalDbm)),
+                       i18n("Sticky client on %1 (%2 dBm)", w.currentBssid, boundedRound(w.currentSignalDbm)),
                        i18n("%1 was %2 dB stronger (%3 dBm) but the client did not roam. Consider 802.11v steering or minimum "
                             "RSSI on the access points.",
                             w.betterBssid,
-                            qRound(w.betterSignalDbm - w.currentSignalDbm),
-                            qRound(w.betterSignalDbm))};
+                            boundedRound(w.betterSignalDbm - w.currentSignalDbm),
+                            boundedRound(w.betterSignalDbm))};
     }
 
     std::stable_sort(out.begin(), out.end(), [](const Finding &a, const Finding &b) {

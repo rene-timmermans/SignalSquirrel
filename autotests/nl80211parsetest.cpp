@@ -173,6 +173,34 @@ private Q_SLOTS:
         }
     }
 
+    // SSQ-004: attributes shorter than their type must not be read past.
+    void shortAttributesAreIgnored()
+    {
+        Message m(NL80211_CMD_NEW_INTERFACE);
+        const quint8 half[2] = {7, 0};
+        nla_put(m.msg, NL80211_ATTR_IFINDEX, 2, half); // u32 with 2 bytes
+        nla_put(m.msg, NL80211_ATTR_IFNAME, 5, "wlan0"); // not NUL terminated
+        nla_put(m.msg, NL80211_ATTR_MAC, 3, ApMac); // MAC with 3 bytes
+        m.parse();
+        QVERIFY(!Nl80211::Parse::interfaceAttrs(m.tb)); // no usable ifindex
+
+        Message ev(NL80211_CMD_CONNECT);
+        nla_put_u32(ev.msg, NL80211_ATTR_IFINDEX, 7);
+        nla_put(ev.msg, NL80211_ATTR_MAC, 3, ApMac);
+        nla_put(ev.msg, NL80211_ATTR_STATUS_CODE, 1, half);
+        const int cmd = ev.parse();
+        MlmeEvent e;
+        QCOMPARE(Nl80211::Parse::eventAttrs(cmd, ev.tb, e), Nl80211::Parse::EventKind::Mlme);
+        QVERIFY(e.bssid.isEmpty());
+        QCOMPARE(e.statusCode, -1);
+
+        Message name(NL80211_CMD_NEW_INTERFACE);
+        nla_put_u32(name.msg, NL80211_ATTR_IFINDEX, 7);
+        nla_put(name.msg, NL80211_ATTR_IFNAME, 5, "wlan0");
+        name.parse();
+        QCOMPARE(Nl80211::Parse::interfaceAttrs(name.tb)->name, QStringLiteral("wlan0"));
+    }
+
     void disconnectEvent()
     {
         Message m(NL80211_CMD_DISCONNECT);

@@ -313,7 +313,7 @@ bool ChannelGraph::event(QEvent *event)
                                b.bssid,
                                b.channel,
                                b.widthMhz,
-                               qRound(b.signalDbm));
+                               boundedRound(b.signalDbm));
             }
         }
         if (lines.isEmpty()) {

@@ -4,6 +4,8 @@
 #include <KLocalizedString>
 
 #include <algorithm>
+#include <chrono>
+#include <cmath>
 
 using namespace Qt::StringLiterals;
 
@@ -136,4 +138,22 @@ QString mlmeEventName(MlmeEvent::Type type)
         return i18nc("@item mlme event", "Channel switch");
     }
     return {};
+}
+
+qint64 monotonicMs()
+{
+    return std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::steady_clock::now().time_since_epoch()).count();
+}
+
+int boundedRound(double value)
+{
+    if (std::isnan(value)) {
+        return 0;
+    }
+    return int(std::lround(std::clamp(value, -1.0e6, 1.0e6)));
+}
+
+QString mobilityDomainText(int mobilityDomain)
+{
+    return QStringLiteral("%1").arg(mobilityDomain & 0xffff, 4, 16, QLatin1Char('0'));
 }

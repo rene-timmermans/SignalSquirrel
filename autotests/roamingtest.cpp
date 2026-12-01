@@ -168,6 +168,42 @@ private Q_SLOTS:
         QVERIFY(monitor->roams().first().hardRoam);
     }
 
+    // SSQ-002: NTP steps the wall clock back by 30 s during a roam.
+    void wallClockJumpDoesNotAffectDuration()
+    {
+        MlmeEvent auth;
+        auth.type = MlmeEvent::Authenticate;
+        auth.ifindex = 3;
+        auth.bssid = B;
+        auth.authAlgorithm = 2;
+        auth.statusCode = 0;
+        auth.timestampMs = T0 + 1000;
+        auth.monotonicMs = 50'000;
+        monitor->handleMlmeEvent(auth);
+        MlmeEvent conn = auth;
+        conn.type = MlmeEvent::Connect;
+        conn.timestampMs = T0 + 1000 - 30'000; // wall clock went back
+        conn.monotonicMs = 50'025;
+        monitor->handleMlmeEvent(conn);
+        QCOMPARE(monitor->roams().size(), 1);
+        QCOMPARE(monitor->roams().first().durationMs, 25);
+        QCOMPARE(monitor->roams().first().timestampMs, T0 + 1000); // shown with the wall time of the start
+    }
+
+    // SSQ-005: the signal after a roam comes from the next sample of the new AP, no timer.
+    void signalAfterRoamFromNextSample()
+    {
+        sendEvent(MlmeEvent::Authenticate, B, T0 + 1000, 0, 2);
+        sendEvent(MlmeEvent::Connect, B, T0 + 1020, 0);
+        QVERIFY(std::isnan(monitor->roams().first().toSignalDbm));
+        station(QString(), NAN, T0 + 1100); // no link yet
+        QVERIFY(std::isnan(monitor->roams().first().toSignalDbm));
+        station(B, -52, T0 + 1500);
+        QCOMPARE(monitor->roams().first().toSignalDbm, -52.0);
+        station(B, -40, T0 + 2000); // only the first sample counts
+        QCOMPARE(monitor->roams().first().toSignalDbm, -52.0);
+    }
+
     void rejectedAssociation()
     {
         sendEvent(MlmeEvent::Authenticate, B, T0 + 1000, 0, 0);

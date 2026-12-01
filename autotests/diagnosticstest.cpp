@@ -106,6 +106,32 @@ private Q_SLOTS:
         QVERIFY(has(f, Finding::Info, QStringLiteral("802.11r (Fast Transition) not enabled")));
     }
 
+    void noPingPongWhenSlowOrForward()
+    {
+        auto roam = [](const QString &from, const QString &to, qint64 t) {
+            RoamRecord r;
+            r.fromBssid = from;
+            r.toBssid = to;
+            r.timestampMs = t;
+            r.monotonicMs = t;
+            r.durationMs = 20;
+            r.authAlgorithm = 2;
+            return r;
+        };
+        // Back after 60 s is normal movement; a -> b -> c is not ping-pong.
+        auto f =
+            Diagnostics::analyse({}, {}, {roam(QStringLiteral("a"), QStringLiteral("b"), 0), roam(QStringLiteral("b"), QStringLiteral("a"), 60000)}, {}, -67);
+        QVERIFY(!has(f, Finding::Warning, QStringLiteral("Ping-pong")));
+        f = Diagnostics::analyse({}, {}, {roam(QStringLiteral("a"), QStringLiteral("b"), 0), roam(QStringLiteral("b"), QStringLiteral("c"), 5000)}, {}, -67);
+        QVERIFY(!has(f, Finding::Warning, QStringLiteral("Ping-pong")));
+        // Wall clock jumped back 20 s, monotonic gap is 5 s: still ping-pong.
+        // (monotonic 0 means "unknown", so start at 1000)
+        RoamRecord back = roam(QStringLiteral("b"), QStringLiteral("a"), 6000);
+        back.timestampMs = -20000;
+        f = Diagnostics::analyse({}, {}, {roam(QStringLiteral("a"), QStringLiteral("b"), 1000), back}, {}, -67);
+        QVERIFY(has(f, Finding::Warning, QStringLiteral("Ping-pong")));
+    }
+
     void highUtilisation()
     {
         BssInfo a = makeBss(QStringLiteral("a"), QStringLiteral("Lab"), -50);
@@ -143,11 +169,16 @@ private Q_SLOTS:
                                       failed};
         const auto f = Diagnostics::analyse({}, {}, roams, {}, -67);
         QVERIFY(has(f, Finding::Warning, QStringLiteral("Slow roam (250 ms)")));
-        // Known issue SSQ-001 (docs/known-issues.md): deferred to the next release.
-        QEXPECT_FAIL("", "SSQ-001: ping-pong detection compares the wrong roams", Continue);
         QVERIFY(has(f, Finding::Warning, QStringLiteral("Ping-pong")));
         QVERIFY(has(f, Finding::Error, QStringLiteral("Roam to c failed")));
         QVERIFY(has(f, Finding::Info, QStringLiteral("3 roams, average 96 ms")));
+        // One warning per AP pair, even though a-b-a-b reverses twice.
+        QCOMPARE(std::count_if(f.cbegin(),
+                               f.cend(),
+                               [](const Finding &x) {
+                                   return x.title.startsWith(QStringLiteral("Ping-pong"));
+                               }),
+                 1);
         // Most severe first.
         QCOMPARE(f.first().severity, Finding::Error);
     }

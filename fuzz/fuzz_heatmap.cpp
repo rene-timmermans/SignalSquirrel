@@ -43,11 +43,6 @@ extern "C" int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size)
         std::memcpy(&y, data + off + 4, 4);
         std::memcpy(&v, data + off + 8, 4);
         const uint8_t flags = data[off + 12];
-        // Known issue SSQ-003: values outside the int range hit UB in qRound().
-        // Keep fuzzing everything else; drop this guard with the fix.
-        if (!(std::fabs(v) < 1e9f)) {
-            v = std::isnan(v) ? v : std::copysign(1e9f, v);
-        }
         MeasurementPoint p;
         p.id = int(points.size()) + 1;
         p.pos = QPointF(x, y);
@@ -61,7 +56,7 @@ extern "C" int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size)
     for (const auto &p : points) {
         const double value = Heatmap::valueAt(p, s);
         (void)Heatmap::colorFor(value, s.metric);
-        (void)Heatmap::formatValue(value, s.metric);
+        (void)Heatmap::formatValue(value, s.metric); // must be defined for any value (SSQ-003)
     }
     const QImage img = Heatmap::render(plan, points, s);
     if (img.size() != plan) {

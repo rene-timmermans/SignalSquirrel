@@ -17,80 +17,51 @@ or root can send to our netlink sockets), local configuration.
 
 ## Open
 
-### SSQ-001: ping-pong roaming is never detected
-- Severity: low (diagnostics incomplete, no security impact)
-- Found by: unit test `diagnosticstest::roamFindings`, 30 Nov 2026
-- Target: next release (0.2.0)
-- Details: `Diagnostics::analyse` compares `roams[i-2].fromBssid` with the current target and
-  `roams[i-1].toBssid` with the current source. For A→B, B→A that pattern never matches; the check
-  should compare the current roam with the previous one (reversed pair within 30 s).
-- Test is marked `QEXPECT_FAIL`; remove the marker with the fix.
-
-### SSQ-002: negative roam duration after a backwards clock jump
-- Severity: low (wrong value displayed, no untrusted input involved)
-- Found by: `fuzz_roaming` smoke run, 30 Nov 2026
-- Target: next release (0.2.0)
-- Details: `RoamingMonitor` timestamps events with the wall clock (`QDateTime::currentMSecsSinceEpoch`).
-  When NTP steps the clock back during a roam, `durationMs` / `authorizedMs` become negative.
-  Fix: use a monotonic clock (`QElapsedTimer` / `CLOCK_MONOTONIC`) for durations and keep wall
-  clock only for display.
-- Reproducer: `fuzz/seeds/fuzz_roaming/clockjump`. The fuzz harness skips the invariant when the
-  clock went back; remove that guard with the fix.
-
-### SSQ-003: out-of-range signal values cause undefined behaviour in qRound()
-- Severity: medium (UB reachable from an untrusted `.ssq` file; on x86-64 the conversion yields
-  INT_MIN, so the effect is a nonsense value in the UI, no crash and no memory safety impact)
-- Found by: `fuzz_heatmap` smoke run (UBSan float-cast-overflow), 30 Nov 2026
-- Target: next release (0.2.0)
-- Details: `Heatmap::formatValue`, `MainWindow::refreshPointList` and several diagnostics
-  messages call `qRound()` on signal values read from survey files without range checks.
-  Fix: validate on load (`Survey::loadFromData`: reject or clamp signals outside -150..+30 dBm,
-  coordinates outside the floor plan, non-finite numbers) and clamp before rounding.
-- The heatmap harness clamps values to ±1e9; remove that guard with the fix.
-
-### SSQ-004: heap over-read on short nl80211 attributes
-- Severity: medium (read-only out-of-bounds; input is trusted, only the kernel or root can send
-  to our generic netlink sockets, so no security impact)
-- Found by: `fuzz_nl80211` first long run, 30 Nov 2026 (309 crash files, all this class:
-  38 of 40 sampled in `Parse::eventAttrs`, one each in `interfaceAttrs` and `scanAttrs`)
-- Target: next release (0.2.0)
-- Details: the parsers call `nla_parse` without a policy and then read fixed sizes
-  (`macToString` 6 bytes, `nla_get_u32/u16`) without checking `nla_len`. A driver or kernel bug
-  sending a short attribute makes us read past it.
-- Fix: pass `nla_policy` tables (NLA_U32, NLA_U16, `minlen = ETH_ALEN` for MAC/BSSID) to
-  `nla_parse`/`nla_parse_nested`, and use `strnlen` for IFNAME. Then rerun
-  `build-fuzz/bin/fuzz_nl80211 fuzz/artifacts/fuzz_nl80211/*` to confirm all reproducers are gone.
-
-### SSQ-005: fuzz_roaming reports out-of-memory and slow units over long runs
-- Severity: low (test harness; no single input reproduces it)
-- Found by: `fuzz_roaming` first long run, 30 Nov 2026 (33 `oom-*`, 5 `slow-unit-*`)
-- Target: next release (0.2.0)
-- Details: each artifact runs in a few milliseconds on its own. Memory grows across iterations in
-  one fuzzing process. Likely cause: `RoamingMonitor::completeRoam` schedules a
-  `QTimer::singleShot` per roam, and without a running event loop in the harness those timers
-  never fire. In the application the event loop runs them after one second.
-- Next step: in the harness call `QCoreApplication::sendPostedEvents` and destroy pending timers
-  per iteration (or inject a timer factory); confirm with `-rss_limit_mb` on a long run.
-
-### SSQ-006: no SSID when the driver does not report it in GET_INTERFACE
-- Severity: medium (missing result on some drivers; trusted input)
-- Found by: integration test `interfaceReportsAssociation`, 1 Dec 2026 (mac80211_hwsim; iwlwifi on
-  the workstation does report it)
-- Target: next release (0.2.0)
-- Effect: empty SSID in the interface selector and status bar, and the sticky client detection
-  never fires because it compares scan SSIDs with the (empty) interface SSID.
-- Fix: fall back to the SSID of the BSS with `NL80211_BSS_STATUS_ASSOCIATED` in the scan dump,
-  as `iw dev <if> link` does.
-
-### SSQ-008: mobility domain shown in reversed byte order
-- Severity: low (display only; equality checks between APs are unaffected)
-- Found by: integration test `scanSeesBothApsWithRoamingFeatures`, 1 Dec 2026
-- Target: next release (0.2.0)
-- Details: hostapd `mobility_domain=a1b2` sends the octets a1 b2; wpa_supplicant and hostapd show
-  "a1 b2". We read a little endian integer and show 0xb2a1, which does not match what an admin
-  configured. Fix: format the two octets in wire order.
+None.
 
 ## Fixed
+
+### SSQ-001: ping-pong roaming is never detected
+- Severity: low
+- Found by: unit test `diagnosticstest::roamFindings`
+- Fixed: 1 Dec 2026
+- Fix: Compares each successful roam with the previous successful one: a reversed pair within 30 s (monotonic clock) is ping-pong, reported once per AP pair.
+- Covered by: `diagnosticstest::roamFindings`, `noPingPongWhenSlowOrForward`
+
+### SSQ-002: negative roam duration after a backwards clock jump
+- Severity: low
+- Found by: `fuzz_roaming` smoke run
+- Fixed: 1 Dec 2026
+- Fix: Events and link samples carry a monotonic timestamp (`CLOCK_MONOTONIC`) next to the wall clock. Durations, windows and time-outs use only the monotonic clock; the wall clock is kept for display.
+- Covered by: `roamingtest::wallClockJumpDoesNotAffectDuration`; `fuzz_roaming` now jumps the wall clock in both directions and checks the invariant without a guard
+
+### SSQ-003: out-of-range signal values cause undefined behaviour in qRound()
+- Severity: medium
+- Found by: `fuzz_heatmap` smoke run (UBSan)
+- Fixed: 1 Dec 2026
+- Fix: `Survey::loadFromData` validates every number: signals outside -150..+30 dBm become "unknown", points without a finite position within ±1e6 are dropped, duplicate or invalid ids are renumbered, scale, bitrate, width and utilisation are range checked. All roundings of signal values and coordinates go through `boundedRound()`, which is defined for any double.
+- Covered by: `surveytest::implausibleValuesAreRejected`; `fuzz_heatmap` without the clamp guard
+
+### SSQ-004: heap over-read on short nl80211 attributes
+- Severity: medium
+- Found by: `fuzz_nl80211`
+- Fixed: 1 Dec 2026
+- Fix: All `nla_get_*` calls are replaced by checked accessors (`attrInt<T>`, `attrMac`, `attrString` with `strnlen`, `attrBytes`) that verify `nla_len` first; a short attribute yields no value instead of a read past it.
+- Covered by: `nl80211parsetest::shortAttributesAreIgnored`; all 481 stored reproducers pass
+
+### SSQ-005: fuzz_roaming reports out-of-memory and slow units over long runs
+- Severity: low
+- Found by: `fuzz_roaming` long run
+- Fixed: 1 Dec 2026
+- Fix: The cause was in the application, not only the harness: every roam scheduled a `QTimer::singleShot` to fill in the signal after the roam. The signal is now taken from the first link sample of the new AP, so no timers exist per roam.
+- Covered by: `roamingtest::signalAfterRoamFromNextSample`; 15 minute fuzz run without OOM
+
+### SSQ-006: no SSID when the driver does not report it in GET_INTERFACE
+- Severity: medium
+- Found by: integration test `interfaceReportsAssociation`
+- Fixed: 1 Dec 2026
+- Fix: `Nl80211::interfaces()` falls back to the SSID of the associated BSS in the scan results, as `iw dev <if> link` does.
+- Covered by: integration test `interfaceReportsAssociation` on mac80211_hwsim
 
 ### SSQ-007: every roam through mac80211 is classified as a hard roam
 - Severity: medium (wrong diagnostic result on practically all Linux drivers; trusted input, no
@@ -106,3 +77,10 @@ or root can send to our netlink sockets), local configuration.
   3 (leaving) followed within one second by authentication or association is part of the roam.
   AP-initiated disconnects, reason 4 (connection loss) and longer gaps stay hard roams. The
   duration still starts at the local leave. Verified by unit tests and the integration test.
+
+### SSQ-008: mobility domain shown in reversed byte order
+- Severity: low
+- Found by: integration test `scanSeesBothApsWithRoamingFeatures`
+- Fixed: 1 Dec 2026
+- Fix: The MDID is stored and shown in wire order ("a1b2", like hostapd and wpa_supplicant). Survey format version 2; version 1 files are converted on load.
+- Covered by: `surveytest::version1MobilityDomainIsConverted`, `ieparsertest`, integration test against hostapd `mobility_domain=a1b2`

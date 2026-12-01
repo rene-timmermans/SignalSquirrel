@@ -133,9 +133,9 @@ QString Heatmap::formatValue(double value, Metric metric)
         return u"–"_s;
     }
     if (isSignalMetric(metric)) {
-        return i18nc("@label signal strength", "%1 dBm", qRound(value));
+        return i18nc("@label signal strength", "%1 dBm", boundedRound(value));
     }
-    return QString::number(qRound(value));
+    return QString::number(boundedRound(value));
 }
 
 QImage Heatmap::legend(Metric metric, const QSize &size, const QFont &font, const QColor &textColor)

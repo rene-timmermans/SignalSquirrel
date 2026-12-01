@@ -9,12 +9,14 @@
 #include <QJsonDocument>
 #include <QJsonObject>
 #include <QSaveFile>
+#include <QSet>
 
 using namespace Qt::StringLiterals;
 
 namespace
 {
-constexpr int FormatVersion = 1;
+// Version 2: mobilityDomain in wire order (SSQ-008); version 1 files are converted on load.
+constexpr int FormatVersion = 2;
 constexpr int MaxSampleAgeMs = 10000;
 
 QJsonValue numberOrNull(double v)
@@ -25,6 +27,23 @@ QJsonValue numberOrNull(double v)
 double numberOrNan(const QJsonValue &v)
 {
     return v.isDouble() ? v.toDouble() : NAN;
+}
+
+// Survey files come from other people: every number is checked before use (SSQ-003).
+constexpr double MinSignalDbm = -150;
+constexpr double MaxSignalDbm = 30;
+constexpr double MaxCoordinate = 1e6;
+
+// A signal in dBm, NaN when missing or not plausible.
+double signalOrNan(const QJsonValue &v)
+{
+    const double d = numberOrNan(v);
+    return (std::isfinite(d) && d >= MinSignalDbm && d <= MaxSignalDbm) ? d : NAN;
+}
+
+bool plausibleCoordinate(double v)
+{
+    return std::isfinite(v) && std::fabs(v) <= MaxCoordinate;
 }
 } // namespace
 
@@ -287,7 +306,8 @@ bool Survey::loadFromData(const QByteArray &data, QString *error)
         }
         return false;
     }
-    if (root[u"version"_s].toInt() > FormatVersion) {
+    const int version = root[u"version"_s].toInt();
+    if (version > FormatVersion) {
         if (error) {
             *error = i18n("This survey was saved by a newer version of SignalSquirrel.");
         }
@@ -296,6 +316,9 @@ bool Survey::loadFromData(const QByteArray &data, QString *error)
 
     m_name = root[u"name"_s].toString();
     m_scale = root[u"scale"_s].toDouble();
+    if (!std::isfinite(m_scale) || m_scale < 0) {
+        m_scale = 0;
+    }
     m_floorPlan = QImage();
     const auto planData = QByteArray::fromBase64(root[u"floorPlan"_s].toString().toLatin1());
     if (!planData.isEmpty()) {
@@ -305,23 +328,45 @@ bool Survey::loadFromData(const QByteArray &data, QString *error)
 
     m_points.clear();
     m_nextId = 1;
+    QSet<int> usedIds;
     const auto points = root[u"points"_s].toArray();
     for (const auto &v : points) {
         const auto o = v.toObject();
         MeasurementPoint p;
         p.id = o[u"id"_s].toInt();
-        p.pos = QPointF(o[u"x"_s].toDouble(), o[u"y"_s].toDouble());
+        const double x = o[u"x"_s].toDouble(NAN);
+        const double y = o[u"y"_s].toDouble(NAN);
+        if (!plausibleCoordinate(x) || !plausibleCoordinate(y)) {
+            continue; // a point without a usable position cannot be drawn
+        }
+        p.pos = QPointF(x, y);
+        // Ids must be unique and positive, removePoint() relies on it.
+        if (p.id <= 0 || usedIds.contains(p.id)) {
+            p.id = 0;
+        }
         p.time = QDateTime::fromString(o[u"time"_s].toString(), Qt::ISODateWithMs);
         p.linkBssid = o[u"linkBssid"_s].toString();
-        p.linkSignalDbm = numberOrNan(o[u"linkSignal"_s]);
+        p.linkSignalDbm = signalOrNan(o[u"linkSignal"_s]);
         p.linkTxBitrateMbps = o[u"linkTxBitrate"_s].toDouble();
+        if (!std::isfinite(p.linkTxBitrateMbps) || p.linkTxBitrateMbps < 0 || p.linkTxBitrateMbps > 1e6) {
+            p.linkTxBitrateMbps = 0;
+        }
         const auto samples = o[u"samples"_s].toArray();
         for (const auto &sv : samples) {
             const auto so = sv.toObject();
-            p.samples << SurveySample{so[u"bssid"_s].toString(), so[u"ssid"_s].toString(), so[u"freq"_s].toInt(), numberOrNan(so[u"signal"_s])};
+            p.samples << SurveySample{so[u"bssid"_s].toString(), so[u"ssid"_s].toString(), so[u"freq"_s].toInt(), signalOrNan(so[u"signal"_s])};
         }
-        m_nextId = std::max(m_nextId, p.id + 1);
+        if (p.id != 0) {
+            usedIds.insert(p.id);
+            m_nextId = std::max(m_nextId, p.id + 1);
+        }
         m_points << p;
+    }
+
+    for (auto &p : m_points) {
+        if (p.id == 0) {
+            p.id = m_nextId++;
+        }
     }
 
     m_catalogue.clear();
@@ -334,6 +379,9 @@ bool Survey::loadFromData(const QByteArray &data, QString *error)
         b.freqMhz = o[u"freq"_s].toInt();
         b.channel = channelFromFrequency(b.freqMhz);
         b.widthMhz = o[u"width"_s].toInt(20);
+        if (b.widthMhz != 20 && b.widthMhz != 40 && b.widthMhz != 80 && b.widthMhz != 160 && b.widthMhz != 320) {
+            b.widthMhz = 20;
+        }
         b.centerFreqMhz = o[u"center"_s].toInt(0);
         b.phy = o[u"phy"_s].toString();
         b.privacy = o[u"privacy"_s].toBool();
@@ -352,9 +400,15 @@ bool Survey::loadFromData(const QByteArray &data, QString *error)
         b.btm = o[u"btm"_s].toBool();
         b.mdiePresent = o[u"mdie"_s].toBool();
         b.mobilityDomain = o[u"mobilityDomain"_s].toInt(-1);
+        if (version < 2 && b.mobilityDomain >= 0) {
+            b.mobilityDomain = ((b.mobilityDomain & 0xff) << 8) | ((b.mobilityDomain >> 8) & 0xff);
+        }
         b.ftOverDs = o[u"ftOverDs"_s].toBool();
         b.stationCount = o[u"stations"_s].toInt(-1);
         b.channelUtilization = o[u"utilization"_s].toInt(-1);
+        if (b.channelUtilization > 100) {
+            b.channelUtilization = -1;
+        }
         m_catalogue.insert(b.bssid, b);
     }
 

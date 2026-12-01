@@ -65,7 +65,7 @@ QString timeString(qint64 ms)
 
 QString dbmString(double v)
 {
-    return std::isnan(v) ? u"–"_s : i18nc("@item signal", "%1 dBm", qRound(v));
+    return std::isnan(v) ? u"–"_s : i18nc("@item signal", "%1 dBm", boundedRound(v));
 }
 
 QIcon severityIcon(Finding::Severity s)
@@ -560,7 +560,7 @@ void MainWindow::refreshChannels()
         QString item = i18nc("@info channel advice item: channel, interference, overlapping network count",
                              "<b>%1</b> (%2, %3)",
                              c.channel,
-                             c.overlapping == 0 ? i18n("free") : i18n("%1 dBm", qRound(c.interferenceDbm)),
+                             c.overlapping == 0 ? i18n("free") : i18n("%1 dBm", boundedRound(c.interferenceDbm)),
                              i18np("%1 network", "%1 networks", c.overlapping));
         if (c.dfs) {
             item += i18nc("@info suffix for radar channels", " DFS");
@@ -933,7 +933,7 @@ void MainWindow::refreshPointList()
             m.pos = p.pos;
             m.color = std::isnan(v) ? QColor(Qt::gray) : Heatmap::colorFor(v, settings.metric);
             if (m_heatmapPanel->showValues()) {
-                m.label = std::isnan(v) ? u"–"_s : QString::number(qRound(v));
+                m.label = std::isnan(v) ? u"–"_s : QString::number(boundedRound(v));
             }
             markers << m;
 
@@ -1222,9 +1222,9 @@ void MainWindow::exportPointsCsv()
     out << "point,x,y,time,ssid,bssid,frequency_mhz,channel,signal_dbm,associated\n";
     for (const auto &p : m_survey->points()) {
         for (const auto &s : p.samples) {
-            out << p.id << ',' << qRound(p.pos.x()) << ',' << qRound(p.pos.y()) << ',' << p.time.toString(Qt::ISODate) << ',' << csvField(s.ssid) << ','
-                << s.bssid << ',' << s.freqMhz << ',' << channelFromFrequency(s.freqMhz) << ',' << s.signalDbm << ',' << (s.bssid == p.linkBssid ? "yes" : "no")
-                << '\n';
+            out << p.id << ',' << boundedRound(p.pos.x()) << ',' << boundedRound(p.pos.y()) << ',' << p.time.toString(Qt::ISODate) << ',' << csvField(s.ssid)
+                << ',' << s.bssid << ',' << s.freqMhz << ',' << channelFromFrequency(s.freqMhz) << ',' << s.signalDbm << ','
+                << (s.bssid == p.linkBssid ? "yes" : "no") << '\n';
         }
     }
     out.flush();

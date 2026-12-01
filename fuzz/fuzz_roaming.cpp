@@ -48,29 +48,31 @@ extern "C" int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size)
         scan << b;
     }
 
-    qint64 now = 1'700'000'000'000;
-    bool clockWentBack = false;
-    monitor.setLatestScan(scan, now);
+    // The wall clock may jump in both directions (NTP); the monotonic clock only moves forward.
+    qint64 wall = 1'700'000'000'000;
+    qint64 mono = 1'000'000;
+    monitor.setLatestScan(scan, mono);
 
     // 6 bytes per step: kind, bssid, status, reason/alg, time delta (2 bytes)
     for (size_t off = 0; off + 6 <= size; off += 6) {
         const uint8_t *s = data + off;
         // Signed time delta lets the wall clock jump backwards like NTP does.
         const int16_t delta = int16_t(uint16_t(s[4]) | (uint16_t(s[5]) << 8));
-        clockWentBack = clockWentBack || delta < 0;
-        now += delta;
+        wall += delta;
+        mono += delta < 0 ? -delta : delta;
         if (s[0] % 11 == 10) {
             StationInfo st;
             st.valid = s[1] % 5 != 4;
             st.bssid = Bssids[s[1] % 4];
             st.signalDbm = -30 - s[2] % 70;
-            monitor.processStation(st, now);
+            monitor.processStation(st, wall, mono);
             continue;
         }
         MlmeEvent ev;
         ev.type = MlmeEvent::Type(s[0] % 9);
         ev.ifindex = s[3] & 0x80 ? 4 : 3;
-        ev.timestampMs = now;
+        ev.timestampMs = wall;
+        ev.monotonicMs = mono;
         ev.bssid = Bssids[s[1] % 4];
         ev.statusCode = s[2] % 4 == 0 ? 0 : s[2];
         ev.reasonCode = s[3] & 0x3f;
@@ -79,11 +81,6 @@ extern "C" int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size)
         monitor.handleMlmeEvent(ev);
     }
 
-    // Known issue SSQ-002: a backwards clock jump yields negative durations.
-    // Only check the invariant when time moved forward; drop this guard with the fix.
-    if (clockWentBack) {
-        return 0;
-    }
     for (const auto &r : monitor.roams()) {
         if (r.durationMs < -1 || r.authorizedMs < -1) {
             // A negative duration other than the "unknown" marker is a logic error.

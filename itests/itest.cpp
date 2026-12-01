@@ -90,8 +90,7 @@ private Q_SLOTS:
             return i.ifindex == sta.ifindex;
         });
         QVERIFY(it != ifaces.cend());
-        // Known issue SSQ-006: mac80211_hwsim (and other drivers) report no SSID here.
-        QEXPECT_FAIL("", "SSQ-006: no SSID fallback when the driver does not report it", Continue);
+        // mac80211_hwsim reports no SSID in GET_INTERFACE; the scan fallback fills it (SSQ-006).
         QCOMPARE(it->ssid, ssid);
         QVERIFY(it->freqMhz > 0);
     }
@@ -117,9 +116,7 @@ private Q_SLOTS:
             QVERIFY2(b.rrm && b.rrmNeighborReport, qPrintable(b.bssid));
             QVERIFY2(b.btm, qPrintable(b.bssid));
             QVERIFY2(b.ft(), qPrintable(b.bssid));
-            // hostapd's mobility_domain=a1b2 is wire order; we parse a little endian integer.
-            // Known issue SSQ-008: show the MDID in wire order like hostapd and wpa_supplicant.
-            QEXPECT_FAIL("", "SSQ-008: mobility domain shown in reversed byte order", Continue);
+            // hostapd's mobility_domain=a1b2 is wire order, and so is our value (SSQ-008).
             QCOMPARE(b.mobilityDomain, 0xa1b2);
             QVERIFY(b.akms.contains(QStringLiteral("FT-PSK")));
             QVERIFY(b.seenMsAgo < 15000);

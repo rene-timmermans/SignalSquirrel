@@ -81,6 +81,50 @@ private Q_SLOTS:
         QVERIFY(survey.loadFromData(R"({"format":"signalsquirrel","version":1})", &error));
     }
 
+    void version1MobilityDomainIsConverted()
+    {
+        // Version 1 stored the MDID as a little endian integer: octets a1 b2 were 0xb2a1.
+        Survey survey;
+        QString error;
+        const QByteArray json = R"({"format":"signalsquirrel","version":1,"catalogue":[{"bssid":"a","ssid":"s","freq":5180,
+            "mdie":true,"mobilityDomain":45729,"akms":["FT-PSK"]}]})";
+        QVERIFY(survey.loadFromData(json, &error));
+        QCOMPARE(survey.catalogue().value(QStringLiteral("a")).mobilityDomain, 0xa1b2);
+        QCOMPARE(mobilityDomainText(0xa1b2), QStringLiteral("a1b2"));
+        // Saved as version 2 and loaded unchanged.
+        Survey again;
+        QVERIFY(again.loadFromData(survey.saveToData(), &error));
+        QCOMPARE(again.catalogue().value(QStringLiteral("a")).mobilityDomain, 0xa1b2);
+    }
+
+    void implausibleValuesAreRejected()
+    {
+        // SSQ-003: values that once reached qRound() unchecked.
+        Survey survey;
+        QString error;
+        const QByteArray json = R"({"format":"signalsquirrel","version":2,"scale":-5,"points":[
+            {"id":1,"x":10,"y":10,"linkSignal":1e30,"linkTxBitrate":-3,
+             "samples":[{"bssid":"a","ssid":"s","freq":2412,"signal":-1e30},{"bssid":"b","ssid":"s","freq":2412,"signal":-60}]},
+            {"id":1,"x":20,"y":20,"samples":[]},
+            {"id":3,"x":1e300,"y":0,"samples":[]}],
+            "catalogue":[{"bssid":"a","ssid":"s","freq":2412,"width":12345,"utilization":999}]})";
+        QVERIFY(survey.loadFromData(json, &error));
+        QCOMPARE(survey.scale(), 0.0);
+        // The point with an absurd position is dropped, the duplicate id is renumbered.
+        QCOMPARE(survey.points().size(), 2);
+        QVERIFY(survey.points().at(0).id != survey.points().at(1).id);
+        const auto &p = survey.points().first();
+        QVERIFY(std::isnan(p.linkSignalDbm));
+        QCOMPARE(p.linkTxBitrateMbps, 0.0);
+        QVERIFY(std::isnan(p.samples.at(0).signalDbm));
+        QCOMPARE(p.samples.at(1).signalDbm, -60.0);
+        const BssInfo b = survey.catalogue().value(QStringLiteral("a"));
+        QCOMPARE(b.widthMhz, 20);
+        QCOMPARE(b.channelUtilization, -1);
+        QCOMPARE(boundedRound(1e30), 1000000);
+        QCOMPARE(boundedRound(NAN), 0);
+    }
+
     void nullSignalsSurvive()
     {
         Survey survey;

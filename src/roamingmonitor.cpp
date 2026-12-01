@@ -62,7 +62,7 @@ void RoamingMonitor::setInterface(const WifiInterface &iface)
 void RoamingMonitor::setLatestScan(const QList<BssInfo> &scan, qint64 nowMs)
 {
     m_latestScan = scan;
-    m_latestScanMs = nowMs ? nowMs : QDateTime::currentMSecsSinceEpoch();
+    m_latestScanMs = nowMs ? nowMs : monotonicMs();
 }
 
 void RoamingMonitor::setPollingEnabled(bool enabled)
@@ -119,6 +119,8 @@ void RoamingMonitor::clear()
     m_roams.clear();
     m_events.clear();
     m_sticky.clear();
+    m_pendingSignalIndex = -1;
+    m_pendingSignalBssid.clear();
     Q_EMIT cleared();
 }
 
@@ -132,12 +134,21 @@ void RoamingMonitor::poll()
             m_iface.freqMhz = i.freqMhz;
         }
     }
-    processStation(Nl80211::station(m_iface.ifindex), QDateTime::currentMSecsSinceEpoch());
+    processStation(Nl80211::station(m_iface.ifindex), QDateTime::currentMSecsSinceEpoch(), monotonicMs());
 }
 
-void RoamingMonitor::processStation(const StationInfo &station, qint64 now)
+void RoamingMonitor::processStation(const StationInfo &station, qint64 wall, qint64 mono)
 {
+    const qint64 now = mono >= 0 ? mono : wall;
     m_station = station;
+
+    if (m_pendingSignalIndex >= 0 && m_station.valid && m_station.bssid == m_pendingSignalBssid) {
+        if (m_pendingSignalIndex < m_roams.size()) {
+            m_roams[m_pendingSignalIndex].toSignalDbm = m_station.signalDbm;
+            Q_EMIT roamUpdated(m_pendingSignalIndex);
+        }
+        m_pendingSignalIndex = -1;
+    }
 
     if (m_station.valid) {
         if (m_currentBssid.isEmpty()) {
@@ -145,10 +156,11 @@ void RoamingMonitor::processStation(const StationInfo &station, qint64 now)
         } else if (m_station.bssid != m_currentBssid && m_attemptStartMs == 0) {
             // A roam that produced no MLME events (fully offloaded to firmware).
             m_attemptStartMs = now;
+            m_attemptStartWallMs = wall;
             m_attemptFrom = m_currentBssid;
             m_attemptFromSignal = m_lastGoodSignal;
             m_attemptAuthAlg = -1;
-            completeRoam(m_station.bssid, now, 0);
+            completeRoam(m_station.bssid, now, wall, 0);
             m_roams.last().durationMs = -1;
             m_roams.last().note = i18n("Detected by polling; no MLME events were reported by the driver.");
             Q_EMIT roamUpdated(int(m_roams.size()) - 1);
@@ -157,7 +169,7 @@ void RoamingMonitor::processStation(const StationInfo &station, qint64 now)
     }
 
     SignalSample sample;
-    sample.timestampMs = now;
+    sample.timestampMs = wall;
     sample.signalDbm = m_station.valid ? m_station.signalDbm : NAN;
     sample.bssid = m_station.valid ? m_station.bssid : QString();
     m_samples << sample;
@@ -168,7 +180,8 @@ void RoamingMonitor::processStation(const StationInfo &station, qint64 now)
     if (m_attemptStartMs != 0 && now - m_attemptStartMs > AttemptTimeoutMs) {
         // Attempt never finished: report as failed.
         RoamRecord r;
-        r.timestampMs = m_attemptStartMs;
+        r.timestampMs = m_attemptStartWallMs;
+        r.monotonicMs = m_attemptStartMs;
         r.fromBssid = m_attemptFrom;
         r.toBssid = m_attemptTarget;
         r.fromSignalDbm = m_attemptFromSignal;
@@ -182,7 +195,7 @@ void RoamingMonitor::processStation(const StationInfo &station, qint64 now)
         Q_EMIT roamRecorded(int(m_roams.size()) - 1);
     }
 
-    checkSticky(now);
+    checkSticky(now, wall);
     Q_EMIT stationUpdated(m_station);
     Q_EMIT sampleAdded(sample);
 }
@@ -195,12 +208,15 @@ void RoamingMonitor::handleMlmeEvent(const MlmeEvent &event)
     m_events << event;
     Q_EMIT eventAdded(event);
 
-    const qint64 now = event.timestampMs;
+    // Durations and windows on the monotonic clock; the wall clock only for display (SSQ-002).
+    const qint64 now = event.monotonicMs > 0 ? event.monotonicMs : event.timestampMs;
+    const qint64 wall = event.timestampMs;
     auto beginAttempt = [&](bool afterDisconnect) {
         if (m_attemptStartMs != 0) {
             return;
         }
         m_attemptStartMs = now;
+        m_attemptStartWallMs = wall;
         m_attemptFrom = m_currentBssid;
         m_attemptFromSignal = m_lastGoodSignal;
         m_attemptAuthAlg = -1;
@@ -255,11 +271,12 @@ void RoamingMonitor::handleMlmeEvent(const MlmeEvent &event)
                 if (m_attemptStartMs == 0) {
                     beginAttempt(false);
                 }
-                completeRoam(event.bssid, now, 0);
+                completeRoam(event.bssid, now, wall, 0);
             }
         } else if (m_attemptStartMs != 0) {
             RoamRecord r;
-            r.timestampMs = m_attemptStartMs;
+            r.timestampMs = m_attemptStartWallMs;
+            r.monotonicMs = m_attemptStartMs;
             r.fromBssid = m_attemptFrom;
             r.toBssid = event.bssid;
             r.fromSignalDbm = m_attemptFromSignal;
@@ -279,13 +296,13 @@ void RoamingMonitor::handleMlmeEvent(const MlmeEvent &event)
         if (m_attemptStartMs == 0) {
             beginAttempt(false);
         }
-        completeRoam(event.bssid, now, 0);
+        completeRoam(event.bssid, now, wall, 0);
         break;
     case MlmeEvent::PortAuthorized:
         if (!m_roams.isEmpty()) {
             auto &last = m_roams.last();
-            if (last.success && last.authorizedMs < 0 && now - last.timestampMs < AttemptTimeoutMs) {
-                last.authorizedMs = now - last.timestampMs;
+            if (last.success && last.authorizedMs < 0 && now - last.monotonicMs < AttemptTimeoutMs) {
+                last.authorizedMs = now - last.monotonicMs;
                 Q_EMIT roamUpdated(int(m_roams.size()) - 1);
             }
         }
@@ -295,10 +312,11 @@ void RoamingMonitor::handleMlmeEvent(const MlmeEvent &event)
     }
 }
 
-void RoamingMonitor::completeRoam(const QString &toBssid, qint64 now, int statusCode)
+void RoamingMonitor::completeRoam(const QString &toBssid, qint64 now, qint64 wall, int statusCode)
 {
     RoamRecord r;
-    r.timestampMs = m_attemptStartMs ? m_attemptStartMs : now;
+    r.timestampMs = m_attemptStartMs ? m_attemptStartWallMs : wall;
+    r.monotonicMs = m_attemptStartMs ? m_attemptStartMs : now;
     r.fromBssid = m_attemptFrom;
     r.toBssid = toBssid;
     r.fromSignalDbm = m_attemptFromSignal;
@@ -317,16 +335,13 @@ void RoamingMonitor::completeRoam(const QString &toBssid, qint64 now, int status
     m_attemptLocalLeave = false;
     m_weakSinceMs = 0;
 
-    // Fill in the new signal from the next poll.
     m_roams << r;
     const int index = int(m_roams.size()) - 1;
+    // The signal on the new AP comes from the next link sample of that AP (SSQ-005:
+    // no timer per roam, which piled up when no event loop ran).
+    m_pendingSignalIndex = index;
+    m_pendingSignalBssid = toBssid;
     Q_EMIT roamRecorded(index);
-    QTimer::singleShot(PollIntervalMs * 2, this, [this, index, toBssid] {
-        if (index < m_roams.size() && m_station.valid && m_station.bssid == toBssid) {
-            m_roams[index].toSignalDbm = m_station.signalDbm;
-            Q_EMIT roamUpdated(index);
-        }
-    });
 }
 
 void RoamingMonitor::noteAttemptProgress(qint64 now)
@@ -341,7 +356,7 @@ void RoamingMonitor::noteAttemptProgress(qint64 now)
     }
 }
 
-void RoamingMonitor::checkSticky(qint64 now)
+void RoamingMonitor::checkSticky(qint64 now, qint64 wall)
 {
     if (!m_station.valid || std::isnan(m_station.signalDbm) || m_station.signalDbm > m_stickyThreshold) {
         m_weakSinceMs = 0;
@@ -365,7 +380,7 @@ void RoamingMonitor::checkSticky(qint64 now)
     }
     if (best && best->signalDbm >= m_station.signalDbm + m_stickyMargin) {
         StickyWarning w;
-        w.timestampMs = now;
+        w.timestampMs = wall;
         w.currentBssid = m_station.bssid;
         w.currentSignalDbm = m_station.signalDbm;
         w.betterBssid = best->bssid;

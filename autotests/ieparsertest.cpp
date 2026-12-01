@@ -37,7 +37,7 @@ private Q_SLOTS:
     {
         BssInfo bss;
         bss.freqMhz = 5180;
-        const QByteArray ies = ie(0, {'L', 'a', 'b'}) + rsnIe({2, 4}) + ie(54, {0x34, 0x12, 0x01}) + ie(70, {0x72, 0, 0, 0, 0}) + ie(127, {0, 0, 0x08});
+        const QByteArray ies = ie(0, {'L', 'a', 'b'}) + rsnIe({2, 4}) + ie(54, {0x12, 0x34, 0x01}) + ie(70, {0x72, 0, 0, 0, 0}) + ie(127, {0, 0, 0x08});
         parseInformationElements(ies, bss);
         QCOMPARE(bss.ssid, QStringLiteral("Lab"));
         QVERIFY(bss.rsn);

@@ -26,6 +26,44 @@ QString macToString(const void *data)
     return QString::asprintf("%02x:%02x:%02x:%02x:%02x:%02x", m[0], m[1], m[2], m[3], m[4], m[5]);
 }
 
+// Checked attribute accessors: the kernel is trusted, but a driver bug must not make us
+// read past an attribute (SSQ-004). A missing or too short attribute yields no value.
+template<typename T>
+std::optional<T> attrInt(const nlattr *a)
+{
+    if (!a || nla_len(a) < int(sizeof(T))) {
+        return std::nullopt;
+    }
+    T v;
+    std::memcpy(&v, nla_data(a), sizeof(T));
+    return v;
+}
+
+QString attrMac(const nlattr *a)
+{
+    if (!a || nla_len(a) < 6) {
+        return {};
+    }
+    return macToString(nla_data(a));
+}
+
+QString attrString(const nlattr *a)
+{
+    if (!a || nla_len(a) <= 0) {
+        return {};
+    }
+    const auto *d = static_cast<const char *>(nla_data(a));
+    return QString::fromLocal8Bit(d, qsizetype(strnlen(d, size_t(nla_len(a)))));
+}
+
+QByteArray attrBytes(const nlattr *a)
+{
+    if (!a || nla_len(a) <= 0) {
+        return {};
+    }
+    return QByteArray(static_cast<const char *>(nla_data(a)), nla_len(a));
+}
+
 class GenlSocket
 {
 public:
@@ -165,11 +203,11 @@ double bitrateFrom(nlattr *rateAttr)
     if (nla_parse_nested(rate, NL80211_RATE_INFO_MAX, rateAttr, nullptr) < 0) {
         return 0;
     }
-    if (rate[NL80211_RATE_INFO_BITRATE32]) {
-        return nla_get_u32(rate[NL80211_RATE_INFO_BITRATE32]) / 10.0;
+    if (const auto v = attrInt<quint32>(rate[NL80211_RATE_INFO_BITRATE32])) {
+        return *v / 10.0;
     }
-    if (rate[NL80211_RATE_INFO_BITRATE]) {
-        return nla_get_u16(rate[NL80211_RATE_INFO_BITRATE]) / 10.0;
+    if (const auto v = attrInt<quint16>(rate[NL80211_RATE_INFO_BITRATE])) {
+        return *v / 10.0;
     }
     return 0;
 }
@@ -187,27 +225,19 @@ int Nl80211::Parse::genlAttributes(nl_msg *msg, nlattr **tb)
 
 std::optional<WifiInterface> Nl80211::Parse::interfaceAttrs(nlattr **tb)
 {
-    if (!tb[NL80211_ATTR_IFINDEX] || !tb[NL80211_ATTR_IFNAME]) {
+    const auto ifindex = attrInt<quint32>(tb[NL80211_ATTR_IFINDEX]);
+    const QString name = attrString(tb[NL80211_ATTR_IFNAME]);
+    if (!ifindex || name.isEmpty()) {
         return std::nullopt;
     }
     WifiInterface iface;
-    iface.ifindex = int(nla_get_u32(tb[NL80211_ATTR_IFINDEX]));
-    iface.name = QString::fromLocal8Bit(nla_get_string(tb[NL80211_ATTR_IFNAME]));
-    if (tb[NL80211_ATTR_WIPHY]) {
-        iface.wiphy = int(nla_get_u32(tb[NL80211_ATTR_WIPHY]));
-    }
-    if (tb[NL80211_ATTR_IFTYPE]) {
-        iface.iftype = int(nla_get_u32(tb[NL80211_ATTR_IFTYPE]));
-    }
-    if (tb[NL80211_ATTR_MAC]) {
-        iface.mac = macToString(nla_data(tb[NL80211_ATTR_MAC]));
-    }
-    if (tb[NL80211_ATTR_SSID]) {
-        iface.ssid = QString::fromUtf8(static_cast<const char *>(nla_data(tb[NL80211_ATTR_SSID])), nla_len(tb[NL80211_ATTR_SSID]));
-    }
-    if (tb[NL80211_ATTR_WIPHY_FREQ]) {
-        iface.freqMhz = int(nla_get_u32(tb[NL80211_ATTR_WIPHY_FREQ]));
-    }
+    iface.ifindex = int(*ifindex);
+    iface.name = name;
+    iface.wiphy = int(attrInt<quint32>(tb[NL80211_ATTR_WIPHY]).value_or(quint32(-1)));
+    iface.iftype = int(attrInt<quint32>(tb[NL80211_ATTR_IFTYPE]).value_or(0));
+    iface.mac = attrMac(tb[NL80211_ATTR_MAC]);
+    iface.ssid = QString::fromUtf8(attrBytes(tb[NL80211_ATTR_SSID]));
+    iface.freqMhz = int(attrInt<quint32>(tb[NL80211_ATTR_WIPHY_FREQ]).value_or(0));
     return iface;
 }
 
@@ -217,38 +247,37 @@ std::optional<BssInfo> Nl80211::Parse::scanAttrs(nlattr **tb)
         return std::nullopt;
     }
     nlattr *bss[NL80211_BSS_MAX + 1];
-    if (nla_parse_nested(bss, NL80211_BSS_MAX, tb[NL80211_ATTR_BSS], nullptr) < 0 || !bss[NL80211_BSS_BSSID]) {
+    if (nla_parse_nested(bss, NL80211_BSS_MAX, tb[NL80211_ATTR_BSS], nullptr) < 0) {
         return std::nullopt;
     }
     BssInfo info;
-    info.bssid = macToString(nla_data(bss[NL80211_BSS_BSSID]));
-    if (bss[NL80211_BSS_FREQUENCY]) {
-        info.freqMhz = int(nla_get_u32(bss[NL80211_BSS_FREQUENCY]));
+    info.bssid = attrMac(bss[NL80211_BSS_BSSID]);
+    if (info.bssid.isEmpty()) {
+        return std::nullopt;
+    }
+    if (const auto v = attrInt<quint32>(bss[NL80211_BSS_FREQUENCY])) {
+        info.freqMhz = int(*v);
         info.channel = channelFromFrequency(info.freqMhz);
     }
-    if (bss[NL80211_BSS_SIGNAL_MBM]) {
-        info.signalDbm = int(nla_get_u32(bss[NL80211_BSS_SIGNAL_MBM])) / 100.0;
+    if (const auto v = attrInt<qint32>(bss[NL80211_BSS_SIGNAL_MBM])) {
+        info.signalDbm = *v / 100.0;
     }
-    if (bss[NL80211_BSS_SEEN_MS_AGO]) {
-        info.seenMsAgo = int(nla_get_u32(bss[NL80211_BSS_SEEN_MS_AGO]));
+    info.seenMsAgo = int(attrInt<quint32>(bss[NL80211_BSS_SEEN_MS_AGO]).value_or(0));
+    if (const auto v = attrInt<quint32>(bss[NL80211_BSS_STATUS])) {
+        info.associated = *v == NL80211_BSS_STATUS_ASSOCIATED || *v == NL80211_BSS_STATUS_AUTHENTICATED;
     }
-    if (bss[NL80211_BSS_STATUS]) {
-        const auto status = nla_get_u32(bss[NL80211_BSS_STATUS]);
-        info.associated = status == NL80211_BSS_STATUS_ASSOCIATED || status == NL80211_BSS_STATUS_AUTHENTICATED;
+    if (const auto v = attrInt<quint16>(bss[NL80211_BSS_CAPABILITY])) {
+        info.privacy = *v & (1 << 4);
     }
-    if (bss[NL80211_BSS_CAPABILITY]) {
-        info.privacy = nla_get_u16(bss[NL80211_BSS_CAPABILITY]) & (1 << 4);
-    }
-    nlattr *ieAttr = bss[NL80211_BSS_INFORMATION_ELEMENTS] ? bss[NL80211_BSS_INFORMATION_ELEMENTS] : bss[NL80211_BSS_BEACON_IES];
-    if (ieAttr) {
-        parseInformationElements(QByteArray(static_cast<const char *>(nla_data(ieAttr)), nla_len(ieAttr)), info);
-    }
+    const QByteArray ies = attrBytes(bss[NL80211_BSS_INFORMATION_ELEMENTS]);
+    parseInformationElements(ies.isEmpty() ? attrBytes(bss[NL80211_BSS_BEACON_IES]) : ies, info);
     return info;
 }
 
 void Nl80211::Parse::stationAttrs(nlattr **tb, StationInfo &result)
 {
-    if (!tb[NL80211_ATTR_STA_INFO] || !tb[NL80211_ATTR_MAC]) {
+    const QString bssid = attrMac(tb[NL80211_ATTR_MAC]);
+    if (!tb[NL80211_ATTR_STA_INFO] || bssid.isEmpty()) {
         return;
     }
     nlattr *sta[NL80211_STA_INFO_MAX + 1];
@@ -256,15 +285,15 @@ void Nl80211::Parse::stationAttrs(nlattr **tb, StationInfo &result)
         return;
     }
     result.valid = true;
-    result.bssid = macToString(nla_data(tb[NL80211_ATTR_MAC]));
-    if (sta[NL80211_STA_INFO_SIGNAL]) {
-        result.signalDbm = qint8(nla_get_u8(sta[NL80211_STA_INFO_SIGNAL]));
+    result.bssid = bssid;
+    if (const auto v = attrInt<qint8>(sta[NL80211_STA_INFO_SIGNAL])) {
+        result.signalDbm = *v;
     }
-    if (sta[NL80211_STA_INFO_SIGNAL_AVG]) {
-        result.signalAvgDbm = qint8(nla_get_u8(sta[NL80211_STA_INFO_SIGNAL_AVG]));
+    if (const auto v = attrInt<qint8>(sta[NL80211_STA_INFO_SIGNAL_AVG])) {
+        result.signalAvgDbm = *v;
     }
-    if (sta[NL80211_STA_INFO_BEACON_SIGNAL_AVG]) {
-        result.beaconSignalAvgDbm = qint8(nla_get_u8(sta[NL80211_STA_INFO_BEACON_SIGNAL_AVG]));
+    if (const auto v = attrInt<qint8>(sta[NL80211_STA_INFO_BEACON_SIGNAL_AVG])) {
+        result.beaconSignalAvgDbm = *v;
     }
     if (sta[NL80211_STA_INFO_TX_BITRATE]) {
         result.txBitrateMbps = bitrateFrom(sta[NL80211_STA_INFO_TX_BITRATE]);
@@ -272,18 +301,10 @@ void Nl80211::Parse::stationAttrs(nlattr **tb, StationInfo &result)
     if (sta[NL80211_STA_INFO_RX_BITRATE]) {
         result.rxBitrateMbps = bitrateFrom(sta[NL80211_STA_INFO_RX_BITRATE]);
     }
-    if (sta[NL80211_STA_INFO_TX_RETRIES]) {
-        result.txRetries = nla_get_u32(sta[NL80211_STA_INFO_TX_RETRIES]);
-    }
-    if (sta[NL80211_STA_INFO_TX_FAILED]) {
-        result.txFailed = nla_get_u32(sta[NL80211_STA_INFO_TX_FAILED]);
-    }
-    if (sta[NL80211_STA_INFO_BEACON_LOSS]) {
-        result.beaconLoss = nla_get_u32(sta[NL80211_STA_INFO_BEACON_LOSS]);
-    }
-    if (sta[NL80211_STA_INFO_CONNECTED_TIME]) {
-        result.connectedSeconds = nla_get_u32(sta[NL80211_STA_INFO_CONNECTED_TIME]);
-    }
+    result.txRetries = attrInt<quint32>(sta[NL80211_STA_INFO_TX_RETRIES]).value_or(0);
+    result.txFailed = attrInt<quint32>(sta[NL80211_STA_INFO_TX_FAILED]).value_or(0);
+    result.beaconLoss = attrInt<quint32>(sta[NL80211_STA_INFO_BEACON_LOSS]).value_or(0);
+    result.connectedSeconds = attrInt<quint32>(sta[NL80211_STA_INFO_CONNECTED_TIME]).value_or(0);
 }
 
 QList<WifiInterface> Nl80211::interfaces(QString *error)
@@ -300,6 +321,23 @@ QList<WifiInterface> Nl80211::interfaces(QString *error)
             }
         },
         error);
+    // Not every driver reports the SSID of the current connection here (SSQ-006);
+    // take it from the associated BSS in the scan results, as "iw dev <if> link" does.
+    for (auto &iface : result) {
+        if (!iface.ssid.isEmpty()) {
+            continue;
+        }
+        const auto bsses = scanDump(iface.ifindex);
+        for (const auto &bss : bsses) {
+            if (bss.associated) {
+                iface.ssid = bss.ssid;
+                if (iface.freqMhz == 0) {
+                    iface.freqMhz = bss.freqMhz;
+                }
+                break;
+            }
+        }
+    }
     return result;
 }
 
@@ -431,20 +469,16 @@ int Nl80211Monitor::handleMessage(nl_msg *msg, void *arg)
 
 Nl80211::Parse::EventKind Nl80211::Parse::eventAttrs(int cmd, nlattr **tb, MlmeEvent &ev)
 {
-    const int ifindex = tb[NL80211_ATTR_IFINDEX] ? int(nla_get_u32(tb[NL80211_ATTR_IFINDEX])) : 0;
+    const int ifindex = int(attrInt<quint32>(tb[NL80211_ATTR_IFINDEX]).value_or(0));
 
     ev.ifindex = ifindex;
     ev.timestampMs = QDateTime::currentMSecsSinceEpoch();
-    if (tb[NL80211_ATTR_MAC]) {
-        ev.bssid = macToString(nla_data(tb[NL80211_ATTR_MAC]));
-    }
+    ev.monotonicMs = monotonicMs();
+    ev.bssid = attrMac(tb[NL80211_ATTR_MAC]);
     ev.timedOut = tb[NL80211_ATTR_TIMED_OUT] != nullptr;
 
     // Management frame layout: fc(2) dur(2) da(6) sa(6) bssid(6) seq(2) body...
-    QByteArray frame;
-    if (tb[NL80211_ATTR_FRAME]) {
-        frame = QByteArray(static_cast<const char *>(nla_data(tb[NL80211_ATTR_FRAME])), nla_len(tb[NL80211_ATTR_FRAME]));
-    }
+    const QByteArray frame = attrBytes(tb[NL80211_ATTR_FRAME]);
     const auto *f = reinterpret_cast<const quint8 *>(frame.constData());
     auto frameU16 = [&](int off) -> int {
         if (frame.size() < off + 2) {
@@ -477,8 +511,8 @@ Nl80211::Parse::EventKind Nl80211::Parse::eventAttrs(int cmd, nlattr **tb, MlmeE
         break;
     case NL80211_CMD_CONNECT:
         ev.type = MlmeEvent::Connect;
-        if (tb[NL80211_ATTR_STATUS_CODE]) {
-            ev.statusCode = nla_get_u16(tb[NL80211_ATTR_STATUS_CODE]);
+        if (const auto v = attrInt<quint16>(tb[NL80211_ATTR_STATUS_CODE])) {
+            ev.statusCode = *v;
         }
         break;
     case NL80211_CMD_ROAM:
@@ -487,8 +521,8 @@ Nl80211::Parse::EventKind Nl80211::Parse::eventAttrs(int cmd, nlattr **tb, MlmeE
         break;
     case NL80211_CMD_DISCONNECT:
         ev.type = MlmeEvent::Disconnect;
-        if (tb[NL80211_ATTR_REASON_CODE]) {
-            ev.reasonCode = nla_get_u16(tb[NL80211_ATTR_REASON_CODE]);
+        if (const auto v = attrInt<quint16>(tb[NL80211_ATTR_REASON_CODE])) {
+            ev.reasonCode = *v;
         }
         ev.byAp = tb[NL80211_ATTR_DISCONNECTED_BY_AP] != nullptr;
         break;
@@ -507,8 +541,8 @@ Nl80211::Parse::EventKind Nl80211::Parse::eventAttrs(int cmd, nlattr **tb, MlmeE
         break;
     case NL80211_CMD_CH_SWITCH_NOTIFY:
         ev.type = MlmeEvent::ChannelSwitch;
-        if (tb[NL80211_ATTR_WIPHY_FREQ]) {
-            ev.statusCode = int(nla_get_u32(tb[NL80211_ATTR_WIPHY_FREQ]));
+        if (const auto v = attrInt<quint32>(tb[NL80211_ATTR_WIPHY_FREQ])) {
+            ev.statusCode = int(*v);
         }
         break;
     default:
