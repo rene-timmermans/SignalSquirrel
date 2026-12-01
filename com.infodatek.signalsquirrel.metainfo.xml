@@ -9,4 +9,19 @@
     <p>SignalSquirrel measures Wi-Fi coverage on a floor plan, renders heatmaps and analyses 802.11k, 802.11v and 802.11r roaming behaviour.</p>
   </description>
   <launchable type="desktop-id">com.infodatek.signalsquirrel.desktop</launchable>
+  <releases>
+    <release version="0.2.0" date="2026-12-01">
+      <description>
+        <p>First tagged release.</p>
+        <ul>
+          <li>Channels view with free channel advice per band and channel width</li>
+          <li>Ping-pong roaming is detected</li>
+          <li>Roams through mac80211 are no longer reported as hard roams</li>
+          <li>Roam durations use a monotonic clock</li>
+          <li>Mobility domain shown as hostapd writes it; survey files are converted automatically</li>
+          <li>Survey files are validated when opened</li>
+        </ul>
+      </description>
+    </release>
+  </releases>
 </component>

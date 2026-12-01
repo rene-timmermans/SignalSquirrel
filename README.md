@@ -40,3 +40,5 @@ No root needed. Scans are requested through NetworkManager (polkit), results and
 - 802.11v BTM requests and 802.11k neighbour report frames are handled inside wpa_supplicant and are not visible through nl80211; the app shows what the APs advertise, not the frames exchanged.
 - FT over the DS produces no authentication frame, so the method is reported as unknown for those roams.
 - Roam duration is measured from the first roam related MLME event until the (re)association; for PSK/EAP without FT the 4-way handshake follows after that and is only included when the driver reports *port authorized*.
+
+See [CHANGELOG.md](CHANGELOG.md) for release notes.

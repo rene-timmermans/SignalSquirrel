@@ -1,0 +1,46 @@
+# Changelog
+
+## 0.2.0 (2026-12-01)
+
+First tagged release.
+
+### Features
+
+- Site survey on a floor plan with heatmaps: strongest signal, second strongest
+  signal, access point overlap, a single BSSID and the link signal.
+- Networks table with 802.11k, 802.11v and 802.11r support, mobility domain,
+  BSS load and PHY standard per BSSID.
+- Channels view in the style of a spectrum graph, with free channel advice per
+  band and channel width (2.4 GHz: 1/6/11, 6 GHz: PSC channels, DFS marked).
+- Roaming monitor based on nl80211 events: roam method (open, SAE, FT),
+  duration, hard roams, sticky clients.
+- Diagnostics: k/v/r consistency per SSID, FT misconfiguration, multiple
+  mobility domains, coverage, roaming overlap, slow roams and ping-pong roaming.
+
+### Fixed
+
+- SSQ-001: ping-pong roaming was never detected.
+- SSQ-002: negative roam duration after a backwards clock jump. Durations now
+  use a monotonic clock.
+- SSQ-003: out-of-range values in survey files caused undefined behaviour.
+  Files are now validated when opened.
+- SSQ-004: heap over-read on short nl80211 attributes.
+- SSQ-005: memory growth in the roaming monitor over long sessions.
+- SSQ-006: no SSID when the driver does not report it in GET_INTERFACE.
+- SSQ-007: every roam through mac80211 was classified as a hard roam.
+- SSQ-008: mobility domain was shown in reversed byte order.
+
+### Compatibility
+
+- The survey file format is now version 2. Version 1 files are converted when
+  opened; files saved by 0.2.0 cannot be opened by older builds.
+
+### Verification
+
+- Unit tests, GUI smoke test and ASan/UBSan test run: pass.
+- Integration tests in a KASAN/KFENCE/UBSAN/lockdep kernel with mac80211_hwsim,
+  hostapd (FT-PSK, 11k, 11v) and wpa_supplicant: 7/7, kernel log clean.
+- Quality gate (gcc and clang with -Werror, clang-format, clang-tidy, clazy,
+  cppcheck): pass.
+- Fuzzing: 15 minutes on all five targets without new findings; all 533
+  stored reproducers from earlier runs pass.
