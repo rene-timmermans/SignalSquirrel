@@ -71,3 +71,35 @@ or root can send to our netlink sockets), local configuration.
   never fire. In the application the event loop runs them after one second.
 - Next step: in the harness call `QCoreApplication::sendPostedEvents` and destroy pending timers
   per iteration (or inject a timer factory); confirm with `-rss_limit_mb` on a long run.
+
+### SSQ-006: no SSID when the driver does not report it in GET_INTERFACE
+- Severity: medium (missing result on some drivers; trusted input)
+- Found by: integration test `interfaceReportsAssociation`, 1 Dec 2026 (mac80211_hwsim; iwlwifi on
+  the workstation does report it)
+- Target: next release (0.2.0)
+- Effect: empty SSID in the interface selector and status bar, and the sticky client detection
+  never fires because it compares scan SSIDs with the (empty) interface SSID.
+- Fix: fall back to the SSID of the BSS with `NL80211_BSS_STATUS_ASSOCIATED` in the scan dump,
+  as `iw dev <if> link` does.
+
+### SSQ-007: every roam through mac80211 is classified as a hard roam
+- Severity: medium (wrong diagnostic result on practically all Linux drivers; trusted input, no
+  security impact). Note: this affects the core roaming diagnostics, see the maintainer's choice.
+- Found by: integration test `fastTransitionRoamIsReconstructed`, 1 Dec 2026
+- Target: next release (0.2.0)
+- Details: mac80211 logs "disconnect from AP X for new auth to Y" and emits a locally generated
+  NL80211_CMD_DEAUTHENTICATE before authenticating with the target, also for FT. `RoamingMonitor`
+  treats any deauth/disassoc/disconnect before the authentication as a hard roam, so the roam
+  list shows "(after disconnect)" and diagnostics warn about hard roams that are normal roams.
+- Fix: a locally generated deauth (no `NL80211_ATTR_DISCONNECTED_BY_AP`, reason 3) followed within
+  about a second by an authentication to another BSS of the same ESS is part of the roam. Only
+  AP-initiated disconnects, beacon loss, or a gap without authentication count as hard roams.
+  The roam duration should still start at the local deauth.
+
+### SSQ-008: mobility domain shown in reversed byte order
+- Severity: low (display only; equality checks between APs are unaffected)
+- Found by: integration test `scanSeesBothApsWithRoamingFeatures`, 1 Dec 2026
+- Target: next release (0.2.0)
+- Details: hostapd `mobility_domain=a1b2` sends the octets a1 b2; wpa_supplicant and hostapd show
+  "a1 b2". We read a little endian integer and show 0xb2a1, which does not match what an admin
+  configured. Fix: format the two octets in wire order.

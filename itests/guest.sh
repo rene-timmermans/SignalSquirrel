@@ -42,7 +42,7 @@ mobility_domain=a1b2
 ft_over_ds=0
 ft_psk_generate_local=1
 nas_identifier=$4
-r1_key_holder=$3
+r1_key_holder=${3//:/}
 pmk_r1_push=0
 rrm_neighbor_report=1
 rrm_beacon_report=1
@@ -52,8 +52,8 @@ CONF
 }
 ap_conf "$AP1_IF" 1 "$AP1_BSSID" ap1 >"$WORK/ap1.conf"
 ap_conf "$AP2_IF" 6 "$AP2_BSSID" ap2 >"$WORK/ap2.conf"
-hostapd -B -P "$WORK/ap1.pid" -f "$OUT/hostapd-ap1.log" "$WORK/ap1.conf" || { log "hostapd ap1 failed"; cat "$OUT/hostapd-ap1.log"; exit 2; }
-hostapd -B -P "$WORK/ap2.pid" -f "$OUT/hostapd-ap2.log" "$WORK/ap2.conf" || { log "hostapd ap2 failed"; cat "$OUT/hostapd-ap2.log"; exit 2; }
+hostapd -d -B -P "$WORK/ap1.pid" -f "$OUT/hostapd-ap1.log" "$WORK/ap1.conf" || { log "hostapd ap1 failed"; cat "$OUT/hostapd-ap1.log"; exit 2; }
+hostapd -d -B -P "$WORK/ap2.pid" -f "$OUT/hostapd-ap2.log" "$WORK/ap2.conf" || { log "hostapd ap2 failed"; cat "$OUT/hostapd-ap2.log"; exit 2; }
 
 cat >"$WORK/sta.conf" <<CONF
 ctrl_interface=$WORK/wpas
