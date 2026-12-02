@@ -45,10 +45,17 @@ prepare)
         pacman -S --noconfirm --needed ttf-dejavu
         ;;
     deb)
+        for config in /etc/dpkg/dpkg.cfg.d/*; do
+            [[ -f $config ]] || continue
+            sed -i '\|^[[:space:]]*path-exclude.*\/locale|d' "$config"
+        done
         apt-get update -qq
         DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends locales fonts-dejavu-core
         printf 'en_US.UTF-8 UTF-8\nnl_NL.UTF-8 UTF-8\n' > /etc/locale.gen
         locale-gen
+        if [[ $target == ubuntu ]]; then
+            DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends language-pack-kde-nl
+        fi
         ;;
     rpm)
         dnf -y makecache
@@ -115,14 +122,18 @@ build)
         dnf -y builddep ~/rpmbuild/SPECS/signalsquirrel.spec
         rpmbuild -bb ~/rpmbuild/SPECS/signalsquirrel.spec
         cp ~/rpmbuild/RPMS/*/signalsquirrel-*.rpm /work/out/
-        builddir=$(find ~/rpmbuild/BUILD -type d -name Testing -printf '%h\n' | head -n 1)
-        test -n "$builddir"
+        # Modern RPM removes the build tree after %check. The spec exports the
+        # test evidence before that cleanup, rather than rerunning deleted tests.
+        cp "/tmp/signalsquirrel-$VERSION-tests.xml" /work/tests.xml
+        cp "/tmp/signalsquirrel-$VERSION-tests.log" /work/tests.log
         ;;
     esac
     # The package check already runs ctest. Preserve its machine-readable result
     # and fail if it ran no tests or silently skipped a required test.
-    ctest --test-dir "$builddir" --no-tests=error --output-on-failure --output-junit /work/tests.xml
-    cp "$builddir/Testing/Temporary/LastTest.log" /work/tests.log
+    if [[ $family != rpm ]]; then
+        ctest --test-dir "$builddir" --no-tests=error --output-on-failure --output-junit /work/tests.xml
+        cp "$builddir/Testing/Temporary/LastTest.log" /work/tests.log
+    fi
     versions > /work/build-versions.txt
     ;;
 smoke)

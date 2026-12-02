@@ -8,8 +8,6 @@
 #include <KLocalizedString>
 
 #include <QApplication>
-#include <QDebug>
-#include <QFile>
 #include <QImage>
 #include <QMimeDatabase>
 #include <QStandardPaths>
@@ -17,11 +15,14 @@
 #include <QTemporaryDir>
 #include <QTimer>
 
+#include <cstdio>
+
 int checkInstalledApplication(QApplication &app)
 {
     auto require = [](bool ok, const char *description) {
         if (!ok) {
-            qCritical() << "Installation check failed:" << description;
+            // Report even when the distribution suppresses Qt logging.
+            std::fprintf(stderr, "Installation check failed: %s\n", description);
         }
         return ok;
     };
@@ -100,7 +101,7 @@ int checkInstalledApplication(QApplication &app)
                 app.exit(1);
                 return;
             }
-            qInfo() << "Installation check passed: assets, survey round trip, pages and handbook";
+            std::puts("Installation check passed: assets, survey round trip, pages and handbook");
             app.exit(0);
         }
     });

@@ -62,6 +62,14 @@ def run(command, log):
 def archive_sources():
     files = capture('git', 'ls-files', '-co', '--exclude-standard', '-z').split('\0')
     version = re.search(r'project\(signalsquirrel VERSION ([0-9.]+)', (ROOT / 'CMakeLists.txt').read_text())[1]
+    versions = {
+        'Arch': re.search(r'^pkgver=(\S+)', (ROOT / 'packaging/arch/PKGBUILD').read_text(), re.MULTILINE)[1],
+        'RPM': re.search(r'^Version:\s+(\S+)', (ROOT / 'packaging/fedora/signalsquirrel.spec').read_text(), re.MULTILINE)[1],
+        'Debian': re.search(r'^signalsquirrel \(([^-]+)-', (ROOT / 'packaging/debian/changelog').read_text())[1],
+        'AppStream': ET.parse(ROOT / 'com.infodatek.signalsquirrel.metainfo.xml').find('./releases/release').attrib['version'],
+    }
+    if any(v != version for v in versions.values()):
+        raise ValueError(f'installer versions do not match {version}: {versions}')
     buf = io.BytesIO()
     with gzip.GzipFile(fileobj=buf, mode='wb', mtime=0, filename='') as gz:
         with tarfile.open(fileobj=gz, mode='w') as tar:

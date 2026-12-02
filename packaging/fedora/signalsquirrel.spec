@@ -58,7 +58,8 @@ and 802.11r roaming behaviour. Built with KDE Frameworks 6.
 desktop-file-validate %{buildroot}%{_datadir}/applications/com.infodatek.signalsquirrel.desktop
 appstreamcli validate --no-net %{buildroot}%{_metainfodir}/com.infodatek.signalsquirrel.metainfo.xml
 export QT_QPA_PLATFORM=offscreen
-%ctest
+%ctest --output-junit /tmp/%{name}-%{version}-tests.xml
+cp "%{__cmake_builddir}/Testing/Temporary/LastTest.log" /tmp/%{name}-%{version}-tests.log
 
 %files -f %{name}.lang
 %license LICENSE

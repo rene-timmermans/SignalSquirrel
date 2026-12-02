@@ -125,6 +125,16 @@ class ReleaseGateTest(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, 'unsupported OS'):
             self.verify()
 
+    def test_older_than_steamos_baseline_is_blocked(self):
+        self.edit_acceptance('steamos', 'os_release', {'ID': 'steamos', 'VERSION_ID': '3.9.4'})
+        with self.assertRaisesRegex(ValueError, 'older than'):
+            self.verify()
+
+    def test_wrong_update_channel_is_blocked(self):
+        self.edit_acceptance('manjaro', 'update_channel', 'unstable')
+        with self.assertRaisesRegex(ValueError, 'update channel'):
+            self.verify()
+
     def test_upgrade_must_change_package_version(self):
         self.edit_acceptance('debian', 'previous_version', 'signalsquirrel 0.4.0-2')
         with self.assertRaisesRegex(ValueError, 'upgrade'):
