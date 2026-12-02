@@ -34,6 +34,18 @@ class ReleaseGateTest(unittest.TestCase):
                           installed_version='signalsquirrel 0.4.0-2', binary_sha256='binaryhash',
                           files={name: release.digest(folder / name) for name in files})
             release.write_json(folder / 'report.json', report)
+        quality_folder = self.dist / 'quality'
+        quality_folder.mkdir()
+        for name in release.REQUIRED_QUALITY:
+            (quality_folder / (name + '.log')).write_text('passed')
+        for kind in ('gcc', 'asan'):
+            (quality_folder / f'{kind}-tests.xml').write_text(xml)
+            (quality_folder / f'{kind}-tests.log').write_text('all tests passed')
+        quality = dict(schema=1, version=report['version'], commit=report['commit'],
+                       source_sha256=report['source_sha256'], dirty=False, status='passed',
+                       steps={name: 'passed' for name in release.REQUIRED_QUALITY},
+                       files={p.name: release.digest(p) for p in quality_folder.iterdir()})
+        release.write_json(quality_folder / 'quality.json', quality)
         for desktop, target in self.matrix['desktops'].items():
             folder = self.evidence / desktop
             folder.mkdir(parents=True)
@@ -77,6 +89,27 @@ class ReleaseGateTest(unittest.TestCase):
     def test_missing_platform_is_blocked(self):
         (self.dist / 'manjaro/report.json').unlink()
         with self.assertRaises(OSError):
+            self.verify()
+
+    def test_missing_static_analysis_report_is_blocked(self):
+        (self.dist / 'quality/quality.json').unlink()
+        with self.assertRaises(OSError):
+            self.verify()
+
+    def test_skipped_clazy_is_blocked(self):
+        path = self.dist / 'quality/quality.json'
+        data = release.read_json(path)
+        data['steps']['clazy'] = 'skipped'
+        release.write_json(path, data)
+        with self.assertRaisesRegex(ValueError, 'static analysis'):
+            self.verify()
+
+    def test_static_analysis_from_old_commit_is_blocked(self):
+        path = self.dist / 'quality/quality.json'
+        data = release.read_json(path)
+        data['commit'] = 'b' * 40
+        release.write_json(path, data)
+        with self.assertRaisesRegex(ValueError, 'different source'):
             self.verify()
 
     def test_failed_installation_is_blocked(self):

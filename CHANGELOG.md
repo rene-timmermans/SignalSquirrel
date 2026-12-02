@@ -7,6 +7,7 @@
 - Test installed package resources, rendering, translations and survey save/reopen.
 - Block publication without all platform builds, desktop/Wi-Fi/upgrade acceptance and matching checksums.
 - Preserve immutable image IDs, package versions, test logs and source provenance.
+- Require GCC/Clang, sanitizers, clang-format, clang-tidy, clazy and cppcheck; preserve exit codes and full logs.
 
 ## 0.4.0 (2026-12-02)
 

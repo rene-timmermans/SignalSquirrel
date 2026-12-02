@@ -28,6 +28,8 @@ REQUIRED_TESTS = ('ieparsertest', 'nl80211parsetest', 'surveytest', 'roamingtest
                   'devicediscoverytest', 'guismoketest', 'languagetest_nl_en_US',
                   'languagetest_en_US_nl_NL', 'languagetest_system_nl_NL',
                   'languagetest_system_en_US', 'languagetest_nl_C', 'translationstest', 'handbooktest')
+REQUIRED_QUALITY = ('toolcheck', 'gcc-werror', 'clang-werror', 'unittests', 'asan-build',
+                    'asan-unittests', 'clang-format', 'clang-tidy', 'clazy', 'cppcheck')
 
 
 def digest(path):
@@ -239,6 +241,24 @@ def verify(dist, evidence):
         reports[target] = report
     if len({r['package'] for r in reports.values()}) != len(reports):
         raise ValueError('release assets have duplicate filenames')
+    quality_folder = dist / 'quality'
+    quality = read_json(quality_folder / 'quality.json')
+    if quality['schema'] != 1 or quality['status'] != 'passed' or quality['dirty']:
+        raise ValueError('source quality gate did not pass on a clean commit')
+    if (quality['version'], quality['commit'], quality['source_sha256']) != identity[:3]:
+        raise ValueError('source quality checks tested a different source snapshot')
+    if any(quality['steps'].get(name) != 'passed' for name in REQUIRED_QUALITY):
+        raise ValueError('missing or failed compiler, sanitizer or static analysis check')
+    bound_files(quality_folder, quality['files'])
+    for name in REQUIRED_QUALITY:
+        if name + '.log' not in quality['files']:
+            raise ValueError('missing source quality log: ' + name)
+    for kind in ('gcc', 'asan'):
+        for extension in ('xml', 'log'):
+            if f'{kind}-tests.{extension}' not in quality['files']:
+                raise ValueError('missing source quality unit-test evidence')
+        check_tests(quality_folder / f'{kind}-tests.xml')
+        check_test_log(quality_folder / f'{kind}-tests.log')
     for desktop, target in matrix['desktops'].items():
         folder = evidence / desktop
         acceptance = read_json(folder / 'acceptance.json')
@@ -289,6 +309,9 @@ def prepare(args):
     first = next(iter(reports.values()))
     shutil.copy2(dist / next(iter(reports)) / 'source.tar.gz', output / f'signalsquirrel-{first["version"]}.tar.gz')
     with zipfile.ZipFile(output / 'release-evidence.zip', 'w', compression=zipfile.ZIP_DEFLATED) as z:
+        for path in (dist / 'quality').iterdir():
+            if path.is_file():
+                z.write(path, 'quality/' + path.name)
         for target, report in reports.items():
             z.write(dist / target / 'report.json', f'build/{target}/report.json')
             for name in report['files']:

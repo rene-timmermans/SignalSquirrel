@@ -57,7 +57,12 @@ packaging scripts and signing key inputs. All platforms must share its checksum,
 Git commit and matrix checksum. Dirty development builds are permitted for tests
 but rejected for publication. Commit the reviewed changes before a release build.
 
-The GitHub `Package compatibility` workflow runs the six builds separately. Each
+The GitHub `Package compatibility` workflow runs the six builds separately.
+A separate mandatory quality job runs GCC and Clang with warnings as errors,
+plain and ASan/UBSan tests, clang-format, clang-tidy, clazy and cppcheck. Missing
+tools, skipped analyses and nonzero tool exit codes fail the gate. Full logs,
+source checksum and commit must match the package builds. Keep its
+`candidate-quality` artifact as `dist/<candidate>/quality/` alongside the six builds. Each
 build installs the resulting package via the distribution's package manager,
 checks dynamic libraries, exercises the installed executable in English and
 Dutch, and verifies a normal startup. Required tests cannot be absent or skipped.

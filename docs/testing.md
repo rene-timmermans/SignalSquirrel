@@ -14,6 +14,15 @@
 | Fuzzing | libFuzzer + ASan + UBSan | `scripts/fuzz.sh [seconds] [workers]` | before a release, long runs |
 | Integration | virtme-ng VM, KASAN/KFENCE/UBSAN/lockdep kernel, mac80211_hwsim, hostapd, wpa_supplicant | `itests/run.sh` | before a release |
 
+## Mandatory source-quality evidence
+
+`scripts/quality.sh` requires GCC, Clang, clang-format, clang-tidy, clazy and cppcheck.
+Missing tools and nonzero exits fail. Unfiltered diagnostics are saved in
+`build-quality/` (override `QUALITY_OUTPUT_DIR`); parallelism defaults to two jobs
+and is configurable with `QUALITY_JOBS`. CI runs the same script and retains a
+checksum-bound report. Its commit and source must match all release candidates.
+No static analysis result substitutes for an installed-package startup test.
+
 ## Package compatibility
 
 See [releasing.md](releasing.md) for the executable platform matrix and release gate. Run

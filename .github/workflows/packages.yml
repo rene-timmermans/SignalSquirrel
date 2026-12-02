@@ -37,3 +37,28 @@ jobs:
           path: dist/${{ matrix.target }}/
           if-no-files-found: error
           retention-days: 30
+  source-quality:
+    needs: release-gate-tests
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install Podman
+        run: sudo apt-get update && sudo apt-get install -y podman
+      - name: Mandatory compiler, sanitizer and static analysis checks
+        run: |
+          mkdir -p dist/quality
+          podman run --rm -v "$PWD:/source" -w /source \
+            -e QUALITY_OUTPUT_DIR=/source/dist/quality -e QUALITY_JOBS=2 \
+            docker.io/library/archlinux:latest bash -euo pipefail -c '
+              bash scripts/container-package.sh prepare arch arch > dist/quality/prepare.log 2>&1
+              pacman -S --noconfirm --needed base-devel cmake ninja extra-cmake-modules gettext git clang clazy cppcheck \
+                qt6-base libnl networkmanager-qt kxmlgui kconfigwidgets kiconthemes kcrash ki18n > dist/quality/dependencies.log 2>&1
+              bash scripts/quality.sh'
+      - name: Keep source quality evidence even on failure
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: candidate-quality
+          path: dist/quality/
+          if-no-files-found: error
+          retention-days: 30
