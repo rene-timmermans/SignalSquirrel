@@ -8,8 +8,28 @@
   <description>
     <p>SignalSquirrel measures Wi-Fi coverage on a floor plan, renders heatmaps and analyses 802.11k, 802.11v and 802.11r roaming behaviour.</p>
   </description>
+  <developer id="com.infodatek">
+    <name>René Timmermans</name>
+  </developer>
+  <url type="homepage">https://github.com/rene-timmermans/SignalSquirrel</url>
+  <url type="bugtracker">https://github.com/rene-timmermans/SignalSquirrel/issues</url>
+  <content_rating type="oars-1.1"/>
+  <categories>
+    <category>Network</category>
+    <category>Monitor</category>
+  </categories>
   <launchable type="desktop-id">com.infodatek.signalsquirrel.desktop</launchable>
   <releases>
+    <release version="0.2.1" date="2026-12-02">
+      <description>
+        <p>Application icon and distribution packages.</p>
+        <ul>
+          <li>New SignalSquirrel application icon</li>
+          <li>Packages for Arch Linux, Debian 13, Ubuntu 26.04 LTS and Fedora 45</li>
+          <li>Survey files (.ssq) are registered as their own file type</li>
+        </ul>
+      </description>
+    </release>
     <release version="0.2.0" date="2026-12-01">
       <description>
         <p>First tagged release.</p>

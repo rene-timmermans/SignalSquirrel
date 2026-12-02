@@ -1,5 +1,7 @@
 # SignalSquirrel
 
+<img src="icons/256-apps-com.infodatek.signalsquirrel.png" width="64" alt="SignalSquirrel icon">
+
 Wi-Fi site survey, heatmaps and IEEE 802.11k/v/r roaming diagnostics for KDE Plasma.
 C++20, Qt 6 Widgets and KDE Frameworks 6 (KXmlGui), so it looks and behaves like any other KDE application.
 

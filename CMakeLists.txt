@@ -1,6 +1,6 @@
 cmake_minimum_required(VERSION 3.22)
 
-project(signalsquirrel VERSION 0.2.0 LANGUAGES CXX)
+project(signalsquirrel VERSION 0.2.1 LANGUAGES CXX)
 
 set(QT_MIN_VERSION "6.8.0")
 set(KF_MIN_VERSION "6.11.0")
@@ -14,6 +14,7 @@ include(KDECompilerSettings NO_POLICY_SCOPE)
 include(ECMSetupVersion)
 include(FeatureSummary)
 include(KDEClangFormat)
+include(ECMInstallIcons)
 
 option(SIGNALSQUIRREL_SANITIZE "Build with AddressSanitizer and UndefinedBehaviorSanitizer" OFF)
 option(SIGNALSQUIRREL_FUZZ "Build the libFuzzer targets (clang only, implies sanitizers)" OFF)
@@ -72,6 +73,18 @@ endif()
 file(GLOB_RECURSE ALL_CLANG_FORMAT_SOURCE_FILES src/*.cpp src/*.h autotests/*.cpp fuzz/*.cpp itests/*.cpp)
 kde_clang_format(${ALL_CLANG_FORMAT_SOURCE_FILES})
 
+ecm_install_icons(ICONS
+    icons/16-apps-com.infodatek.signalsquirrel.png
+    icons/22-apps-com.infodatek.signalsquirrel.png
+    icons/24-apps-com.infodatek.signalsquirrel.png
+    icons/32-apps-com.infodatek.signalsquirrel.png
+    icons/48-apps-com.infodatek.signalsquirrel.png
+    icons/64-apps-com.infodatek.signalsquirrel.png
+    icons/128-apps-com.infodatek.signalsquirrel.png
+    icons/256-apps-com.infodatek.signalsquirrel.png
+    icons/512-apps-com.infodatek.signalsquirrel.png
+    DESTINATION ${KDE_INSTALL_ICONDIR}
+    THEME hicolor)
 install(FILES com.infodatek.signalsquirrel.desktop DESTINATION ${KDE_INSTALL_APPDIR})
 install(FILES com.infodatek.signalsquirrel.metainfo.xml DESTINATION ${KDE_INSTALL_METAINFODIR})
 install(FILES com.infodatek.signalsquirrel.mime.xml DESTINATION ${KDE_INSTALL_MIMEDIR} RENAME com.infodatek.signalsquirrel.xml)

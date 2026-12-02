@@ -29,8 +29,11 @@ int main(int argc, char **argv)
                      KAboutLicense::GPL_V3,
                      i18n("© 2026 Infodatek"));
     about.setDesktopFileName(u"com.infodatek.signalsquirrel"_s);
+    // Installed hicolor icon first; the bundled copy covers running from the build tree.
+    const QIcon appIcon = QIcon::fromTheme(u"com.infodatek.signalsquirrel"_s, QIcon(u":/icons/signalsquirrel.png"_s));
+    about.setProgramLogo(appIcon);
     KAboutData::setApplicationData(about);
-    QApplication::setWindowIcon(QIcon::fromTheme(u"network-wireless"_s));
+    QApplication::setWindowIcon(appIcon);
     KCrash::initialize();
 
     QCommandLineParser parser;

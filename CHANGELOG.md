@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.2.1 (2026-12-02)
+
+### Added
+
+- Application icon, installed in the hicolor theme (16 to 512 px) and shown in
+  the window, the About dialog and the launcher.
+- Packages for Arch Linux, Debian 13, Ubuntu 26.04 LTS and Fedora 45, built and
+  smoke tested in clean containers with `scripts/package.sh`.
+- MIME type `application/x-signalsquirrel` for `.ssq` survey files.
+- LICENSE file (GPL-3.0-or-later).
+
 ## 0.2.0 (2026-12-01)
 
 First tagged release.

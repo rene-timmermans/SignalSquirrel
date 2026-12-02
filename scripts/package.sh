@@ -89,6 +89,7 @@ smoke_test() {
         if ldd /usr/bin/signalsquirrel | grep -q 'not found'; then ldd /usr/bin/signalsquirrel | grep 'not found'; exit 1; fi
         test -f /usr/share/applications/com.infodatek.signalsquirrel.desktop
         test -f /usr/share/mime/packages/com.infodatek.signalsquirrel.xml
+        test -f /usr/share/icons/hicolor/256x256/apps/com.infodatek.signalsquirrel.png
         export QT_QPA_PLATFORM=offscreen
         signalsquirrel --version
         rc=0; timeout 5 signalsquirrel >/tmp/run.log 2>&1 || rc=\$?
@@ -104,13 +105,19 @@ declare -A RESULT
 for t in "${TARGETS[@]}"; do
     echo "=== $t: build"
     rm -f "$WORK/out/"*
+    # A failed build must not stop the other targets (set -e).
+    rc=0
     case "$t" in
-    arch) build_arch ;;
-    debian) build_deb debian debian13 ;;
-    ubuntu) build_deb ubuntu ubuntu26.04 ;;
-    fedora) build_fedora ;;
+    arch) build_arch || rc=$? ;;
+    debian) build_deb debian debian13 || rc=$? ;;
+    ubuntu) build_deb ubuntu ubuntu26.04 || rc=$? ;;
+    fedora) build_fedora || rc=$? ;;
     *) image_for "$t" ;;
     esac
+    if [ $rc -ne 0 ]; then
+        RESULT[$t]="BUILD FAILED"
+        continue
+    fi
     # Debug symbol packages are kept in dist/ but not smoke tested.
     main=$(cd "$WORK/out" && ls | grep -Ev 'debug(info|source)?|dbgsym' | head -n 1)
     if [ -z "$main" ]; then
@@ -135,6 +142,7 @@ for t in "${TARGETS[@]}"; do
 done
 # Debug packages are not published. GitHub replaces "~" in asset names with
 # ".", so the checksum file uses the names as they appear on the release page.
-(cd "$DIST" && sha256sum -- *.tar.gz *.pkg.tar.zst *.deb *.rpm 2>/dev/null |
+# Only the files of this version, so older builds in dist/ do not end up in it.
+(cd "$DIST" && sha256sum -- *"$VERSION"*.tar.gz *"$VERSION"*.pkg.tar.zst *"$VERSION"*.deb *"$VERSION"*.rpm 2>/dev/null |
     grep -Ev 'debug(info|source)?-|dbgsym' | sed 's/~/./' > SHA256SUMS) || true
 exit $failed

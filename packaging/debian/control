@@ -1,7 +1,7 @@
 Source: signalsquirrel
 Section: net
 Priority: optional
-Maintainer: René Timmermans <rene@localhost>
+Maintainer: René Timmermans <rene.timmermans@gmail.com>
 Build-Depends: debhelper-compat (= 13),
                cmake,
                ninja-build,
