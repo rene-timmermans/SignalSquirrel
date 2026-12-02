@@ -87,14 +87,23 @@ with `signalsquirrel`.
 
 | Distribution | Install | Remove |
 |---|---|---|
-| Arch, Manjaro, EndeavourOS | `sudo pacman -U signalsquirrel-<version>-1-x86_64.pkg.tar.zst` | `sudo pacman -R signalsquirrel` |
-| Debian 13 | `sudo apt install ./signalsquirrel_<version>-1.debian13_amd64.deb` | `sudo apt remove signalsquirrel` |
-| Ubuntu 26.04 LTS | `sudo apt install ./signalsquirrel_<version>-1.ubuntu26.04_amd64.deb` | `sudo apt remove signalsquirrel` |
-| Fedora 45 | `sudo dnf install ./signalsquirrel-<version>-1.fc45.x86_64.rpm` | `sudo dnf remove signalsquirrel` |
+| Arch, EndeavourOS (updated) | `sudo pacman -U signalsquirrel-<version>-<release>-x86_64.pkg.tar.zst` | `sudo pacman -R signalsquirrel` |
+| Manjaro stable (updated) | `sudo pacman -U signalsquirrel-manjaro-<version>-<release>-x86_64.pkg.tar.zst` | `sudo pacman -R signalsquirrel` |
+| SteamOS 3.9.x stable, Steam Deck desktop mode | `sudo pacman -U signalsquirrel-steamos-<version>-<release>-x86_64.pkg.tar.zst` | `sudo pacman -R signalsquirrel` |
+| Debian 13 | `sudo apt install ./signalsquirrel_<version>-<release>.debian13_amd64.deb` | `sudo apt remove signalsquirrel` |
+| Ubuntu 26.04 LTS | `sudo apt install ./signalsquirrel_<version>-<release>.ubuntu26.04_amd64.deb` | `sudo apt remove signalsquirrel` |
+| Fedora 45 | `sudo dnf install ./signalsquirrel-<version>-<release>.fc45.x86_64.rpm` | `sudo dnf remove signalsquirrel` |
 
-You need a Wi-Fi adapter, NetworkManager and KDE Frameworks 6.11 or newer, so older releases such as Ubuntu
-24.04 are not supported. Before a release, every package is built, installed and tested in a clean
-environment of its distribution. The checksums are in `SHA256SUMS`.
+Use the package for your distribution and version; do not use the Arch package on Manjaro or SteamOS.
+If a release has no matching package, that platform combination has not been approved for that release.
+SteamOS requires a writable system; SteamOS updates can remove locally installed packages.
+
+You need a Wi-Fi adapter, NetworkManager and KDE Frameworks 6.11 or newer. Older versions such as
+Ubuntu 24.04 are outside the support matrix. New releases must pass the
+[platform and release checks](docs/releasing.md): installation and execution of the final package, plus
+desktop, upgrade and Wi-Fi acceptance for every advertised platform. Checksums and test evidence ship
+with the release. Existing releases are not retroactively certified: the original 0.4.0-1 Arch package
+requires Qt 6.12 and is unsuitable for SteamOS with Qt 6.11. Use the separate SteamOS build instead.
 
 ## Language
 

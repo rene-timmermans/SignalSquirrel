@@ -1,3 +1,9 @@
+signalsquirrel (0.4.0-2) unstable; urgency=medium
+
+  * Validate installed packages and block releases without platform acceptance.
+
+ -- René Timmermans <rene.timmermans@gmail.com>  Wed, 02 Dec 2026 20:30:00 +0100
+
 signalsquirrel (0.4.0-1) unstable; urgency=medium
 
   * New upstream release: Analysis tab with a score for the current

@@ -64,6 +64,7 @@ qt_add_resources(signalsquirrel_ui handbook
 
 add_executable(signalsquirrel
     main.cpp
+    installationcheck.cpp
     signalsquirrel.qrc
 )
 target_compile_definitions(signalsquirrel PRIVATE TRANSLATION_DOMAIN="signalsquirrel")

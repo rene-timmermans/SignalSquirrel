@@ -1,0 +1,323 @@
+#!/usr/bin/env python3
+"""Build immutable candidates and verify complete, checksum-bound release evidence."""
+import argparse
+import datetime as dt
+import gzip
+import hashlib
+import io
+import json
+import os
+from pathlib import Path
+import platform
+import re
+import shutil
+import subprocess
+import sys
+import tarfile
+import tempfile
+import uuid
+import xml.etree.ElementTree as ET
+import zipfile
+
+ROOT = Path(__file__).resolve().parents[1]
+MATRIX = ROOT / 'packaging/platforms.json'
+DESKTOP_CHECKS = ('menu_launch', 'file_association', 'visible_pages', 'languages',
+                  'wifi_scan', 'unprivileged', 'survey_roundtrip', 'upgrade')
+REQUIRED_TESTS = ('ieparsertest', 'nl80211parsetest', 'surveytest', 'roamingtest',
+                  'diagnosticstest', 'heatmaptest', 'channelplantest', 'connectionanalysistest',
+                  'devicediscoverytest', 'guismoketest', 'languagetest_nl_en_US',
+                  'languagetest_en_US_nl_NL', 'languagetest_system_nl_NL',
+                  'languagetest_system_en_US', 'languagetest_nl_C', 'translationstest', 'handbooktest')
+
+
+def digest(path):
+    with open(path, 'rb') as stream:
+        return hashlib.file_digest(stream, 'sha256').hexdigest()
+
+
+def read_json(path):
+    return json.loads(Path(path).read_text())
+
+
+def write_json(path, data):
+    path = Path(path)
+    temporary = path.with_suffix('.tmp')
+    temporary.write_text(json.dumps(data, indent=2, sort_keys=True) + '\n')
+    temporary.replace(path)
+
+
+def capture(*args):
+    return subprocess.check_output(args, text=True, cwd=ROOT).strip()
+
+
+def run(command, log):
+    print(f'  {log.name}', flush=True)
+    with log.open('w') as stream:
+        result = subprocess.run(command, stdout=stream, stderr=subprocess.STDOUT)
+    if result.returncode:
+        print('\n'.join(log.read_text(errors='replace').splitlines()[-35:]), flush=True)
+        raise RuntimeError(f'{log.name}: command failed ({result.returncode})')
+
+
+def archive_sources():
+    files = capture('git', 'ls-files', '-co', '--exclude-standard', '-z').split('\0')
+    version = re.search(r'project\(signalsquirrel VERSION ([0-9.]+)', (ROOT / 'CMakeLists.txt').read_text())[1]
+    buf = io.BytesIO()
+    with gzip.GzipFile(fileobj=buf, mode='wb', mtime=0, filename='') as gz:
+        with tarfile.open(fileobj=gz, mode='w') as tar:
+            for name in sorted(set(files)):
+                if not name:
+                    continue
+                path = ROOT / name
+                info = tar.gettarinfo(str(path), arcname=f'signalsquirrel-{version}/{name}')
+                info.uid = info.gid = info.mtime = 0
+                info.uname = info.gname = ''
+                if info.isfile():
+                    with path.open('rb') as f:
+                        tar.addfile(info, f)
+                else:
+                    tar.addfile(info)
+    return version, buf.getvalue()
+
+
+def check_tests(path):
+    tests = list(ET.parse(path).getroot().iter('testcase'))
+    missing = set(REQUIRED_TESTS) - {test.attrib.get('name') for test in tests}
+    if missing:
+        raise ValueError(f'{path}: missing required tests: {sorted(missing)}')
+    for test in tests:
+        if test.find('failure') is not None or test.find('error') is not None or test.find('skipped') is not None:
+            raise ValueError(f'{path}: failed or skipped {test.attrib.get("name")}')
+
+
+def check_test_log(path):
+    # This optional test scans the developer's LAN and is intentionally disabled
+    # in containers. Actual Wi-Fi operation has its own mandatory desktop gate.
+    optional = {'DeviceDiscoveryTest::liveScan()'}
+    skipped = re.findall(r'^SKIP\s+:\s+(\S+)', path.read_text(), re.MULTILINE)
+    unexpected = set(skipped) - optional
+    if unexpected:
+        raise ValueError(f'{path}: required QtTest cases skipped: {sorted(unexpected)}')
+
+
+def package_candidates(folder, family):
+    pattern = {'arch': '*.pkg.tar.zst', 'deb': '*.deb', 'rpm': '*.rpm'}[family]
+    return [p for p in folder.glob(pattern) if not re.search(r'debug(info|source)?|dbgsym', p.name)]
+
+
+def build(args):
+    matrix = read_json(MATRIX)
+    targets = args.targets or list(matrix['targets'])
+    if len(set(targets)) != len(targets) or set(targets) - matrix['targets'].keys():
+        raise ValueError('unknown or duplicate build targets')
+    if platform.machine() != matrix['architecture']:
+        raise ValueError('native x86_64 builder required')
+    version, source = archive_sources()
+    source_hash = hashlib.sha256(source).hexdigest()
+    commit = capture('git', 'rev-parse', 'HEAD')
+    dirty = bool(capture('git', 'status', '--porcelain'))
+    dist = Path(args.dist).resolve()
+    dist.mkdir(parents=True, exist_ok=True)
+    failures = []
+    for target in targets:
+        folder = dist / target
+        # Never combine a new attempt with stale files or a successful old report.
+        if folder.exists():
+            raise ValueError(f'{folder} already exists; choose a fresh DIST for each run')
+        folder.mkdir()
+        report = dict(schema=1, target=target, version=version, commit=commit, dirty=dirty,
+                      source_sha256=source_hash, matrix_sha256=digest(MATRIX), status='failed',
+                      timestamp=dt.datetime.now(dt.timezone.utc).isoformat())
+        snapshot = None
+        name = f'ssq-{target}-{uuid.uuid4().hex[:12]}'
+        config = matrix['targets'][target]
+        (folder / 'source.tar.gz').write_bytes(source)
+        (folder / 'out').mkdir()
+        # Every command uses the same archived source and packaging inputs.
+        with tempfile.TemporaryDirectory(prefix='ssq-source-') as tmp:
+            with tarfile.open(fileobj=io.BytesIO(source)) as tar:
+                tar.extractall(tmp, filter='data')
+            release = Path(tmp) / f'signalsquirrel-{version}'
+            worker = '/release/scripts/container-package.sh'
+            common = ['-v', f'{release}:/release:ro', '-v', f'{folder}:/work',
+                      '-e', f'VERSION={version}', '-e', 'CMAKE_BUILD_PARALLEL_LEVEL=2']
+            try:
+                print(f'{target}: prepare frozen runtime baseline', flush=True)
+                # Pull explicitly; report the immutable image ID actually used.
+                run(['podman', 'pull', config['image']], folder / 'pull.log')
+                base = json.loads(capture('podman', 'image', 'inspect', config['image']))[0]['Id']
+                report['base_image'] = base
+                report['image_reference'] = config['image']
+                run(['podman', 'run', '--name', name, *common, base, 'bash', worker,
+                     'prepare', config['family'], target], folder / 'prepare.log')
+                snapshot = capture('podman', 'commit', name)
+                report['runtime_image'] = snapshot
+                print(f'{target}: build and test', flush=True)
+                run(['podman', 'run', '--rm', *common, snapshot, 'bash', worker,
+                     'build', config['family'], target], folder / 'build.log')
+                check_tests(folder / 'tests.xml')
+                check_test_log(folder / 'tests.log')
+                candidates = package_candidates(folder / 'out', config['family'])
+                if len(candidates) != 1:
+                    raise ValueError(f'expected exactly one package, got {candidates}')
+                package = candidates[0]
+                filename = package.name.replace('~', '.')
+                if target in ('manjaro', 'steamos'):
+                    filename = filename.replace('signalsquirrel-', f'signalsquirrel-{target}-', 1)
+                package = package.rename(folder / filename)
+                report['package'] = package.name
+                report['package_sha256'] = digest(package)
+                print(f'{target}: install and exercise exact candidate', flush=True)
+                run(['podman', 'run', '--rm', *common, '-e', f'PACKAGE={package.name}',
+                     snapshot, 'bash', worker, 'smoke', config['family'], target], folder / 'smoke.log')
+                report['installed_version'] = (folder / 'installed-version.txt').read_text().strip()
+                report['binary_sha256'] = (folder / 'installed-binary.sha256').read_text().split()[0]
+                report['status'] = 'passed'
+            except (subprocess.CalledProcessError, RuntimeError, ValueError, OSError) as exc:
+                report['error'] = str(exc)
+                failures.append(target)
+                print(f'{target}: FAILED: {exc}', flush=True)
+            finally:
+                # Only remove the containers and snapshot made by this attempt.
+                subprocess.run(['podman', 'rm', '-f', name], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+                if snapshot:
+                    subprocess.run(['podman', 'rmi', snapshot], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        report['files'] = {p.name: digest(p) for p in folder.iterdir() if p.is_file() and p.name != 'report.json'}
+        write_json(folder / 'report.json', report)
+    if failures:
+        raise ValueError('release blocked; failed builds: ' + ', '.join(failures))
+    print('Candidates built. Release still requires desktop acceptance and verify.', flush=True)
+
+
+def bound_files(folder, mapping):
+    if not isinstance(mapping, dict) or not mapping:
+        raise ValueError(f'{folder}: no bound evidence files')
+    for name, checksum in mapping.items():
+        if Path(name).name != name or name in ('.', '..'):
+            raise ValueError('unsafe evidence filename')
+        if digest(folder / name) != checksum:
+            raise ValueError(f'{folder / name}: checksum mismatch')
+
+
+def verify(dist, evidence):
+    matrix = read_json(MATRIX)
+    reports = {}
+    identity = None
+    for target in matrix['targets']:
+        folder = dist / target
+        report = read_json(folder / 'report.json')
+        if report['schema'] != 1 or report['status'] != 'passed' or report['target'] != target:
+            raise ValueError(f'{target}: missing passing build and installation test')
+        if report['dirty']:
+            raise ValueError(f'{target}: release must be built from a committed, clean tree')
+        if report['matrix_sha256'] != digest(MATRIX):
+            raise ValueError('platform matrix changed since build')
+        current = (report['version'], report['commit'], report['source_sha256'], report['matrix_sha256'])
+        if identity and current != identity:
+            raise ValueError('builds do not share the same source, commit and platform matrix')
+        identity = current
+        bound_files(folder, report['files'])
+        if digest(folder / 'source.tar.gz') != report['source_sha256']:
+            raise ValueError(f'{target}: source mismatch')
+        if report['files'].get(report['package']) != report['package_sha256']:
+            raise ValueError(f'{target}: package not bound to test evidence')
+        for required in ('prepare.log', 'build.log', 'smoke.log', 'tests.xml', 'tests.log',
+                         'build-versions.txt', 'runtime-versions.txt', 'ldd.txt', 'startup.log',
+                         'installed-version.txt', 'installed-binary.sha256'):
+            if required not in report['files']:
+                raise ValueError(f'{target}: missing {required}')
+        check_tests(folder / 'tests.xml')
+        check_test_log(folder / 'tests.log')
+        reports[target] = report
+    if len({r['package'] for r in reports.values()}) != len(reports):
+        raise ValueError('release assets have duplicate filenames')
+    for desktop, target in matrix['desktops'].items():
+        folder = evidence / desktop
+        acceptance = read_json(folder / 'acceptance.json')
+        if acceptance['schema'] != 1 or acceptance['desktop'] != desktop or acceptance['target'] != target:
+            raise ValueError(f'{desktop}: incorrect acceptance platform')
+        report = reports[target]
+        if acceptance['package_sha256'] != report['package_sha256']:
+            raise ValueError(f'{desktop}: desktop tested a different package')
+        if acceptance['installed_version'] != report['installed_version'] or acceptance['binary_sha256'] != report['binary_sha256']:
+            raise ValueError(f'{desktop}: installed executable or package version differs')
+        if any(acceptance['checks'].get(check) is not True for check in DESKTOP_CHECKS):
+            raise ValueError(f'{desktop}: incomplete desktop/wifi/upgrade acceptance')
+        if not acceptance.get('previous_version') or acceptance['previous_version'] == acceptance['installed_version']:
+            raise ValueError(f'{desktop}: missing upgrade from a previous version')
+        expected = matrix['targets'].get(desktop, {'os_id': desktop, 'version_prefix': ''})
+        if acceptance['os_release'].get('ID') != expected['os_id']:
+            raise ValueError(f'{desktop}: wrong operating system')
+        prefix = expected['version_prefix']
+        if prefix and not acceptance['os_release'].get('VERSION_ID', '').startswith(prefix):
+            raise ValueError(f'{desktop}: unsupported OS version')
+        if acceptance.get('architecture') != matrix['architecture']:
+            raise ValueError(f'{desktop}: wrong architecture')
+        if desktop in ('manjaro', 'steamos') and acceptance.get('update_channel') != 'stable':
+            raise ValueError(f'{desktop}: wrong update channel')
+        if desktop == 'steamos' and acceptance.get('hardware') not in ('Jupiter', 'Galileo'):
+            raise ValueError('SteamOS acceptance requires a Steam Deck')
+        if not acceptance.get('operator') or not acceptance.get('timestamp'):
+            raise ValueError(f'{desktop}: missing acceptance provenance')
+        bound_files(folder, acceptance['files'])
+        for required in ('installation.log', 'wifi.log', 'upgrade.log', 'versions.log'):
+            if required not in acceptance['files']:
+                raise ValueError(f'{desktop}: missing {required}')
+    return reports
+
+
+def prepare(args):
+    dist, evidence = Path(args.dist).resolve(), Path(args.evidence).resolve()
+    reports = verify(dist, evidence)
+    output = Path(args.output).resolve()
+    if output.exists():
+        raise ValueError('release output already exists; use a fresh directory')
+    output.mkdir(parents=True)
+    for target, report in reports.items():
+        shutil.copy2(dist / target / report['package'], output / report['package'])
+    first = next(iter(reports.values()))
+    shutil.copy2(dist / next(iter(reports)) / 'source.tar.gz', output / f'signalsquirrel-{first["version"]}.tar.gz')
+    with zipfile.ZipFile(output / 'release-evidence.zip', 'w', compression=zipfile.ZIP_DEFLATED) as z:
+        for target, report in reports.items():
+            z.write(dist / target / 'report.json', f'build/{target}/report.json')
+            for name in report['files']:
+                if name != report['package'] and name != 'source.tar.gz':
+                    z.write(dist / target / name, f'build/{target}/{name}')
+        for path in evidence.rglob('*'):
+            if path.is_file():
+                z.write(path, 'desktop/' + str(path.relative_to(evidence)))
+    write_json(output / 'release.json', dict(version=first['version'], commit=first['commit'],
+               source_sha256=first['source_sha256'], targets=list(reports)))
+    (output / 'SHA256SUMS').write_text(''.join(f'{digest(p)}  {p.name}\n' for p in sorted(output.iterdir()) if p.is_file()))
+    print(f'Verified release bundle: {output}')
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    commands = parser.add_subparsers(dest='command', required=True)
+    b = commands.add_parser('build')
+    b.add_argument('--dist', default=str(ROOT / 'dist'))
+    b.add_argument('targets', nargs='*')
+    for name in ('verify', 'prepare'):
+        p = commands.add_parser(name)
+        p.add_argument('--dist', required=True)
+        p.add_argument('--evidence', required=True)
+        if name == 'prepare':
+            p.add_argument('--output', required=True)
+    args = parser.parse_args()
+    try:
+        if args.command == 'build':
+            build(args)
+        elif args.command == 'prepare':
+            prepare(args)
+        else:
+            reports = verify(Path(args.dist), Path(args.evidence))
+            print(f'Release gate passed: {len(reports)} builds, 7 desktops')
+    except (ValueError, KeyError, OSError, subprocess.CalledProcessError, ET.ParseError) as exc:
+        print(f'RELEASE BLOCKED: {exc}', file=sys.stderr)
+        return 1
+    return 0
+
+
+if __name__ == '__main__':
+    sys.exit(main())

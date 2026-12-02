@@ -1,5 +1,14 @@
 # Changelog
 
+## Packaging revision 0.4.0-2 (unreleased)
+
+- Separate native package builds for Arch, Manjaro stable and SteamOS 3.9.
+- Arch runtime dependency versions follow the libraries used to build the executable.
+- Test installed package resources, rendering, translations and survey save/reopen.
+- Block publication without all platform builds, desktop/Wi-Fi/upgrade acceptance and matching checksums.
+- Preserve immutable image IDs, package versions, test logs and source provenance.
+
+
 ## 0.4.0 (2026-12-02)
 
 ### Added

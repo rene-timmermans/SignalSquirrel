@@ -1,0 +1,144 @@
+#!/usr/bin/env bash
+# Internal release worker. Always fail on errors, including errors in pipelines.
+set -euo pipefail
+phase=$1
+family=$2
+target=$3
+export CMAKE_BUILD_PARALLEL_LEVEL=${CMAKE_BUILD_PARALLEL_LEVEL:-2}
+export QT_QPA_PLATFORM=offscreen SSQ_DEVICE_SCAN=manual
+
+versions() {
+    cat /etc/os-release
+    case "$family" in
+        arch) pacman -Q ;;
+        deb) dpkg-query -W ;;
+        rpm) rpm -qa | sort ;;
+    esac
+}
+
+case "$phase" in
+prepare)
+    case "$family" in
+    arch)
+        # Official minimal images deliberately omit translations and locale
+        # sources. Desktop compatibility checks must exercise those resources.
+        sed -i '/^[[:space:]]*NoExtract[[:space:]]*=/d' /etc/pacman.conf
+        if [[ $target == steamos ]]; then
+            cp /release/packaging/steamos/pacman.conf /etc/pacman.conf
+            cp /release/packaging/steamos/keyrings/holo{.gpg,-trusted,-revoked} /usr/share/pacman/keyrings/
+            pacman-key --init
+            pacman-key --populate archlinux holo
+            # Bootstrap current signing keys before verifying newer packages.
+            pacman -Sy --noconfirm --needed archlinux-keyring
+            pacman -Suu --noconfirm
+        else
+            pacman -Syu --noconfirm
+        fi
+        pacman -S --noconfirm glibc
+        # A clean snapshot with current metadata, before adding development tools.
+        pacman -Scc --noconfirm
+        printf 'en_US.UTF-8 UTF-8\nnl_NL.UTF-8 UTF-8\n' > /etc/locale.gen
+        locale-gen
+        locale -a | grep -qi '^nl_NL\.utf8$'
+        ;;
+    deb)
+        apt-get update -qq
+        DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends locales
+        printf 'en_US.UTF-8 UTF-8\nnl_NL.UTF-8 UTF-8\n' > /etc/locale.gen
+        locale-gen
+        ;;
+    rpm)
+        dnf -y makecache
+        dnf -y install glibc-langpack-en glibc-langpack-nl
+        ;;
+    esac
+    versions
+    ;;
+build)
+    mkdir -p /build /work/out /work/probes
+    case "$family" in
+    arch)
+        pacman -S --noconfirm --needed base-devel cmake extra-cmake-modules ninja gettext \
+            qt6-base kcoreaddons ki18n kxmlgui kconfigwidgets kwidgetsaddons kiconthemes \
+            kcrash networkmanager-qt libnl networkmanager hwdata
+        # Exercise gettext in the language tests rather than skipping it.
+        printf 'en_US.UTF-8 UTF-8\nnl_NL.UTF-8 UTF-8\n' > /etc/locale.gen
+        locale-gen
+        useradd -m builder
+        cp /release/packaging/arch/PKGBUILD /work/source.tar.gz /build/
+        mv /build/source.tar.gz "/build/signalsquirrel-$VERSION.tar.gz"
+        sum=$(sha256sum "/build/signalsquirrel-$VERSION.tar.gz" | cut -d' ' -f1)
+        sed -i "s/sha256sums=('SKIP')/sha256sums=('$sum')/" /build/PKGBUILD
+        chown -R builder:builder /build
+        cd /build
+        sudo -u builder --preserve-env=CMAKE_BUILD_PARALLEL_LEVEL makepkg --noconfirm --cleanbuild
+        cp ./*.pkg.tar.zst /work/out/
+        cp PKGBUILD /work/effective-PKGBUILD
+        builddir=/build/src/build
+        ;;
+    deb)
+        export DEBIAN_FRONTEND=noninteractive
+        apt-get install -y --no-install-recommends build-essential devscripts equivs locales qt6-translations-l10n
+        printf 'en_US.UTF-8 UTF-8\nnl_NL.UTF-8 UTF-8\n' > /etc/locale.gen
+        locale-gen
+        cd /build
+        cp /work/source.tar.gz "signalsquirrel_$VERSION.orig.tar.gz"
+        tar xf /work/source.tar.gz
+        cp -r /release/packaging/debian "signalsquirrel-$VERSION/debian"
+        cd "signalsquirrel-$VERSION"
+        suffix=debian13
+        [[ $target != ubuntu ]] || suffix=ubuntu26.04
+        sed -i "1s/(\(.*\))/(\1~$suffix)/" debian/changelog
+        mk-build-deps -i -r -t 'apt-get -y --no-install-recommends' debian/control
+        dpkg-buildpackage -b -us -uc
+        cp ../signalsquirrel_*.deb /work/out/
+        builddir=$(find . -maxdepth 1 -type d -name 'obj-*' -print -quit)
+        test -n "$builddir"
+        ;;
+    rpm)
+        dnf -y install rpm-build rpmdevtools 'dnf-command(builddep)' glibc-langpack-en glibc-langpack-nl qt6-qttranslations
+        mkdir -p ~/rpmbuild/{SOURCES,SPECS}
+        cp /work/source.tar.gz ~/rpmbuild/SOURCES/"signalsquirrel-$VERSION.tar.gz"
+        cp /release/packaging/fedora/signalsquirrel.spec ~/rpmbuild/SPECS/
+        dnf -y builddep ~/rpmbuild/SPECS/signalsquirrel.spec
+        rpmbuild -bb ~/rpmbuild/SPECS/signalsquirrel.spec
+        cp ~/rpmbuild/RPMS/*/signalsquirrel-*.rpm /work/out/
+        builddir=$(find ~/rpmbuild/BUILD -type d -name Testing -printf '%h\n' | head -n 1)
+        test -n "$builddir"
+        ;;
+    esac
+    # The package check already runs ctest. Preserve its machine-readable result
+    # and fail if it ran no tests or silently skipped a required test.
+    ctest --test-dir "$builddir" --no-tests=error --output-on-failure --output-junit /work/tests.xml
+    cp "$builddir/Testing/Temporary/LastTest.log" /work/tests.log
+    versions > /work/build-versions.txt
+    ;;
+smoke)
+    case "$family" in
+    # No system upgrade here: test the candidate against the frozen baseline.
+    arch) pacman -U --noconfirm "/work/$PACKAGE" ;;
+    deb) DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends "/work/$PACKAGE" ;;
+    rpm) dnf -y install "/work/$PACKAGE" ;;
+    esac
+    case "$family" in
+    arch) pacman -Q signalsquirrel > /work/installed-version.txt ;;
+    deb) dpkg-query -W -f='${Package} ${Version}\n' signalsquirrel > /work/installed-version.txt ;;
+    rpm) rpm -q --qf '%{NAME} %{VERSION}-%{RELEASE}\n' signalsquirrel > /work/installed-version.txt ;;
+    esac
+    sha256sum /usr/bin/signalsquirrel > /work/installed-binary.sha256
+    versions > /work/runtime-versions.txt
+    ldd /usr/bin/signalsquirrel > /work/ldd.txt 2>&1
+    if grep -E 'not found|version .* not found' /work/ldd.txt; then exit 1; fi
+    export XDG_CONFIG_HOME=/tmp/ssq-config XDG_CACHE_HOME=/tmp/ssq-cache XDG_DATA_HOME=/tmp/ssq-data
+    /usr/bin/signalsquirrel --version
+    for language in en_US nl; do
+        SSQ_CHECK_LANGUAGE=$language timeout 30 /usr/bin/signalsquirrel --check-installation
+    done
+    # Confirm the normal entry point stays alive too.
+    rc=0
+    timeout 5 /usr/bin/signalsquirrel > /work/startup.log 2>&1 || rc=$?
+    cat /work/startup.log
+    [[ $rc == 124 ]]
+    ;;
+*) echo "unknown phase: $phase" >&2; exit 2 ;;
+esac

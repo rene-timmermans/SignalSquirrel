@@ -1,6 +1,6 @@
 Name:           signalsquirrel
 Version:        0.4.0
-Release:        1%{?dist}
+Release:        2%{?dist}
 Summary:        Wi-Fi site survey, heatmaps and 802.11k/v/r roaming diagnostics
 License:        GPL-3.0-or-later
 URL:            https://github.com/rene-timmermans/SignalSquirrel

@@ -46,10 +46,11 @@ points nowhere.
 
 ## Packages
 
-`scripts/package.sh [arch] [debian] [ubuntu] [fedora]` builds the packages with podman. Each package is built
-in a clean container of its distribution, with the unit tests in the package check, and then installed in a
-second clean container where the application must start. The results land in `dist/` (set `DIST` for a test
-build elsewhere). Packaging files are in `packaging/`.
+`scripts/package.sh [arch] [manjaro] [steamos] [debian] [ubuntu] [fedora]` builds candidates
+with Podman. Set `DIST` to a new directory for each run. Packaging inputs live in `packaging/`.
+Every candidate must pass the installed-package probe and its own platform checks. Building a subset
+cannot qualify a release. See [releasing.md](releasing.md) for the support matrix, desktop acceptance,
+upgrade tests, evidence collection, publication gate and CI workflows.
 
 ## Privileges
 

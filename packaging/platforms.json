@@ -1,0 +1,16 @@
+{
+  "schema": 1,
+  "architecture": "x86_64",
+  "targets": {
+    "arch": {"family": "arch", "image": "docker.io/library/archlinux:latest", "label": "Arch Linux, fully updated", "os_id": "arch", "version_prefix": ""},
+    "manjaro": {"family": "arch", "image": "docker.io/manjarolinux/base:latest", "label": "Manjaro stable, fully updated", "os_id": "manjaro", "version_prefix": ""},
+    "steamos": {"family": "arch", "image": "docker.io/library/archlinux:latest", "label": "SteamOS 3.9.x, desktop mode", "os_id": "steamos", "version_prefix": "3.9."},
+    "debian": {"family": "deb", "image": "docker.io/library/debian:trixie", "label": "Debian 13", "os_id": "debian", "version_prefix": "13"},
+    "ubuntu": {"family": "deb", "image": "docker.io/library/ubuntu:26.04", "label": "Ubuntu 26.04 LTS", "os_id": "ubuntu", "version_prefix": "26.04"},
+    "fedora": {"family": "rpm", "image": "docker.io/library/fedora:45", "label": "Fedora 45", "os_id": "fedora", "version_prefix": "45"}
+  },
+  "desktops": {
+    "arch": "arch", "manjaro": "manjaro", "endeavouros": "arch", "steamos": "steamos",
+    "debian": "debian", "ubuntu": "ubuntu", "fedora": "fedora"
+  }
+}
