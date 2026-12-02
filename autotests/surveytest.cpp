@@ -44,6 +44,9 @@ private Q_SLOTS:
         QVERIFY(!loaded.isModified());
         QCOMPARE(loaded.name(), QStringLiteral("Office"));
         QCOMPARE(loaded.floorPlan().size(), QSize(40, 30));
+        // PNG decoding may choose RGB32 for an opaque ARGB32 source. Compare
+        // pixels in the same format, as the installed-package probe does.
+        QCOMPARE(loaded.floorPlan().convertToFormat(plan.format()), plan);
         QCOMPARE(loaded.points().size(), 1);
         const auto &p = loaded.points().first();
         QCOMPARE(p.pos, QPointF(10, 12));

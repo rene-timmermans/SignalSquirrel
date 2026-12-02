@@ -6,6 +6,8 @@ family=$2
 target=$3
 export CMAKE_BUILD_PARALLEL_LEVEL=${CMAKE_BUILD_PARALLEL_LEVEL:-2}
 export QT_QPA_PLATFORM=offscreen SSQ_DEVICE_SCAN=manual
+export LANG=en_US.UTF-8
+unset LC_ALL
 
 versions() {
     cat /etc/os-release
@@ -40,16 +42,17 @@ prepare)
         printf 'en_US.UTF-8 UTF-8\nnl_NL.UTF-8 UTF-8\n' > /etc/locale.gen
         locale-gen
         locale -a | grep -qi '^nl_NL\.utf8$'
+        pacman -S --noconfirm --needed ttf-dejavu
         ;;
     deb)
         apt-get update -qq
-        DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends locales
+        DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends locales fonts-dejavu-core
         printf 'en_US.UTF-8 UTF-8\nnl_NL.UTF-8 UTF-8\n' > /etc/locale.gen
         locale-gen
         ;;
     rpm)
         dnf -y makecache
-        dnf -y install glibc-langpack-en glibc-langpack-nl
+        dnf -y install glibc-langpack-en glibc-langpack-nl dejavu-sans-fonts
         ;;
     esac
     versions
@@ -61,10 +64,19 @@ build)
         pacman -S --noconfirm --needed base-devel cmake extra-cmake-modules ninja gettext \
             qt6-base kcoreaddons ki18n kxmlgui kconfigwidgets kwidgetsaddons kiconthemes \
             kcrash networkmanager-qt libnl networkmanager hwdata
+        if [[ $target == steamos ]]; then
+            while read -r name baseline; do
+                installed=$(pacman -Q "$name")
+                if [[ $(vercmp "${installed#* }" "$baseline") -gt 0 ]]; then
+                    echo "SteamOS baseline drift: $installed exceeds $baseline. Review support before rebuilding." >&2
+                    exit 1
+                fi
+            done < /release/packaging/steamos/baseline-versions.txt
+        fi
         # Exercise gettext in the language tests rather than skipping it.
         printf 'en_US.UTF-8 UTF-8\nnl_NL.UTF-8 UTF-8\n' > /etc/locale.gen
         locale-gen
-        useradd -m builder
+        id -u builder >/dev/null 2>&1 || useradd -m builder
         cp /release/packaging/arch/PKGBUILD /work/source.tar.gz /build/
         mv /build/source.tar.gz "/build/signalsquirrel-$VERSION.tar.gz"
         sum=$(sha256sum "/build/signalsquirrel-$VERSION.tar.gz" | cut -d' ' -f1)

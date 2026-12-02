@@ -1,6 +1,6 @@
 Name:           signalsquirrel
-Version:        0.4.0
-Release:        2%{?dist}
+Version:        0.4.1
+Release:        1%{?dist}
 Summary:        Wi-Fi site survey, heatmaps and 802.11k/v/r roaming diagnostics
 License:        GPL-3.0-or-later
 URL:            https://github.com/rene-timmermans/SignalSquirrel
@@ -33,6 +33,7 @@ BuildRequires:  appstream
 
 Requires:       NetworkManager
 Requires:       hicolor-icon-theme
+Requires:       shared-mime-info
 Requires:       hwdata
 Recommends:     breeze-icon-theme
 Recommends:     plasma-breeze
@@ -69,6 +70,8 @@ export QT_QPA_PLATFORM=offscreen
 %{_datadir}/icons/hicolor/*/apps/com.infodatek.signalsquirrel.png
 
 %changelog
+* Wed Dec 02 2026 René Timmermans <rene.timmermans@gmail.com> - 0.4.1-1
+- Native platform compatibility checks and installed-package validation
 * Wed Dec 02 2026 René Timmermans <rene.timmermans@gmail.com> - 0.4.0-1
 - Analysis and Devices tabs
 * Wed Dec 02 2026 René Timmermans <rene.timmermans@gmail.com> - 0.3.1-1

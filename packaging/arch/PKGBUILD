@@ -1,14 +1,14 @@
 # Maintainer: René Timmermans <rene.timmermans@gmail.com>
 pkgname=signalsquirrel
-pkgver=0.4.0
-pkgrel=2
+pkgver=0.4.1
+pkgrel=1
 pkgdesc="Wi-Fi site survey, heatmaps and 802.11k/v/r roaming diagnostics for KDE Plasma"
 arch=('x86_64')
 url="https://github.com/rene-timmermans/SignalSquirrel"
 license=('GPL-3.0-or-later')
 depends=('qt6-base' 'kcoreaddons' 'ki18n' 'kxmlgui' 'kconfigwidgets' 'kwidgetsaddons'
          'kiconthemes' 'kcrash' 'networkmanager-qt' 'libnl' 'networkmanager'
-         'gcc-libs' 'glibc' 'hicolor-icon-theme' 'hwdata')
+         'gcc-libs' 'glibc' 'hicolor-icon-theme' 'shared-mime-info' 'hwdata')
 makedepends=('cmake' 'extra-cmake-modules' 'ninja' 'gettext')
 optdepends=('breeze: native Plasma style and icons')
 # The repository is private, so the source tarball is made locally with
@@ -37,7 +37,7 @@ package() {
     for dep in "${depends[@]}"; do
         name=${dep%%[\<\>\=]*}
         case "$name" in
-            networkmanager|hicolor-icon-theme|hwdata) versioned+=("$dep"); continue ;;
+            networkmanager|hicolor-icon-theme|shared-mime-info|hwdata) versioned+=("$dep"); continue ;;
         esac
         installed=$(pacman -Q "$name")
         versioned+=("$name>=${installed#* }")

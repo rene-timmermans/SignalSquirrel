@@ -1,4 +1,4 @@
-signalsquirrel (0.4.0-2) unstable; urgency=medium
+signalsquirrel (0.4.1-1) unstable; urgency=medium
 
   * Validate installed packages and block releases without platform acceptance.
 

@@ -90,7 +90,7 @@ nodig heeft, installeert je pakketbeheerder automatisch mee. Daarna staat Signal
 |---|---|---|
 | Arch, EndeavourOS (bijgewerkt) | `sudo pacman -U signalsquirrel-<versie>-<pakketversie>-x86_64.pkg.tar.zst` | `sudo pacman -R signalsquirrel` |
 | Manjaro stable (bijgewerkt) | `sudo pacman -U signalsquirrel-manjaro-<versie>-<pakketversie>-x86_64.pkg.tar.zst` | `sudo pacman -R signalsquirrel` |
-| SteamOS 3.9.x stable, Steam Deck desktopmodus | `sudo pacman -U signalsquirrel-steamos-<versie>-<pakketversie>-x86_64.pkg.tar.zst` | `sudo pacman -R signalsquirrel` |
+| SteamOS 3.9.5+ (3.9) stable, Steam Deck desktopmodus | `sudo pacman -U signalsquirrel-steamos-<versie>-<pakketversie>-x86_64.pkg.tar.zst` | `sudo pacman -R signalsquirrel` |
 | Debian 13 | `sudo apt install ./signalsquirrel_<versie>-<pakketversie>.debian13_amd64.deb` | `sudo apt remove signalsquirrel` |
 | Ubuntu 26.04 LTS | `sudo apt install ./signalsquirrel_<versie>-<pakketversie>.ubuntu26.04_amd64.deb` | `sudo apt remove signalsquirrel` |
 | Fedora 45 | `sudo dnf install ./signalsquirrel-<versie>-<pakketversie>.fc45.x86_64.rpm` | `sudo dnf remove signalsquirrel` |

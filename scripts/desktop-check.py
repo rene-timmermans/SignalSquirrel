@@ -43,6 +43,9 @@ def main():
     expected = matrix['targets'].get(args.desktop, {'os_id': args.desktop, 'version_prefix': ''})
     if system.get('ID') != expected['os_id'] or (expected['version_prefix'] and not system.get('VERSION_ID', '').startswith(expected['version_prefix'])):
         raise ValueError('wrong OS or OS version for this desktop acceptance')
+    minimum = expected.get('min_version')
+    if minimum and tuple(map(int, system['VERSION_ID'].split('.'))) < tuple(map(int, minimum.split('.'))):
+        raise ValueError('OS is older than the supported baseline')
     if os.geteuid() == 0 or platform.machine() != matrix['architecture']:
         raise ValueError('run as a normal user on x86_64')
     if Path('/run/.containerenv').exists() or Path('/.dockerenv').exists():

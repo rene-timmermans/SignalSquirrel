@@ -17,7 +17,7 @@ only after all its reports pass. No other versions or update channels are implie
 | Arch Linux | Arch | fully updated Arch | Arch desktop |
 | Manjaro | Manjaro | fully updated stable branch | Manjaro stable desktop |
 | EndeavourOS | Arch | fully updated Arch package base | actual EndeavourOS desktop |
-| SteamOS | SteamOS | Valve 3.9 repositories | SteamOS 3.9.x on Steam Deck, desktop mode |
+| SteamOS | SteamOS | Valve 3.9 repositories, Qt 6.11.1 baseline | SteamOS 3.9.5+ (3.9) on Steam Deck, desktop mode |
 | Debian | Debian | 13 / trixie | Debian 13 desktop |
 | Ubuntu | Ubuntu | 26.04 LTS | Ubuntu 26.04 desktop |
 | Fedora | Fedora | 45 | Fedora 45 desktop |
@@ -35,6 +35,9 @@ and exact package versions are saved. A runtime snapshot is prepared once **befo
 installing development tools, then used for both build and install tests. The
 install test does not run a full OS upgrade to make an incompatible binary pass.
 Changing a baseline requires changing the matrix and repeating acceptance.
+The SteamOS library ceiling is committed in `packaging/steamos/baseline-versions.txt`,
+taken from SteamOS 3.9.5. If Valve repositories advance beyond it, builds fail rather
+than silently drop compatibility with the oldest supported Deck installation.
 
 ## Build candidates
 

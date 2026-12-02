@@ -46,7 +46,7 @@ class ReleaseGateTest(unittest.TestCase):
                               installed_version='signalsquirrel 0.4.0-2', previous_version='signalsquirrel 0.3.1-1',
                               binary_sha256='binaryhash', architecture='x86_64', operator='tester', timestamp='now',
                               update_channel='stable', hardware='Jupiter',
-                              os_release={'ID': config['os_id'], 'VERSION_ID': config['version_prefix'] + '1'},
+                              os_release={'ID': config['os_id'], 'VERSION_ID': config.get('min_version', config['version_prefix'] + '1')},
                               checks={key: True for key in release.DESKTOP_CHECKS},
                               files={name: release.digest(folder / name) for name in files})
             release.write_json(folder / 'acceptance.json', acceptance)

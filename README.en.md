@@ -89,7 +89,7 @@ with `signalsquirrel`.
 |---|---|---|
 | Arch, EndeavourOS (updated) | `sudo pacman -U signalsquirrel-<version>-<release>-x86_64.pkg.tar.zst` | `sudo pacman -R signalsquirrel` |
 | Manjaro stable (updated) | `sudo pacman -U signalsquirrel-manjaro-<version>-<release>-x86_64.pkg.tar.zst` | `sudo pacman -R signalsquirrel` |
-| SteamOS 3.9.x stable, Steam Deck desktop mode | `sudo pacman -U signalsquirrel-steamos-<version>-<release>-x86_64.pkg.tar.zst` | `sudo pacman -R signalsquirrel` |
+| SteamOS 3.9.5+ (3.9) stable, Steam Deck desktop mode | `sudo pacman -U signalsquirrel-steamos-<version>-<release>-x86_64.pkg.tar.zst` | `sudo pacman -R signalsquirrel` |
 | Debian 13 | `sudo apt install ./signalsquirrel_<version>-<release>.debian13_amd64.deb` | `sudo apt remove signalsquirrel` |
 | Ubuntu 26.04 LTS | `sudo apt install ./signalsquirrel_<version>-<release>.ubuntu26.04_amd64.deb` | `sudo apt remove signalsquirrel` |
 | Fedora 45 | `sudo dnf install ./signalsquirrel-<version>-<release>.fc45.x86_64.rpm` | `sudo dnf remove signalsquirrel` |

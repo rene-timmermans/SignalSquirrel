@@ -66,7 +66,7 @@ int checkInstalledApplication(QApplication &app)
     }
     Survey reopened;
     if (!require(reopened.load(path, &error), qPrintable(error))
-        || !require(reopened.points().size() == 1 && reopened.floorPlan() == plan, "survey round trip")) {
+        || !require(reopened.points().size() == 1 && reopened.floorPlan().convertToFormat(plan.format()) == plan, "survey round trip")) {
         return 1;
     }
     if (!require(QMimeDatabase().mimeTypeForFile(path).name() == QStringLiteral("application/x-signalsquirrel"), "installed MIME registration")) {

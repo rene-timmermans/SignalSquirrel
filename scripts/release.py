@@ -251,6 +251,9 @@ def verify(dist, evidence):
         prefix = expected['version_prefix']
         if prefix and not acceptance['os_release'].get('VERSION_ID', '').startswith(prefix):
             raise ValueError(f'{desktop}: unsupported OS version')
+        minimum = expected.get('min_version')
+        if minimum and tuple(map(int, acceptance['os_release']['VERSION_ID'].split('.'))) < tuple(map(int, minimum.split('.'))):
+            raise ValueError(f'{desktop}: OS is older than the supported baseline')
         if acceptance.get('architecture') != matrix['architecture']:
             raise ValueError(f'{desktop}: wrong architecture')
         if desktop in ('manjaro', 'steamos') and acceptance.get('update_channel') != 'stable':
