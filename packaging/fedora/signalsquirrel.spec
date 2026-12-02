@@ -1,5 +1,5 @@
 Name:           signalsquirrel
-Version:        0.2.1
+Version:        0.3.0
 Release:        1%{?dist}
 Summary:        Wi-Fi site survey, heatmaps and 802.11k/v/r roaming diagnostics
 License:        GPL-3.0-or-later
@@ -27,6 +27,7 @@ BuildRequires:  cmake(KF6NetworkManagerQt)
 BuildRequires:  pkgconfig(libnl-3.0)
 BuildRequires:  pkgconfig(libnl-genl-3.0)
 BuildRequires:  desktop-file-utils
+BuildRequires:  gettext
 BuildRequires:  appstream
 
 Requires:       NetworkManager
@@ -48,6 +49,7 @@ and 802.11r roaming behaviour. Built with KDE Frameworks 6.
 
 %install
 %cmake_install
+%find_lang %{name}
 
 %check
 desktop-file-validate %{buildroot}%{_datadir}/applications/com.infodatek.signalsquirrel.desktop
@@ -55,7 +57,7 @@ appstreamcli validate --no-net %{buildroot}%{_metainfodir}/com.infodatek.signals
 export QT_QPA_PLATFORM=offscreen
 %ctest
 
-%files
+%files -f %{name}.lang
 %license LICENSE
 %doc README.md CHANGELOG.md
 %{_bindir}/signalsquirrel
@@ -65,6 +67,8 @@ export QT_QPA_PLATFORM=offscreen
 %{_datadir}/icons/hicolor/*/apps/com.infodatek.signalsquirrel.png
 
 %changelog
+* Wed Dec 02 2026 René Timmermans <rene.timmermans@gmail.com> - 0.3.0-1
+- Dutch translation, language choice and built-in handbook
 * Wed Dec 02 2026 René Timmermans <rene.timmermans@gmail.com> - 0.2.1-1
 - Application icon, MIME type for .ssq files
 * Tue Dec 01 2026 René Timmermans <rene.timmermans@gmail.com> - 0.2.0-1

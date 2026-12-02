@@ -32,6 +32,8 @@ add_library(signalsquirrel_ui STATIC
     signalchart.cpp
     heatmappanel.cpp
     channelgraph.cpp
+    language.cpp
+    handbookwindow.cpp
     mainwindow.cpp
 )
 target_include_directories(signalsquirrel_ui PUBLIC ${CMAKE_CURRENT_SOURCE_DIR} ${CMAKE_BINARY_DIR})
@@ -44,6 +46,14 @@ target_link_libraries(signalsquirrel_ui PUBLIC
     KF6::ConfigWidgets
     KF6::WidgetsAddons
     KF6::IconThemes
+)
+# The user manual, one HTML file per language.
+qt_add_resources(signalsquirrel_ui handbook
+    PREFIX /handbook
+    BASE handbook
+    FILES
+        handbook/handbook-en.html
+        handbook/handbook-nl.html
 )
 
 add_executable(signalsquirrel

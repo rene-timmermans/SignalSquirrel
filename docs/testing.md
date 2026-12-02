@@ -3,7 +3,10 @@
 | Layer | Tool | Command | Runs |
 |---|---|---|---|
 | Unit tests | QtTest via ECM | `ctest --test-dir build` | every change |
-| GUI smoke test | QtTest, offscreen; `SSQ_SCREENSHOT_DIR=<dir>` saves a PNG per page | part of `ctest` | every change |
+| GUI smoke test | QtTest, offscreen; `SSQ_SCREENSHOT_DIR=<dir>` saves a PNG per page and of the handbook | part of `ctest` | every change |
+| Language switching | one process per case (Dutch on an English system, English on a Dutch system, system default both ways); checks this application, KDE Frameworks and Qt strings | part of `ctest` (`languagetest_*`) | every change |
+| Translations | every source string present and translated in each catalog | part of `ctest` (`translationstest`) | every change |
+| Handbook | same topics in every language, no broken links, every menu command described, navigation and search | part of `ctest` (`handbooktest`) | every change |
 | Sanitized unit tests | ASan + UBSan (clang) | `scripts/quality.sh` | every change |
 | Static analysis | gcc/clang `-Werror`, clang-tidy, clazy, cppcheck, clang-format | `scripts/quality.sh` | every change |
 | Fuzzing | libFuzzer + ASan + UBSan | `scripts/fuzz.sh [seconds] [workers]` | before a release, long runs |

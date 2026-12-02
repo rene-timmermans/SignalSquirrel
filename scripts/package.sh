@@ -9,7 +9,7 @@
 set -euo pipefail
 
 ROOT=$(cd "$(dirname "$0")/.." && pwd)
-DIST="$ROOT/dist"
+DIST=${DIST:-"$ROOT/dist"} # override for test builds that must not replace release files
 VERSION=$(sed -n 's/^project(signalsquirrel VERSION \([0-9.]*\).*/\1/p' "$ROOT/CMakeLists.txt")
 WORK=$(mktemp -d)
 trap 'rm -rf "$WORK"' EXIT

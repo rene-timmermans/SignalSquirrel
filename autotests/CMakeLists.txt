@@ -21,3 +21,35 @@ ecm_add_test(guismoketest.cpp ${CMAKE_SOURCE_DIR}/src/signalsquirrel.qrc
     TEST_NAME guismoketest
     LINK_LIBRARIES signalsquirrel_ui Qt6::Test)
 set_tests_properties(guismoketest PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
+target_compile_definitions(guismoketest PRIVATE SSQ_BUILD_LOCALE_DIR="${CMAKE_BINARY_DIR}/locale")
+add_dependencies(guismoketest pofiles)
+
+# Language switching. Each case is a separate process because the choice is
+# applied before QApplication exists; the locale variables are set explicitly
+# so the build environment cannot influence the outcome.
+add_executable(languagetest languagetest.cpp ${CMAKE_SOURCE_DIR}/src/signalsquirrel.qrc)
+target_link_libraries(languagetest PRIVATE signalsquirrel_ui Qt6::Test)
+target_compile_definitions(languagetest PRIVATE
+    TRANSLATION_DOMAIN="signalsquirrel"
+    SSQ_BUILD_LOCALE_DIR="${CMAKE_BINARY_DIR}/locale")
+add_dependencies(languagetest pofiles)
+foreach(case IN ITEMS "nl;en_US.UTF-8" "en_US;nl_NL.UTF-8" "system;nl_NL.UTF-8" "system;en_US.UTF-8" "nl;C.UTF-8")
+    list(GET case 0 choice)
+    list(GET case 1 lang)
+    string(REGEX REPLACE "\\..*" "" langname "${lang}")
+    set(name "languagetest_${choice}_${langname}")
+    add_test(NAME ${name} COMMAND languagetest)
+    set_tests_properties(${name} PROPERTIES
+        ENVIRONMENT "QT_QPA_PLATFORM=offscreen;SSQ_TEST_CHOICE=${choice};LANG=${lang}"
+        ENVIRONMENT_MODIFICATION "LANGUAGE=unset:;LC_ALL=unset:;LC_MESSAGES=unset:")
+endforeach()
+
+# Every translatable string is in each catalog and translated (skipped without gettext).
+add_test(NAME translationstest COMMAND ${CMAKE_SOURCE_DIR}/scripts/translations.sh --check)
+set_tests_properties(translationstest PROPERTIES SKIP_RETURN_CODE 77)
+
+# The handbook describes every command in every language, and its window works.
+ecm_add_test(handbooktest.cpp ${CMAKE_SOURCE_DIR}/src/signalsquirrel.qrc
+    TEST_NAME handbooktest
+    LINK_LIBRARIES signalsquirrel_ui Qt6::Test)
+set_tests_properties(handbooktest PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen")

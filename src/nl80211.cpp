@@ -2,6 +2,8 @@
 #include "nl80211.h"
 #include "ieparser.h"
 
+#include <KLocalizedString>
+
 #include <QDateTime>
 #include <QSocketNotifier>
 
@@ -102,14 +104,14 @@ public:
     {
         if (!isValid()) {
             if (error) {
-                *error = u"nl80211 is not available"_s;
+                *error = i18n("nl80211 is not available");
             }
             return false;
         }
         nl_msg *msg = nlmsg_alloc();
         if (!msg) {
             if (error) {
-                *error = u"Out of memory"_s;
+                *error = i18n("Out of memory");
             }
             return false;
         }
@@ -410,7 +412,7 @@ bool Nl80211Monitor::start(QString *error)
             nl_socket_free(sk);
         }
         if (error) {
-            *error = u"Cannot connect to generic netlink"_s;
+            *error = i18n("Cannot connect to generic netlink");
         }
         return false;
     }
@@ -419,7 +421,7 @@ bool Nl80211Monitor::start(QString *error)
         if (id < 0 || nl_socket_add_membership(sk, id) < 0) {
             nl_socket_free(sk);
             if (error) {
-                *error = u"Cannot join nl80211 multicast group %1"_s.arg(QLatin1String(group));
+                *error = i18n("Cannot join nl80211 multicast group %1", QLatin1String(group));
             }
             return false;
         }

@@ -6,6 +6,7 @@
 #include <KXmlGuiWindow>
 
 #include <QPointF>
+#include <QPointer>
 #include <QTimer>
 
 class QComboBox;
@@ -30,6 +31,7 @@ class NetworkModel;
 class Nl80211Monitor;
 class RoamingMonitor;
 class Scanner;
+class HandbookWindow;
 class SignalChart;
 class Survey;
 
@@ -41,6 +43,9 @@ public:
     ~MainWindow() override;
 
     bool openFile(const QString &path);
+
+    // The user manual window, created on first use.
+    HandbookWindow *showHandbook();
 
 protected:
     bool queryClose() override;
@@ -92,6 +97,8 @@ private:
     void exportRoamingCsv();
 
     void showMessage(const QString &text, int type);
+    void setupHelpMenu();
+    void changeLanguage(const QString &code);
 
     Survey *m_survey;
     Nl80211Monitor *m_monitor;
@@ -109,6 +116,9 @@ private:
     int m_selectedPoint = -1;
     QTimer m_autoScanTimer;
     QList<QDockWidget *> m_hiddenDocks;
+    QDockWidget *m_heatmapDock = nullptr;
+    QDockWidget *m_pointsDock = nullptr;
+    QPointer<HandbookWindow> m_handbook;
 
     // Widgets
     KMessageWidget *m_message;

@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE gui SYSTEM "kpartgui.dtd">
-<gui name="signalsquirrel" version="1"
+<gui name="signalsquirrel" version="2"
      xmlns="http://www.kde.org/standards/kxmlgui/1.0"
      xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
      xsi:schemaLocation="http://www.kde.org/standards/kxmlgui/1.0 http://www.kde.org/standards/kxmlgui/1.0/kxmlgui.xsd">
@@ -15,6 +15,9 @@
       </Menu>
     </Menu>
     <Menu name="view">
+      <Action name="show_heatmap_panel"/>
+      <Action name="show_points_panel"/>
+      <Separator/>
       <Action name="chart_window"/>
     </Menu>
     <Menu name="survey">
@@ -32,6 +35,9 @@
       <Action name="clear_roaming"/>
       <Action name="export_roaming"/>
     </Menu>
+    <Menu name="settings">
+      <Action name="options_language"/>
+    </Menu>
   </MenuBar>
   <ToolBar name="mainToolBar">
     <text>Main Toolbar</text>
@@ -47,6 +53,6 @@
     <Separator/>
     <Action name="view_zoom_in"/>
     <Action name="view_zoom_out"/>
-    <Action name="zoom_fit_page"/>
+    <Action name="view_fit_to_page"/>
   </ToolBar>
 </gui>

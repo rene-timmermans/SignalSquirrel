@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+#include "language.h"
 #include "mainwindow.h"
 #include "signalsquirrel_version.h"
 
@@ -10,17 +11,26 @@
 
 #include <QApplication>
 #include <QCommandLineParser>
+#include <QDir>
 #include <QIcon>
 
 using namespace Qt::StringLiterals;
 
 int main(int argc, char **argv)
 {
+    // The language choice must be in the environment before KDE Frameworks and
+    // Qt load their catalogs, which happens while QApplication is constructed.
+    Language::apply();
     // Breeze icons and style also when running outside a Plasma session.
     KIconTheme::initTheme();
     QApplication app(argc, argv);
     KStyleManager::initStyle();
     KLocalizedString::setApplicationDomain("signalsquirrel");
+    // Running from the build tree: use the catalogs compiled next to the binary.
+    const QString buildLocale = QCoreApplication::applicationDirPath() + u"/../locale"_s;
+    if (QDir(buildLocale).exists()) {
+        KLocalizedString::addDomainLocaleDir("signalsquirrel", QDir(buildLocale).canonicalPath());
+    }
 
     KAboutData about(u"signalsquirrel"_s,
                      i18n("SignalSquirrel"),

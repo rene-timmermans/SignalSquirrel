@@ -1,13 +1,16 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Opens the main window with a survey loaded and visits every page, so crashes
 // in widget code show up under ASan. Optional screenshots for visual review.
+#include "handbookwindow.h"
 #include "mainwindow.h"
 #include "survey.h"
 
 #include <KAboutData>
+#include <KLocalizedString>
 
 #include <QComboBox>
 #include <QDir>
+#include <QLineEdit>
 #include <QTabWidget>
 #include <QTemporaryDir>
 #include <QTest>
@@ -28,6 +31,9 @@ class GuiSmokeTest : public QObject
 private Q_SLOTS:
     void initTestCase()
     {
+        // Translations from the build tree, as the application itself does.
+        KLocalizedString::setApplicationDomain("signalsquirrel");
+        KLocalizedString::addDomainLocaleDir("signalsquirrel", QStringLiteral(SSQ_BUILD_LOCALE_DIR));
         KAboutData about(QStringLiteral("signalsquirrel"), QStringLiteral("SignalSquirrel"), QStringLiteral("0"));
         KAboutData::setApplicationData(about);
     }
@@ -82,6 +88,18 @@ private Q_SLOTS:
                 }
             }
         }
+        // The handbook window, at a topic and while searching.
+        HandbookWindow *handbook = window.showHandbook();
+        QVERIFY(handbook);
+        QVERIFY(QTest::qWaitForWindowExposed(handbook));
+        snapshot(handbook, QStringLiteral("handbook-contents"));
+        handbook->showTopic(QStringLiteral("ch-heatmap"));
+        handbook->searchField()->setText(QStringLiteral("dBm"));
+        handbook->findNext();
+        QTest::qWait(100);
+        snapshot(handbook, QStringLiteral("handbook-search"));
+        QCOMPARE(window.showHandbook(), handbook); // one window, raised again
+
         // Do not ask to save on close.
         window.findChild<Survey *>()->setModified(false);
     }

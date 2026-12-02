@@ -1,0 +1,1642 @@
+# SOME DESCRIPTIVE TITLE.
+# Copyright (C) YEAR THE PACKAGE'S COPYRIGHT HOLDER
+# This file is distributed under the same license as the signalsquirrel package.
+# FIRST AUTHOR <EMAIL@ADDRESS>, YEAR.
+#
+#, fuzzy
+msgid ""
+msgstr ""
+"Project-Id-Version: signalsquirrel\n"
+"Report-Msgid-Bugs-To: rene.timmermans@gmail.com\n"
+"POT-Creation-Date: 2026-12-02 11:18+0100\n"
+"PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
+"Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
+"Language-Team: LANGUAGE <LL@li.org>\n"
+"Language: \n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=INTEGER; plural=EXPRESSION;\n"
+
+#: /tmp/tmp.fdmiGZxZtd/rc.cpp:1
+#, kde-format
+msgid "&Export"
+msgstr ""
+
+#: /tmp/tmp.fdmiGZxZtd/rc.cpp:2
+#, kde-format
+msgid "&Survey"
+msgstr ""
+
+#: /tmp/tmp.fdmiGZxZtd/rc.cpp:3
+#, kde-format
+msgid "&Roaming"
+msgstr ""
+
+#: /tmp/tmp.fdmiGZxZtd/rc.cpp:4
+#, kde-format
+msgid "Main Toolbar"
+msgstr ""
+
+#: src/channelgraph.cpp:160 src/channelgraph.cpp:265
+#, kde-format
+msgctxt "@label hidden network"
+msgid "(hidden)"
+msgstr ""
+
+#: src/channelgraph.cpp:209
+#, kde-format
+msgctxt "@label radar detection range"
+msgid "DFS"
+msgstr ""
+
+#: src/channelgraph.cpp:218 src/signalchart.cpp:96
+#, kde-format
+msgctxt "@label axis"
+msgid "%1 dBm"
+msgstr ""
+
+#: src/channelgraph.cpp:291
+#, kde-format
+msgctxt "@label axis"
+msgid "Wi-Fi channel"
+msgstr ""
+
+#: src/channelgraph.cpp:295
+#, kde-format
+msgctxt "@info:placeholder"
+msgid "No networks in this band. Scan to refresh."
+msgstr ""
+
+#: src/channelgraph.cpp:311
+#, kde-format
+msgctxt "@info:tooltip ssid, bssid, channel, width, signal"
+msgid "<b>%1</b> %2<br/>channel %3, %4 MHz, %5 dBm"
+msgstr ""
+
+#: src/channelgraph.cpp:312 src/heatmappanel.cpp:134 src/mainwindow.cpp:1003
+#, kde-format
+msgid "(hidden)"
+msgstr ""
+
+#: src/diagnostics.cpp:47
+#, kde-format
+msgid "High channel utilisation (%1%)"
+msgstr ""
+
+#: src/diagnostics.cpp:48
+#, kde-format
+msgid ""
+"The access point reports %1% airtime in use on channel %2. Roaming decisions "
+"and throughput suffer on congested channels."
+msgstr ""
+
+#: src/diagnostics.cpp:58
+#, kde-format
+msgid "%1 advertised by all %2 access points"
+msgstr ""
+
+#: src/diagnostics.cpp:61
+#, kde-format
+msgid "%1 not advertised"
+msgstr ""
+
+#: src/diagnostics.cpp:66
+#, kde-format
+msgid "%1 inconsistent: %2 of %3 access points"
+msgstr ""
+
+#: src/diagnostics.cpp:67
+#, kde-format
+msgid ""
+"Access points broadcasting the same SSID should share one roaming "
+"configuration. Clients that pick a BSS without it behave differently after a "
+"roam."
+msgstr ""
+
+#: src/diagnostics.cpp:73
+#, kde-format
+msgid "802.11k (Radio Resource Measurement)"
+msgstr ""
+
+#: src/diagnostics.cpp:74
+#, kde-format
+msgid ""
+"Clients cannot request a neighbour report and must scan every channel before "
+"roaming, which makes roams slower."
+msgstr ""
+
+#: src/diagnostics.cpp:78
+#, kde-format
+msgid "802.11k without neighbour reports on %1 access points"
+msgstr ""
+
+#: src/diagnostics.cpp:79
+#, kde-format
+msgid ""
+"RM capabilities are advertised, but the Neighbor Report bit is off. Most "
+"clients only benefit from 11k through neighbour reports."
+msgstr ""
+
+#: src/diagnostics.cpp:83
+#, kde-format
+msgid "802.11v (BSS Transition Management)"
+msgstr ""
+
+#: src/diagnostics.cpp:84
+#, kde-format
+msgid ""
+"The network cannot steer clients to a better access point; clients decide "
+"entirely on their own."
+msgstr ""
+
+#: src/diagnostics.cpp:89
+#, kde-format
+msgid "Mobility Domain present without an FT key management suite"
+msgstr ""
+
+#: src/diagnostics.cpp:90
+#, kde-format
+msgid ""
+"%1 access points send a Mobility Domain element but offer no FT-PSK/FT-SAE/"
+"FT-802.1X AKM. Clients cannot use Fast Transition."
+msgstr ""
+
+#: src/diagnostics.cpp:97
+#, kde-format
+msgid "FT key management without Mobility Domain element"
+msgstr ""
+
+#: src/diagnostics.cpp:98
+#, kde-format
+msgid ""
+"%1 access points offer an FT AKM but no Mobility Domain element. This is "
+"invalid and can break association for some clients."
+msgstr ""
+
+#: src/diagnostics.cpp:109
+#, kde-format
+msgid "Multiple mobility domains (%1)"
+msgstr ""
+
+#: src/diagnostics.cpp:110
+#, kde-format
+msgid ""
+"Fast Transition only works between access points in the same mobility "
+"domain. Roams across domains fall back to a full authentication."
+msgstr ""
+
+#: src/diagnostics.cpp:116
+#, kde-format
+msgid "802.11r (Fast Transition) not enabled"
+msgstr ""
+
+#: src/diagnostics.cpp:117
+#, kde-format
+msgid ""
+"Every roam requires a full 802.1X/EAP exchange with the RADIUS server, "
+"typically taking hundreds of milliseconds. Voice and video calls will notice "
+"this."
+msgstr ""
+
+#: src/diagnostics.cpp:119
+#, kde-format
+msgid ""
+"Each roam needs a full 4-way handshake. Usually acceptable for PSK, "
+"noticeable for real-time traffic."
+msgstr ""
+
+#: src/diagnostics.cpp:122
+#, kde-format
+msgid "802.11r advertised by all %1 access points"
+msgstr ""
+
+#: src/diagnostics.cpp:126
+#, kde-format
+msgid "802.11r inconsistent: %1 of %2 access points"
+msgstr ""
+
+#: src/diagnostics.cpp:127
+#, kde-format
+msgid ""
+"Clients roaming to an access point without FT need a full authentication."
+msgstr ""
+
+#: src/diagnostics.cpp:133
+#, kde-format
+msgid "Mixed security settings"
+msgstr ""
+
+#: src/diagnostics.cpp:134
+#, kde-format
+msgid ""
+"Access points advertise different security: %1. Clients may refuse to roam "
+"between them."
+msgstr ""
+
+#: src/diagnostics.cpp:189
+#, kde-format
+msgid "Weak coverage at %1 of %2 measurement points"
+msgstr ""
+
+#: src/diagnostics.cpp:190
+#, kde-format
+msgid "The strongest access point is below %1 dBm there."
+msgstr ""
+
+#: src/diagnostics.cpp:192
+#, kde-format
+msgid "Coverage above %1 dBm at all %2 measurement points"
+msgstr ""
+
+#: src/diagnostics.cpp:197
+#, kde-format
+msgid "Little roaming overlap (%1 of %2 points)"
+msgstr ""
+
+#: src/diagnostics.cpp:198
+#, kde-format
+msgid ""
+"At these points no second access point is stronger than -75 dBm. Clients "
+"have no roaming candidate until the current link is already poor."
+msgstr ""
+
+#: src/diagnostics.cpp:205 src/mainwindow.cpp:1255
+#, kde-format
+msgctxt "@item scope of a finding"
+msgid "Roaming"
+msgstr ""
+
+#: src/diagnostics.cpp:214
+#, kde-format
+msgid "Roam to %1 failed"
+msgstr ""
+
+#: src/diagnostics.cpp:214
+#, kde-format
+msgid "unknown access point"
+msgstr ""
+
+#: src/diagnostics.cpp:225
+#, kde-format
+msgid "Hard roam %1 → %2"
+msgstr ""
+
+#: src/diagnostics.cpp:226
+#, kde-format
+msgid "The connection was lost (reason %1) before the client associated again."
+msgstr ""
+
+#: src/diagnostics.cpp:230
+#, kde-format
+msgid "Slow roam (%1 ms) %2 → %3"
+msgstr ""
+
+#: src/diagnostics.cpp:231
+#, kde-format
+msgid ""
+"Method: %1. Roams above 100 ms are audible in voice calls; 802.11r would "
+"remove the full authentication."
+msgstr ""
+
+#: src/diagnostics.cpp:244
+#, kde-format
+msgid "Ping-pong roaming between %1 and %2"
+msgstr ""
+
+#: src/diagnostics.cpp:245
+#, kde-format
+msgid ""
+"The client roamed back and forth within 30 seconds. Check for equal signal "
+"levels and overly aggressive roaming thresholds."
+msgstr ""
+
+#: src/diagnostics.cpp:254
+#, kde-format
+msgid "%1 roam"
+msgid_plural "%1 roams"
+msgstr[0] ""
+msgstr[1] ""
+
+#: src/diagnostics.cpp:254
+#, kde-format
+msgid "%1 roam, average %2 ms"
+msgid_plural "%1 roams, average %2 ms"
+msgstr[0] ""
+msgstr[1] ""
+
+#: src/diagnostics.cpp:260
+#, kde-format
+msgid "Sticky client on %1 (%2 dBm)"
+msgstr ""
+
+#: src/diagnostics.cpp:261
+#, kde-format
+msgid ""
+"%1 was %2 dB stronger (%3 dBm) but the client did not roam. Consider 802.11v "
+"steering or minimum RSSI on the access points."
+msgstr ""
+
+#: src/floorplanview.cpp:85
+#, kde-format
+msgid "Measurement point %1"
+msgstr ""
+
+#: src/floorplanview.cpp:85
+#, kde-format
+msgid "Point %1: %2"
+msgstr ""
+
+#: src/floorplanview.cpp:258
+#, kde-format
+msgctxt "@action:inmenu"
+msgid "Delete Measurement Point %1"
+msgstr ""
+
+#: src/handbookwindow.cpp:38
+#, kde-format
+msgctxt "@info:status"
+msgid "Ctrl+F: search · F3: next match · Shift+F3: previous match"
+msgstr ""
+
+#: src/handbookwindow.cpp:45
+#, kde-format
+msgctxt "@action:button table of contents"
+msgid "Contents"
+msgstr ""
+
+#: src/handbookwindow.cpp:46
+#, kde-format
+msgctxt "@action:button previous topic"
+msgid "Previous"
+msgstr ""
+
+#: src/handbookwindow.cpp:47
+#, kde-format
+msgctxt "@action:button next topic"
+msgid "Next"
+msgstr ""
+
+#: src/handbookwindow.cpp:51
+#, kde-format
+msgctxt "@title:window"
+msgid "SignalSquirrel Handbook"
+msgstr ""
+
+#: src/handbookwindow.cpp:55
+#, kde-format
+msgctxt "@info:placeholder"
+msgid "Search the handbook…"
+msgstr ""
+
+#: src/handbookwindow.cpp:57
+#, kde-format
+msgctxt "@info:tooltip"
+msgid "Back to the table of contents"
+msgstr ""
+
+#: src/handbookwindow.cpp:58
+#, kde-format
+msgctxt "@info:tooltip"
+msgid "Previous topic"
+msgstr ""
+
+#: src/handbookwindow.cpp:59
+#, kde-format
+msgctxt "@info:tooltip"
+msgid "Next topic"
+msgstr ""
+
+#: src/handbookwindow.cpp:249
+#, kde-format
+msgctxt "@info:status"
+msgid "Not found: %1"
+msgstr ""
+
+#: src/handbookwindow.cpp:251
+#, kde-format
+msgctxt "@info:status"
+msgid "Found: %2 (%1 match)"
+msgid_plural "Found: %2 (%1 matches)"
+msgstr[0] ""
+msgstr[1] ""
+
+#: src/handbookwindow.cpp:253
+#, kde-format
+msgctxt "@info:status"
+msgid "Found: %1"
+msgstr ""
+
+#: src/heatmap.cpp:136
+#, kde-format
+msgctxt "@label signal strength"
+msgid "%1 dBm"
+msgstr ""
+
+#: src/heatmappanel.cpp:25
+#, kde-format
+msgctxt "@option:check"
+msgid "Show values at points"
+msgstr ""
+
+#: src/heatmappanel.cpp:29
+#, kde-format
+msgctxt "@item:inlistbox heatmap metric"
+msgid "Signal strength (best AP)"
+msgstr ""
+
+#: src/heatmappanel.cpp:30
+#, kde-format
+msgctxt "@item:inlistbox heatmap metric"
+msgid "Roaming candidate (2nd best AP)"
+msgstr ""
+
+#: src/heatmappanel.cpp:31
+#, kde-format
+msgctxt "@item:inlistbox heatmap metric"
+msgid "AP overlap (count above threshold)"
+msgstr ""
+
+#: src/heatmappanel.cpp:32
+#, kde-format
+msgctxt "@item:inlistbox heatmap metric"
+msgid "Single access point (BSSID)"
+msgstr ""
+
+#: src/heatmappanel.cpp:33
+#, kde-format
+msgctxt "@item:inlistbox heatmap metric"
+msgid "Associated link"
+msgstr ""
+
+#: src/heatmappanel.cpp:35
+#, kde-format
+msgctxt "@item:inlistbox band"
+msgid "All bands"
+msgstr ""
+
+#: src/heatmappanel.cpp:41
+#, kde-format
+msgctxt "@item:inlistbox signal"
+msgid "%1 dBm"
+msgstr ""
+
+#: src/heatmappanel.cpp:44
+#, kde-format
+msgid ""
+"Minimum signal for voice-grade coverage and for counting an access point as "
+"overlapping"
+msgstr ""
+
+#: src/heatmappanel.cpp:50
+#, kde-format
+msgid ""
+"How far each measurement is extrapolated, relative to the floor plan size"
+msgstr ""
+
+#: src/heatmappanel.cpp:58
+#, kde-format
+msgctxt "@label:listbox"
+msgid "Show:"
+msgstr ""
+
+#: src/heatmappanel.cpp:60 src/mainwindow.cpp:565
+#, kde-format
+msgctxt "@label:listbox"
+msgid "Band:"
+msgstr ""
+
+#: src/heatmappanel.cpp:61
+#, kde-format
+msgctxt "@label:listbox"
+msgid "Threshold:"
+msgstr ""
+
+#: src/heatmappanel.cpp:62
+#, kde-format
+msgctxt "@label:slider"
+msgid "Opacity:"
+msgstr ""
+
+#: src/heatmappanel.cpp:63
+#, kde-format
+msgctxt "@label:slider"
+msgid "Spread:"
+msgstr ""
+
+#: src/heatmappanel.cpp:137 src/mainwindow.cpp:1237
+#, kde-format
+msgctxt "@item:inlistbox"
+msgid "All networks"
+msgstr ""
+
+#: src/heatmappanel.cpp:169
+#, kde-format
+msgctxt "@label:listbox"
+msgid "Access point:"
+msgstr ""
+
+#: src/heatmappanel.cpp:169 src/mainwindow.cpp:687
+#, kde-format
+msgctxt "@label:listbox"
+msgid "Network:"
+msgstr ""
+
+#: src/language.cpp:50
+#, kde-format
+msgctxt "@item:inmenu language"
+msgid "System Default"
+msgstr ""
+
+#: src/main.cpp:36
+#, kde-format
+msgid "SignalSquirrel"
+msgstr ""
+
+#: src/main.cpp:38
+#, kde-format
+msgid "Wi-Fi site survey, heatmaps and 802.11k/v/r roaming diagnostics"
+msgstr ""
+
+#: src/main.cpp:40
+#, kde-format
+msgid "© 2026 Infodatek"
+msgstr ""
+
+#: src/main.cpp:50
+#, kde-format
+msgid "Survey file to open"
+msgstr ""
+
+#: src/mainwindow.cpp:61
+#, kde-format
+msgid "SignalSquirrel Survey (*.ssq)"
+msgstr ""
+
+#: src/mainwindow.cpp:71 src/networkmodel.cpp:97
+#, kde-format
+msgctxt "@item signal"
+msgid "%1 dBm"
+msgstr ""
+
+#: src/mainwindow.cpp:128
+#, kde-format
+msgctxt "@title:tab"
+msgid "Site Survey"
+msgstr ""
+
+#: src/mainwindow.cpp:129
+#, kde-format
+msgctxt "@title:tab"
+msgid "Networks"
+msgstr ""
+
+#: src/mainwindow.cpp:130
+#, kde-format
+msgctxt "@title:tab"
+msgid "Channels"
+msgstr ""
+
+#: src/mainwindow.cpp:131
+#, kde-format
+msgctxt "@title:tab"
+msgid "Roaming"
+msgstr ""
+
+#: src/mainwindow.cpp:132
+#, kde-format
+msgctxt "@title:tab"
+msgid "Diagnostics"
+msgstr ""
+
+#: src/mainwindow.cpp:152
+#, kde-format
+msgctxt "@info:status"
+msgid "Scanning…"
+msgstr ""
+
+#: src/mainwindow.cpp:205
+#, kde-format
+msgid ""
+"Cannot listen to nl80211 events (%1). Roaming detection falls back to "
+"polling."
+msgstr ""
+
+#: src/mainwindow.cpp:234
+#, kde-format
+msgctxt "@action"
+msgid "Load &Floor Plan…"
+msgstr ""
+
+#: src/mainwindow.cpp:238
+#, kde-format
+msgctxt "@action"
+msgid "&Measure Mode"
+msgstr ""
+
+#: src/mainwindow.cpp:239
+#, kde-format
+msgid "Click on the floor plan to take a measurement at that spot"
+msgstr ""
+
+#: src/mainwindow.cpp:245
+#, kde-format
+msgctxt "@action"
+msgid "&Scan Now"
+msgstr ""
+
+#: src/mainwindow.cpp:249
+#, kde-format
+msgctxt "@action"
+msgid "Scan &Continuously"
+msgstr ""
+
+#: src/mainwindow.cpp:250
+#, kde-format
+msgid "Scan every %1 seconds"
+msgstr ""
+
+#: src/mainwindow.cpp:264
+#, kde-format
+msgctxt "@action"
+msgid "&Delete Measurement Point"
+msgstr ""
+
+#: src/mainwindow.cpp:269
+#, kde-format
+msgctxt "@action"
+msgid "&Interface"
+msgstr ""
+
+#: src/mainwindow.cpp:271
+#, kde-format
+msgid "Wireless interface used for scanning and roaming diagnostics"
+msgstr ""
+
+#: src/mainwindow.cpp:280
+#, kde-format
+msgctxt "@action"
+msgid "Export &Heatmap as Image…"
+msgstr ""
+
+#: src/mainwindow.cpp:284
+#, kde-format
+msgctxt "@action"
+msgid "Export &Measurements as CSV…"
+msgstr ""
+
+#: src/mainwindow.cpp:288
+#, kde-format
+msgctxt "@action"
+msgid "Export &Roaming Log as CSV…"
+msgstr ""
+
+#: src/mainwindow.cpp:292
+#, kde-format
+msgctxt "@action"
+msgid "&Clear Roaming Log"
+msgstr ""
+
+#: src/mainwindow.cpp:295
+#, kde-format
+msgctxt "@action"
+msgid "Chart &Time Span"
+msgstr ""
+
+#: src/mainwindow.cpp:298
+#, kde-format
+msgid "%1 hour"
+msgid_plural "%1 hours"
+msgstr[0] ""
+msgstr[1] ""
+
+#: src/mainwindow.cpp:298
+#, kde-format
+msgid "%1 minute"
+msgid_plural "%1 minutes"
+msgstr[0] ""
+msgstr[1] ""
+
+#: src/mainwindow.cpp:308
+#, kde-format
+msgctxt "@action:inmenu"
+msgid "Show &Heatmap Panel"
+msgstr ""
+
+#: src/mainwindow.cpp:312
+#, kde-format
+msgctxt "@action:inmenu"
+msgid "Show &Measurement Points Panel"
+msgstr ""
+
+#: src/mainwindow.cpp:318
+#, kde-format
+msgctxt "@action"
+msgid "&Language"
+msgstr ""
+
+#: src/mainwindow.cpp:351
+#, kde-format
+msgctxt "@action:inmenu"
+msgid "SignalSquirrel &Handbook"
+msgstr ""
+
+#: src/mainwindow.cpp:374
+#, kde-format
+msgid ""
+"SignalSquirrel restarts to show every part of the window in the new "
+"language. Restart now?"
+msgstr ""
+
+#: src/mainwindow.cpp:375
+#, kde-format
+msgctxt "@title:window"
+msgid "Change Language"
+msgstr ""
+
+#: src/mainwindow.cpp:376
+#, kde-format
+msgctxt "@action:button"
+msgid "Restart Now"
+msgstr ""
+
+#: src/mainwindow.cpp:377
+#, kde-format
+msgctxt "@action:button"
+msgid "Later"
+msgstr ""
+
+#: src/mainwindow.cpp:390
+#, kde-format
+msgid ""
+"Could not restart SignalSquirrel. The new language is used the next time it "
+"starts."
+msgstr ""
+
+#: src/mainwindow.cpp:408
+#, kde-format
+msgctxt "@info:placeholder"
+msgid "No floor plan loaded"
+msgstr ""
+
+#: src/mainwindow.cpp:415
+#, kde-format
+msgctxt "@info:placeholder"
+msgid ""
+"Load an image of the floor plan, enable Measure Mode and click where you are "
+"standing."
+msgstr ""
+
+#: src/mainwindow.cpp:419
+#, kde-format
+msgctxt "@action:button"
+msgid "Load Floor Plan…"
+msgstr ""
+
+#: src/mainwindow.cpp:446
+#, kde-format
+msgctxt "@info:placeholder"
+msgid "Filter by SSID, BSSID, channel or security…"
+msgstr ""
+
+#: src/mainwindow.cpp:469
+#, kde-format
+msgid "Double-click an access point to show its coverage on the heatmap"
+msgstr ""
+
+#: src/mainwindow.cpp:473
+#, kde-format
+msgid "%1 has not been seen at any measurement point yet."
+msgstr ""
+
+#: src/mainwindow.cpp:506 src/mainwindow.cpp:523 src/mainwindow.cpp:725
+#, kde-format
+msgctxt "@title:column"
+msgid "Time"
+msgstr ""
+
+#: src/mainwindow.cpp:507
+#, kde-format
+msgctxt "@title:column"
+msgid "From"
+msgstr ""
+
+#: src/mainwindow.cpp:508
+#, kde-format
+msgctxt "@title:column"
+msgid "To"
+msgstr ""
+
+#: src/mainwindow.cpp:509
+#, kde-format
+msgctxt "@title:column"
+msgid "Method"
+msgstr ""
+
+#: src/mainwindow.cpp:510
+#, kde-format
+msgctxt "@title:column"
+msgid "Duration"
+msgstr ""
+
+#: src/mainwindow.cpp:511
+#, kde-format
+msgctxt "@title:column"
+msgid "Authorized"
+msgstr ""
+
+#: src/mainwindow.cpp:512
+#, kde-format
+msgctxt "@title:column"
+msgid "Signal Before"
+msgstr ""
+
+#: src/mainwindow.cpp:513
+#, kde-format
+msgctxt "@title:column"
+msgid "Signal After"
+msgstr ""
+
+#: src/mainwindow.cpp:514
+#, kde-format
+msgctxt "@title:column"
+msgid "Notes"
+msgstr ""
+
+#: src/mainwindow.cpp:516
+#, kde-format
+msgctxt "@title:tab"
+msgid "Roams"
+msgstr ""
+
+#: src/mainwindow.cpp:523 src/mainwindow.cpp:736 src/networkmodel.cpp:206
+#, kde-format
+msgctxt "@title:column"
+msgid "BSSID"
+msgstr ""
+
+#: src/mainwindow.cpp:523 src/mainwindow.cpp:702
+#, kde-format
+msgctxt "@title:column"
+msgid "Details"
+msgstr ""
+
+#: src/mainwindow.cpp:523
+#, kde-format
+msgctxt "@title:column"
+msgid "Event"
+msgstr ""
+
+#: src/mainwindow.cpp:525
+#, kde-format
+msgctxt "@title:tab"
+msgid "MLME Events"
+msgstr ""
+
+#: src/mainwindow.cpp:549
+#, kde-format
+msgctxt "@item:inlistbox channel width"
+msgid "%1 MHz"
+msgstr ""
+
+#: src/mainwindow.cpp:551
+#, kde-format
+msgid ""
+"Channel width you plan to use; the advice looks for free blocks of this width"
+msgstr ""
+
+#: src/mainwindow.cpp:555
+#, kde-format
+msgctxt "@option:check"
+msgid "Show hidden networks"
+msgstr ""
+
+#: src/mainwindow.cpp:566
+#, kde-format
+msgctxt "@label:listbox"
+msgid "Plan for width:"
+msgstr ""
+
+#: src/mainwindow.cpp:567
+#, kde-format
+msgctxt "@label:listbox"
+msgid "Highlight:"
+msgstr ""
+
+#: src/mainwindow.cpp:616
+#, kde-format
+msgctxt "@item:inlistbox band (network count)"
+msgid "%2 (%1 network)"
+msgid_plural "%2 (%1 networks)"
+msgstr[0] ""
+msgstr[1] ""
+
+#: src/mainwindow.cpp:630
+#, kde-format
+msgctxt "@item:inlistbox no highlight"
+msgid "All networks"
+msgstr ""
+
+#: src/mainwindow.cpp:651
+#, kde-format
+msgid "No %1 MHz channels available in this band."
+msgstr ""
+
+#: src/mainwindow.cpp:658
+#, kde-format
+msgctxt ""
+"@info channel advice item: channel, interference, overlapping network count"
+msgid "<b>%1</b> (%2, %3)"
+msgstr ""
+
+#: src/mainwindow.cpp:660
+#, kde-format
+msgid "%1 dBm"
+msgstr ""
+
+#: src/mainwindow.cpp:660
+#, kde-format
+msgid "free"
+msgstr ""
+
+#: src/mainwindow.cpp:661
+#, kde-format
+msgid "%1 network"
+msgid_plural "%1 networks"
+msgstr[0] ""
+msgstr[1] ""
+
+#: src/mainwindow.cpp:663
+#, kde-format
+msgctxt "@info suffix for radar channels"
+msgid " DFS"
+msgstr ""
+
+#: src/mainwindow.cpp:667
+#, kde-format
+msgctxt "@info"
+msgid "Least used %1 MHz channels: %2"
+msgstr ""
+
+#: src/mainwindow.cpp:669
+#, kde-format
+msgid ""
+"Only 1, 6 and 11 are considered: other 2.4 GHz channels overlap with them."
+msgstr ""
+
+#: src/mainwindow.cpp:673
+#, kde-format
+msgid ""
+"DFS channels need radar detection: the AP waits up to a minute before "
+"transmitting and must move on radar."
+msgstr ""
+
+#: src/mainwindow.cpp:702
+#, kde-format
+msgctxt "@title:column"
+msgid "Finding"
+msgstr ""
+
+#: src/mainwindow.cpp:702
+#, kde-format
+msgctxt "@title:column"
+msgid "Scope"
+msgstr ""
+
+#: src/mainwindow.cpp:712
+#, kde-format
+msgctxt "@title:window"
+msgid "Heatmap"
+msgstr ""
+
+#: src/mainwindow.cpp:719
+#, kde-format
+msgctxt "@title:window"
+msgid "Measurement Points"
+msgstr ""
+
+#: src/mainwindow.cpp:725
+#, kde-format
+msgctxt "@title:column"
+msgid "#"
+msgstr ""
+
+#: src/mainwindow.cpp:725
+#, kde-format
+msgctxt "@title:column"
+msgid "Value"
+msgstr ""
+
+#: src/mainwindow.cpp:736
+#, kde-format
+msgctxt "@title:column"
+msgid "Ch"
+msgstr ""
+
+#: src/mainwindow.cpp:736 src/networkmodel.cpp:204
+#, kde-format
+msgctxt "@title:column"
+msgid "SSID"
+msgstr ""
+
+#: src/mainwindow.cpp:736 src/networkmodel.cpp:214
+#, kde-format
+msgctxt "@title:column"
+msgid "Signal"
+msgstr ""
+
+#: src/mainwindow.cpp:772
+#, kde-format
+msgctxt "@item interface (connected ssid)"
+msgid "%1 (%2)"
+msgstr ""
+
+#: src/mainwindow.cpp:777
+#, kde-format
+msgid "Cannot list wireless interfaces: %1"
+msgstr ""
+
+#: src/mainwindow.cpp:777
+#, kde-format
+msgid "No wireless interface in station mode was found."
+msgstr ""
+
+#: src/mainwindow.cpp:819
+#, kde-format
+msgctxt "@title:window"
+msgid "Untitled Survey"
+msgstr ""
+
+#: src/mainwindow.cpp:829
+#, kde-format
+msgid "The survey has unsaved changes. Do you want to save them?"
+msgstr ""
+
+#: src/mainwindow.cpp:830
+#, kde-format
+msgctxt "@title:window"
+msgid "Unsaved Changes"
+msgstr ""
+
+#: src/mainwindow.cpp:855
+#, kde-format
+msgctxt "@title:window"
+msgid "Open Survey"
+msgstr ""
+
+#: src/mainwindow.cpp:865
+#, kde-format
+msgid ""
+"Could not open %1:\n"
+"%2"
+msgstr ""
+
+#: src/mainwindow.cpp:885
+#, kde-format
+msgctxt "@title:window"
+msgid "Save Survey"
+msgstr ""
+
+#: src/mainwindow.cpp:899
+#, kde-format
+msgid ""
+"Could not save %1:\n"
+"%2"
+msgstr ""
+
+#: src/mainwindow.cpp:916
+#, kde-format
+msgctxt "@title:window"
+msgid "Load Floor Plan"
+msgstr ""
+
+#: src/mainwindow.cpp:918
+#, kde-format
+msgid "Images (%1)"
+msgstr ""
+
+#: src/mainwindow.cpp:926
+#, kde-format
+msgid ""
+"Could not load %1:\n"
+"%2"
+msgstr ""
+
+#: src/mainwindow.cpp:932
+#, kde-format
+msgid ""
+"The survey already has %1 measurement points. Their positions will not match "
+"a different floor plan."
+msgstr ""
+
+#: src/mainwindow.cpp:933
+#, kde-format
+msgctxt "@title:window"
+msgid "Replace Floor Plan"
+msgstr ""
+
+#: src/mainwindow.cpp:950
+#, kde-format
+msgid "A measurement is still in progress."
+msgstr ""
+
+#: src/mainwindow.cpp:956
+#, kde-format
+msgid "Measuring, stay at this spot…"
+msgstr ""
+
+#: src/mainwindow.cpp:1080
+#, kde-format
+msgctxt "@info:status"
+msgid "%1 access point"
+msgid_plural "%1 access points"
+msgstr[0] ""
+msgstr[1] ""
+
+#: src/mainwindow.cpp:1087
+#, kde-format
+msgid "Measurement %1 recorded."
+msgstr ""
+
+#: src/mainwindow.cpp:1088
+#, kde-format
+msgid ""
+"Measurement %1 recorded from cached results; the scan did not complete in "
+"time."
+msgstr ""
+
+#: src/mainwindow.cpp:1099
+#, kde-format
+msgctxt "@info:status"
+msgid "Scan failed"
+msgstr ""
+
+#: src/mainwindow.cpp:1114
+#, kde-format
+msgctxt "@info:status"
+msgid "%1: not connected"
+msgstr ""
+
+#: src/mainwindow.cpp:1115
+#, kde-format
+msgid ""
+"<b>Not connected.</b> Roaming events are still recorded once the interface "
+"associates."
+msgstr ""
+
+#: src/mainwindow.cpp:1126
+#, kde-format
+msgctxt "@info:status interface: ssid, bssid, channel, signal, bitrate"
+msgid "%1: %2 · %3 · channel %4 · %5 · %6 Mbit/s"
+msgstr ""
+
+#: src/mainwindow.cpp:1138
+#, kde-format
+msgid ""
+"<b>%1</b> on %2 · signal %3 (avg %4) · TX %5 Mbit/s, RX %6 Mbit/s · retries "
+"%7, failed %8, beacon loss %9<br/>Current AP: 802.11k %10 · 802.11v %11 · "
+"802.11r %12 · %13"
+msgstr ""
+
+#: src/mainwindow.cpp:1152
+#, kde-format
+msgid "not in last scan"
+msgstr ""
+
+#: src/mainwindow.cpp:1176
+#, kde-format
+msgctxt "@item suffix"
+msgid " (after disconnect)"
+msgstr ""
+
+#: src/mainwindow.cpp:1177 src/mainwindow.cpp:1178
+#, kde-format
+msgctxt "@item milliseconds"
+msgid "%1 ms"
+msgstr ""
+
+#: src/mainwindow.cpp:1195
+#, kde-format
+msgid "algorithm: %1"
+msgstr ""
+
+#: src/mainwindow.cpp:1198
+#, kde-format
+msgid "frequency %1 MHz"
+msgstr ""
+
+#: src/mainwindow.cpp:1198
+#, kde-format
+msgid "status %1"
+msgstr ""
+
+#: src/mainwindow.cpp:1201
+#, kde-format
+msgid "reason %1"
+msgstr ""
+
+#: src/mainwindow.cpp:1204
+#, kde-format
+msgid "initiated by AP"
+msgstr ""
+
+#: src/mainwindow.cpp:1207
+#, kde-format
+msgid "timed out"
+msgstr ""
+
+#: src/mainwindow.cpp:1264
+#, kde-format
+msgid "Nothing to report yet"
+msgstr ""
+
+#: src/mainwindow.cpp:1264
+#, kde-format
+msgid "Scan, take measurements or walk around to collect roaming data."
+msgstr ""
+
+#: src/mainwindow.cpp:1276
+#, kde-format
+msgid "Load a floor plan and take measurements before exporting a heatmap."
+msgstr ""
+
+#: src/mainwindow.cpp:1279
+#, kde-format
+msgctxt "@title:window"
+msgid "Export Heatmap"
+msgstr ""
+
+#: src/mainwindow.cpp:1279
+#, kde-format
+msgid "PNG Image (*.png)"
+msgstr ""
+
+#: src/mainwindow.cpp:1302
+#, kde-format
+msgid "Could not write %1."
+msgstr ""
+
+#: src/mainwindow.cpp:1308 src/mainwindow.cpp:1337
+#, kde-format
+msgid "CSV File (*.csv)"
+msgstr ""
+
+#: src/mainwindow.cpp:1308
+#, kde-format
+msgctxt "@title:window"
+msgid "Export Measurements"
+msgstr ""
+
+#: src/mainwindow.cpp:1337
+#, kde-format
+msgctxt "@title:window"
+msgid "Export Roaming Log"
+msgstr ""
+
+#: src/networkmodel.cpp:21
+#, kde-format
+msgctxt "@item feature not supported"
+msgid "No"
+msgstr ""
+
+#: src/networkmodel.cpp:21
+#, kde-format
+msgctxt "@item feature supported"
+msgid "Yes"
+msgstr ""
+
+#: src/networkmodel.cpp:87
+#, kde-format
+msgctxt "@item hidden network"
+msgid "(hidden)"
+msgstr ""
+
+#: src/networkmodel.cpp:95
+#, kde-format
+msgctxt "@item channel width"
+msgid "%1 MHz"
+msgstr ""
+
+#: src/networkmodel.cpp:101
+#, kde-format
+msgctxt "@item 802.11k"
+msgid "Neighbor report"
+msgstr ""
+
+#: src/networkmodel.cpp:101
+#, kde-format
+msgctxt "@item 802.11k"
+msgid "Yes"
+msgstr ""
+
+#: src/networkmodel.cpp:106
+#, kde-format
+msgctxt "@item 802.11r"
+msgid "Over DS"
+msgstr ""
+
+#: src/networkmodel.cpp:106
+#, kde-format
+msgctxt "@item 802.11r"
+msgid "Over the air"
+msgstr ""
+
+#: src/networkmodel.cpp:114
+#, kde-format
+msgctxt "@item percentage"
+msgid "%1%"
+msgstr ""
+
+#: src/networkmodel.cpp:118
+#, kde-format
+msgctxt "@item seconds ago"
+msgid "%1 s"
+msgstr ""
+
+#: src/networkmodel.cpp:174
+#, kde-format
+msgid "AKM suites: %1"
+msgstr ""
+
+#: src/networkmodel.cpp:174
+#, kde-format
+msgid "none"
+msgstr ""
+
+#: src/networkmodel.cpp:177
+#, kde-format
+msgid "Currently associated"
+msgstr ""
+
+#: src/networkmodel.cpp:208
+#, kde-format
+msgctxt "@title:column"
+msgid "Band"
+msgstr ""
+
+#: src/networkmodel.cpp:210
+#, kde-format
+msgctxt "@title:column"
+msgid "Channel"
+msgstr ""
+
+#: src/networkmodel.cpp:212
+#, kde-format
+msgctxt "@title:column"
+msgid "Width"
+msgstr ""
+
+#: src/networkmodel.cpp:216
+#, kde-format
+msgctxt "@title:column"
+msgid "Security"
+msgstr ""
+
+#: src/networkmodel.cpp:218
+#, kde-format
+msgctxt "@title:column"
+msgid "802.11k"
+msgstr ""
+
+#: src/networkmodel.cpp:220
+#, kde-format
+msgctxt "@title:column"
+msgid "802.11v"
+msgstr ""
+
+#: src/networkmodel.cpp:222
+#, kde-format
+msgctxt "@title:column"
+msgid "802.11r"
+msgstr ""
+
+#: src/networkmodel.cpp:224
+#, kde-format
+msgctxt "@title:column"
+msgid "Mobility Domain"
+msgstr ""
+
+#: src/networkmodel.cpp:226
+#, kde-format
+msgctxt "@title:column"
+msgid "Clients"
+msgstr ""
+
+#: src/networkmodel.cpp:228
+#, kde-format
+msgctxt "@title:column"
+msgid "Utilization"
+msgstr ""
+
+#: src/networkmodel.cpp:230
+#, kde-format
+msgctxt "@title:column"
+msgid "Standard"
+msgstr ""
+
+#: src/networkmodel.cpp:232
+#, kde-format
+msgctxt "@title:column"
+msgid "Last Seen"
+msgstr ""
+
+#: src/networkmodel.cpp:240
+#, kde-format
+msgid "Radio Resource Measurement: neighbour and beacon reports"
+msgstr ""
+
+#: src/networkmodel.cpp:242
+#, kde-format
+msgid "BSS Transition Management: network assisted roaming"
+msgstr ""
+
+#: src/networkmodel.cpp:244
+#, kde-format
+msgid "Fast BSS Transition: roaming without a full authentication"
+msgstr ""
+
+#: src/networkmodel.cpp:247
+#, kde-format
+msgid "From the BSS Load element, when the access point sends it"
+msgstr ""
+
+#: src/nl80211.cpp:107
+#, kde-format
+msgid "nl80211 is not available"
+msgstr ""
+
+#: src/nl80211.cpp:114
+#, kde-format
+msgid "Out of memory"
+msgstr ""
+
+#: src/nl80211.cpp:415
+#, kde-format
+msgid "Cannot connect to generic netlink"
+msgstr ""
+
+#: src/nl80211.cpp:424
+#, kde-format
+msgid "Cannot join nl80211 multicast group %1"
+msgstr ""
+
+#: src/roamingmonitor.cpp:34
+#, kde-format
+msgctxt "@item roam method"
+msgid "Failed"
+msgstr ""
+
+#: src/roamingmonitor.cpp:39
+#, kde-format
+msgctxt "@item roam method"
+msgid "Unknown (FT over DS or offloaded)"
+msgstr ""
+
+#: src/roamingmonitor.cpp:165
+#, kde-format
+msgid "Detected by polling; no MLME events were reported by the driver."
+msgstr ""
+
+#: src/roamingmonitor.cpp:192
+#, kde-format
+msgid "No successful (re)association within %1 seconds."
+msgstr ""
+
+#: src/roamingmonitor.cpp:288
+#, kde-format
+msgid "Association rejected with status %1"
+msgstr ""
+
+#: src/roamingmonitor.cpp:288
+#, kde-format
+msgid "Timed out"
+msgstr ""
+
+#: src/roamingmonitor.cpp:330
+#, kde-format
+msgid "Reconnected to the same access point."
+msgstr ""
+
+#: src/scanner.cpp:54 src/scanner.cpp:67
+#, kde-format
+msgid "No wireless interface selected."
+msgstr ""
+
+#: src/scanner.cpp:101
+#, kde-format
+msgid ""
+"Cannot start a scan on %1: %2. The interface is not managed by "
+"NetworkManager and a direct scan requires CAP_NET_ADMIN."
+msgstr ""
+
+#: src/signalchart.cpp:105
+#, kde-format
+msgctxt "@label axis seconds ago"
+msgid "-%1 s"
+msgstr ""
+
+#: src/signalchart.cpp:105
+#, kde-format
+msgctxt "@label axis"
+msgid "now"
+msgstr ""
+
+#: src/survey.cpp:305
+#, kde-format
+msgid "This is not a SignalSquirrel survey."
+msgstr ""
+
+#: src/survey.cpp:312
+#, kde-format
+msgid "This survey was saved by a newer version of SignalSquirrel."
+msgstr ""
+
+#: src/wifitypes.cpp:66
+#, kde-format
+msgctxt "@item unknown band"
+msgid "Unknown"
+msgstr ""
+
+#: src/wifitypes.cpp:72
+#, kde-format
+msgctxt "@item security"
+msgid "Open"
+msgstr ""
+
+#: src/wifitypes.cpp:104
+#, kde-format
+msgctxt "@item 802.11 auth algorithm"
+msgid "Open System"
+msgstr ""
+
+#: src/wifitypes.cpp:106
+#, kde-format
+msgctxt "@item 802.11 auth algorithm"
+msgid "Shared Key"
+msgstr ""
+
+#: src/wifitypes.cpp:108
+#, kde-format
+msgctxt "@item 802.11 auth algorithm"
+msgid "Fast Transition (802.11r)"
+msgstr ""
+
+#: src/wifitypes.cpp:114
+#, kde-format
+msgctxt "@item unknown auth algorithm"
+msgid "Unknown"
+msgstr ""
+
+#: src/wifitypes.cpp:122
+#, kde-format
+msgctxt "@item mlme event"
+msgid "Authenticate"
+msgstr ""
+
+#: src/wifitypes.cpp:124
+#, kde-format
+msgctxt "@item mlme event"
+msgid "Associate"
+msgstr ""
+
+#: src/wifitypes.cpp:126
+#, kde-format
+msgctxt "@item mlme event"
+msgid "Connect"
+msgstr ""
+
+#: src/wifitypes.cpp:128
+#, kde-format
+msgctxt "@item mlme event"
+msgid "Roam"
+msgstr ""
+
+#: src/wifitypes.cpp:130
+#, kde-format
+msgctxt "@item mlme event"
+msgid "Disconnect"
+msgstr ""
+
+#: src/wifitypes.cpp:132
+#, kde-format
+msgctxt "@item mlme event"
+msgid "Deauthenticate"
+msgstr ""
+
+#: src/wifitypes.cpp:134
+#, kde-format
+msgctxt "@item mlme event"
+msgid "Disassociate"
+msgstr ""
+
+#: src/wifitypes.cpp:136
+#, kde-format
+msgctxt "@item mlme event"
+msgid "Port authorized"
+msgstr ""
+
+#: src/wifitypes.cpp:138
+#, kde-format
+msgctxt "@item mlme event"
+msgid "Channel switch"
+msgstr ""

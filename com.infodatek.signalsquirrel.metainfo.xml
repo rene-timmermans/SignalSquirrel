@@ -5,8 +5,10 @@
   <project_license>GPL-3.0-or-later</project_license>
   <name>SignalSquirrel</name>
   <summary>Wi-Fi site survey, heatmaps and roaming diagnostics</summary>
+  <summary xml:lang="nl">Wifi-sitesurvey, heatmaps en roamingdiagnose</summary>
   <description>
     <p>SignalSquirrel measures Wi-Fi coverage on a floor plan, renders heatmaps and analyses 802.11k, 802.11v and 802.11r roaming behaviour.</p>
+    <p xml:lang="nl">SignalSquirrel meet de wifidekking op een plattegrond, maakt heatmaps en analyseert het roaminggedrag met 802.11k, 802.11v en 802.11r.</p>
   </description>
   <developer id="com.infodatek">
     <name>René Timmermans</name>
@@ -20,6 +22,18 @@
   </categories>
   <launchable type="desktop-id">com.infodatek.signalsquirrel.desktop</launchable>
   <releases>
+    <release version="0.3.0" date="2026-12-02">
+      <description>
+        <p>Dutch translation, language choice and a built-in handbook.</p>
+        <ul>
+          <li>Complete Dutch translation; Settings, Language switches between the system language, English and Dutch</li>
+          <li>Searchable handbook in its own window, in English and Dutch, describing every function</li>
+          <li>Closed panels can be shown again from the View menu</li>
+          <li>Report Bug and Donate removed from the Help menu</li>
+          <li>The Fit to Page toolbar button is back</li>
+        </ul>
+      </description>
+    </release>
     <release version="0.2.1" date="2026-12-02">
       <description>
         <p>Application icon and distribution packages.</p>

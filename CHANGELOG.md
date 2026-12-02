@@ -1,5 +1,29 @@
 # Changelog
 
+## 0.3.0 (2026-12-02)
+
+### Added
+
+- Dutch translation of the whole application, and *Settings > Language* to
+  choose between the system language, English and Nederlands. The application
+  restarts after a change so menus, dialogs and the KDE and Qt components all
+  follow the choice; the open survey is reopened.
+- SignalSquirrel Handbook (F1): searchable manual in its own window, in English
+  and Dutch, with contents, Previous/Next and highlighted search matches. It
+  replaces the link to docs.kde.org.
+- *View > Show Heatmap Panel* and *Show Measurement Points Panel* to bring back a
+  closed panel.
+- Dutch name and description in the desktop file and metainfo.
+
+### Changed
+
+- The Help menu no longer shows *Report Bug* and *Donate*.
+
+### Fixed
+
+- The *Fit to Page* toolbar button was missing (wrong action name).
+- Four netlink error messages were not translatable.
+
 ## 0.2.1 (2026-12-02)
 
 ### Added

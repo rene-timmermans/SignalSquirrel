@@ -4,8 +4,10 @@
 #include "channelplan.h"
 #include "diagnostics.h"
 #include "floorplanview.h"
+#include "handbookwindow.h"
 #include "heatmap.h"
 #include "heatmappanel.h"
+#include "language.h"
 #include "networkmodel.h"
 #include "nl80211.h"
 #include "roamingmonitor.h"
@@ -36,6 +38,7 @@
 #include <QLabel>
 #include <QLineEdit>
 #include <QPainter>
+#include <QProcess>
 #include <QPushButton>
 #include <QSaveFile>
 #include <QSortFilterProxyModel>
@@ -194,6 +197,7 @@ MainWindow::MainWindow(QWidget *parent)
     });
 
     setupGUI(Default);
+    setupHelpMenu();
     updateCaption();
     populateInterfaces();
 
@@ -202,7 +206,11 @@ MainWindow::MainWindow(QWidget *parent)
     }
 }
 
-MainWindow::~MainWindow() = default;
+MainWindow::~MainWindow()
+{
+    // The handbook is a top-level window of its own, not a child.
+    delete m_handbook;
+}
 
 // ---------------------------------------------------------------------------
 // UI construction
@@ -294,6 +302,95 @@ void MainWindow::setupActions()
     connect(chartWindow, &KSelectAction::indexTriggered, this, [this, spans](int index) {
         m_chart->setWindowSeconds(spans.value(index, 300));
     });
+
+    // Panels: closed docks can always be brought back from the View menu.
+    QAction *heatmapPanel = m_heatmapDock->toggleViewAction();
+    heatmapPanel->setText(i18nc("@action:inmenu", "Show &Heatmap Panel"));
+    heatmapPanel->setIcon(QIcon::fromTheme(u"view-sidetree"_s));
+    ac->addAction(u"show_heatmap_panel"_s, heatmapPanel);
+    QAction *pointsPanel = m_pointsDock->toggleViewAction();
+    pointsPanel->setText(i18nc("@action:inmenu", "Show &Measurement Points Panel"));
+    pointsPanel->setIcon(QIcon::fromTheme(u"view-list-details"_s));
+    ac->addAction(u"show_points_panel"_s, pointsPanel);
+
+    // Language: replaces KDE's generic dialog, which lists languages this
+    // application has no translation for.
+    auto *language = new KSelectAction(QIcon::fromTheme(u"preferences-desktop-locale"_s), i18nc("@action", "&Language"), this);
+    const auto choices = Language::choices();
+    const QString current = Language::current();
+    for (const auto &choice : choices) {
+        QAction *item = language->addAction(choice.name);
+        item->setData(choice.code);
+        if (choice.code == current) {
+            language->setCurrentAction(item);
+        }
+    }
+    if (!language->currentAction()) {
+        language->setCurrentItem(0);
+    }
+    ac->addAction(u"options_language"_s, language);
+    connect(language, &KSelectAction::actionTriggered, this, [this](QAction *item) {
+        changeLanguage(item->data().toString());
+    });
+}
+
+void MainWindow::setupHelpMenu()
+{
+    KActionCollection *ac = actionCollection();
+    // Not part of this application: no KDE bug tracker, no donations, and the
+    // language is chosen in Settings > Language.
+    for (const auto name : {KStandardAction::ReportBug, KStandardAction::Donate, KStandardAction::SwitchApplicationLanguage}) {
+        if (QAction *action = ac->action(KStandardAction::name(name))) {
+            action->setVisible(false);
+            action->setEnabled(false);
+        }
+    }
+    // The handbook ships with the application instead of docs.kde.org.
+    if (QAction *contents = ac->action(KStandardAction::name(KStandardAction::HelpContents))) {
+        disconnect(contents, &QAction::triggered, nullptr, nullptr);
+        contents->setText(i18nc("@action:inmenu", "SignalSquirrel &Handbook"));
+        connect(contents, &QAction::triggered, this, &MainWindow::showHandbook);
+    }
+}
+
+HandbookWindow *MainWindow::showHandbook()
+{
+    if (!m_handbook) {
+        m_handbook = new HandbookWindow;
+    }
+    m_handbook->show();
+    m_handbook->raise();
+    m_handbook->activateWindow();
+    return m_handbook;
+}
+
+void MainWindow::changeLanguage(const QString &code)
+{
+    if (code == Language::current()) {
+        return;
+    }
+    Language::setCurrent(code);
+    const auto answer = KMessageBox::questionTwoActions(this,
+                                                        i18n("SignalSquirrel restarts to show every part of the window in the new language. Restart now?"),
+                                                        i18nc("@title:window", "Change Language"),
+                                                        KGuiItem(i18nc("@action:button", "Restart Now"), u"view-refresh"_s),
+                                                        KGuiItem(i18nc("@action:button", "Later"), u"chronometer"_s));
+    if (answer != KMessageBox::PrimaryAction || !queryClose()) {
+        return;
+    }
+    // queryClose() saved or discarded the changes; do not ask a second time.
+    m_survey->setModified(false);
+    QProcess process;
+    process.setProgram(QCoreApplication::applicationFilePath());
+    if (!m_currentPath.isEmpty()) {
+        process.setArguments({m_currentPath});
+    }
+    process.setProcessEnvironment(Language::originalEnvironment());
+    if (!process.startDetached()) {
+        showMessage(i18n("Could not restart SignalSquirrel. The new language is used the next time it starts."), KMessageWidget::Warning);
+        return;
+    }
+    close();
 }
 
 QWidget *MainWindow::createSurveyPage()
@@ -613,12 +710,14 @@ QWidget *MainWindow::createDiagnosticsPage()
 void MainWindow::createDocks()
 {
     auto *heatDock = new QDockWidget(i18nc("@title:window", "Heatmap"), this);
+    m_heatmapDock = heatDock;
     heatDock->setObjectName(u"heatmapDock"_s);
     m_heatmapPanel = new HeatmapPanel(m_survey, heatDock);
     heatDock->setWidget(m_heatmapPanel);
     addDockWidget(Qt::RightDockWidgetArea, heatDock);
 
     auto *pointsDock = new QDockWidget(i18nc("@title:window", "Measurement Points"), this);
+    m_pointsDock = pointsDock;
     pointsDock->setObjectName(u"pointsDock"_s);
     auto *splitter = new QSplitter(Qt::Vertical, pointsDock);
     m_pointList = new QTreeWidget(splitter);

@@ -1,6 +1,6 @@
 # Maintainer: René Timmermans <rene.timmermans@gmail.com>
 pkgname=signalsquirrel
-pkgver=0.2.1
+pkgver=0.3.0
 pkgrel=1
 pkgdesc="Wi-Fi site survey, heatmaps and 802.11k/v/r roaming diagnostics for KDE Plasma"
 arch=('x86_64')
@@ -9,7 +9,7 @@ license=('GPL-3.0-or-later')
 depends=('qt6-base' 'kcoreaddons' 'ki18n' 'kxmlgui' 'kconfigwidgets' 'kwidgetsaddons'
          'kiconthemes' 'kcrash' 'networkmanager-qt' 'libnl' 'networkmanager'
          'gcc-libs' 'glibc' 'hicolor-icon-theme')
-makedepends=('cmake' 'extra-cmake-modules' 'ninja')
+makedepends=('cmake' 'extra-cmake-modules' 'ninja' 'gettext')
 optdepends=('breeze: native Plasma style and icons')
 # The repository is private, so the source tarball is made locally with
 # scripts/package.sh (git archive) and placed next to this PKGBUILD.

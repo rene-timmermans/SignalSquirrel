@@ -1,0 +1,281 @@
+<html><body>
+<h1><a name="contents">SignalSquirrel Handbook</a></h1>
+<p>SignalSquirrel measures Wi-Fi coverage on a floor plan, turns the measurements into heatmaps, shows which channels are free and follows your connection while you walk around, to explain how and how well the network lets clients roam with 802.11k, 802.11v and 802.11r.</p>
+<p><i>Search with Ctrl+F or the search field at the top: every match is highlighted, F3 goes to the next match and Shift+F3 to the previous one. Previous and Next step through the topics, Contents brings you back here. The window can stay open next to your work.</i></p>
+
+<h2>Contents</h2>
+<ol>
+<li><a href="#ch-intro">Introduction</a></li>
+<li><a href="#ch-start">Your first survey in six steps</a></li>
+<li><a href="#ch-window">The main window</a></li>
+<li><a href="#ch-survey">Site Survey: floor plan and measurements</a>
+<ul><li><a href="#ch-floorplan">The floor plan</a></li><li><a href="#ch-measuring">Taking measurements</a></li><li><a href="#ch-points">The Measurement Points panel</a></li><li><a href="#ch-scanning">Scanning and the interface</a></li></ul></li>
+<li><a href="#ch-heatmap">The Heatmap panel</a></li>
+<li><a href="#ch-networks">Networks</a></li>
+<li><a href="#ch-channels">Channels: finding a free channel</a></li>
+<li><a href="#ch-roaming">Roaming</a>
+<ul><li><a href="#ch-chart">The signal chart</a></li><li><a href="#ch-roams">The Roams list</a></li><li><a href="#ch-events">MLME Events</a></li><li><a href="#ch-detection">How roams are detected</a></li></ul></li>
+<li><a href="#ch-diagnostics">Diagnostics</a></li>
+<li><a href="#ch-files">Files and export</a></li>
+<li><a href="#ch-menus">All menu commands</a></li>
+<li><a href="#ch-settings">Settings and language</a></li>
+<li><a href="#ch-background">Background: signal levels and 802.11k/v/r</a></li>
+<li><a href="#ch-trouble">Troubleshooting</a></li>
+</ol>
+
+<h2><a name="ch-intro">1. Introduction</a></h2>
+<p>With SignalSquirrel you can:</p>
+<ul>
+<li>walk through a building with a laptop and record, on a floor plan, which access points are received where and how strongly;</li>
+<li>show that as a <b>heatmap</b>: coverage, the second best access point for roaming, the number of overlapping access points, the reach of a single access point or the quality of your own connection;</li>
+<li>see every network around you with its security and its support for 802.11k, 802.11v and 802.11r;</li>
+<li>find the <b>least used channels</b> for a new access point, per band and channel width;</li>
+<li>follow your connection live and record every <b>roam</b>: how long it took, which method was used and whether the connection was lost first;</li>
+<li>get a list of <b>findings</b>: configuration mistakes, weak coverage, slow roams, ping-pong roaming and sticky clients.</li>
+</ul>
+<p><b>Requirements.</b> A wireless interface in station (client) mode and NetworkManager, which SignalSquirrel asks to scan, so no administrator rights are needed. Roaming events come straight from the Linux kernel (nl80211).</p>
+
+<h2><a name="ch-start">2. Your first survey in six steps</a></h2>
+<ol>
+<li>Choose the <b>interface</b> in the toolbar, if you have more than one. SignalSquirrel scans immediately and fills the Networks and Channels tabs.</li>
+<li>Click <b>Load Floor Plan</b> and choose an image of the building: a scan, a PDF export or a photo of the evacuation plan will do. Measure Mode switches on by itself.</li>
+<li>Walk to a spot, find that spot on the plan and <b>click it</b>. Stay there until the status bar says <i>Measurement 1 recorded</i>; that takes a few seconds.</li>
+<li>Repeat this throughout the building, every few metres and especially at the edges, in corridors and in meeting rooms. The heatmap grows with every point.</li>
+<li>Choose in the <b>Heatmap</b> panel what to show, for example <i>Signal strength (best AP)</i> for one network.</li>
+<li><b>Save</b> the survey (Ctrl+S) and read the <b>Diagnostics</b> tab. Export the heatmap as an image for a report.</li>
+</ol>
+
+<h2><a name="ch-window">3. The main window</a></h2>
+<ul>
+<li><b>Menu bar</b>: File, View, Survey, Roaming, Settings and Help. Every command is described in <a href="#ch-menus">All menu commands</a>.</li>
+<li><b>Toolbar</b>: Open, Save, Load Floor Plan, Measure Mode, Scan Now, Scan Continuously, the interface selector and the zoom buttons. Change it with <i>Settings &gt; Configure Toolbars</i>.</li>
+<li><b>Tabs</b>: Site Survey, Networks, Channels, Roaming and Diagnostics.</li>
+<li><b>Panels</b> on the right, only on the Site Survey tab: <i>Heatmap</i> and <i>Measurement Points</i>. Drag them by their title to another side or out of the window. A closed panel comes back with <i>View &gt; Show Heatmap Panel</i> or <i>Show Measurement Points Panel</i>.</li>
+<li><b>Status bar</b>: on the left your connection (interface, SSID, BSSID, channel, signal and transmit rate), on the right the scan status and the number of access points found.</li>
+<li><b>Message bar</b>: problems, such as a scan that failed, appear in a coloured bar at the top. Close it with the cross.</li>
+</ul>
+
+<h2><a name="ch-survey">4. Site Survey: floor plan and measurements</a></h2>
+<h3><a name="ch-floorplan">4.1 The floor plan</a></h3>
+<ul>
+<li><b>Load Floor Plan</b> (Ctrl+Shift+I) accepts every common image format. The rotation stored in a photo is applied. The first plan also gives the survey its name.</li>
+<li>Loading another plan when there are already measurements asks for confirmation: the points keep their position in pixels and will no longer match the building.</li>
+<li><b>Zoom</b> with Ctrl and the mouse wheel, with Zoom In (Ctrl++) and Zoom Out (Ctrl+-), with <i>Fit to Page</i> or with <i>Zoom to Actual Size</i> (Ctrl+0).</li>
+<li><b>Move</b> the plan by dragging it while Measure Mode is off, or with the scroll bars.</li>
+</ul>
+<h3><a name="ch-measuring">4.2 Taking measurements</a></h3>
+<ul>
+<li>Switch on <b>Measure Mode</b> (M). The cursor becomes a cross and every click on the plan starts a measurement on that spot.</li>
+<li>A measurement starts a scan. A grey marker shows the spot until the scan is done; the status bar says <i>Measuring, stay at this spot</i>. Only one measurement can run at a time.</li>
+<li>A measurement stores every access point that was received, with its signal, plus your own connection: the access point you are connected to, its signal and the transmit rate.</li>
+<li>If the scan does not finish within ten seconds, the most recent scan results are used and the status bar says so. Measure that spot again if it matters.</li>
+<li>Clicking an existing marker selects it, also in Measure Mode.</li>
+</ul>
+<h3><a name="ch-points">4.3 The Measurement Points panel</a></h3>
+<ul>
+<li>The upper list shows every point with its number, time and the value of the current heatmap metric. Click a point to select it on the plan.</li>
+<li>The lower list shows everything measured at the selected point, strongest first. The access point you were connected to is in <b>bold</b>.</li>
+<li>Delete the selected point with <b>Delete Measurement Point</b> (Del), or right-click a marker on the plan.</li>
+<li>On the plan, markers have the colour of their value; grey means there is no value for the current choice. With <i>Show values at points</i> the number is printed next to each marker.</li>
+</ul>
+<h3><a name="ch-scanning">4.4 Scanning and the interface</a></h3>
+<ul>
+<li><b>Interface</b> in the toolbar lists the wireless interfaces in station mode, with the network they are connected to. The choice is remembered.</li>
+<li><b>Scan Now</b> (F5) asks NetworkManager for a fresh scan. The Networks, Channels and Diagnostics tabs are updated afterwards.</li>
+<li><b>Scan Continuously</b> repeats that every 15 seconds, useful on the Channels tab or while walking around.</li>
+<li>NetworkManager limits how often scans may be requested. When it refuses, SignalSquirrel waits briefly for results that are still coming in. Without NetworkManager, a direct scan needs the CAP_NET_ADMIN capability.</li>
+</ul>
+
+<h2><a name="ch-heatmap">5. The Heatmap panel</a></h2>
+<p>The heatmap fills the space between measurement points: nearby points weigh more than distant ones (inverse distance weighting), and the colour fades out at the edge of the measured area.</p>
+<ul>
+<li><b>Show</b> chooses what the colours mean:
+<ul>
+<li><i>Signal strength (best AP)</i>: the strongest access point at each spot. This is coverage.</li>
+<li><i>Roaming candidate (2nd best AP)</i>: the second strongest access point. A client can only roam smoothly where this is good as well. Spots with fewer than two access points count as -100 dBm.</li>
+<li><i>AP overlap (count above threshold)</i>: how many access points are at least as strong as the threshold. Two or more means redundancy and room to roam.</li>
+<li><i>Single access point (BSSID)</i>: the reach of one access point. Choose it under <b>Access point</b>, or double-click it on the Networks tab.</li>
+<li><i>Associated link</i>: the signal of the connection your laptop actually had at each spot.</li>
+</ul></li>
+<li><b>Network</b> limits the metrics to one SSID, or uses all networks.</li>
+<li><b>Band</b>: all bands, or only 2.4, 5 or 6 GHz.</li>
+<li><b>Threshold</b> (-65 to -75 dBm, default -67 dBm): the minimum signal for voice quality. It is used for AP overlap and for the coverage findings on the Diagnostics tab.</li>
+<li><b>Opacity</b>: how strongly the heatmap covers the floor plan.</li>
+<li><b>Spread</b>: how far each measurement reaches, as a percentage of the floor plan's diagonal. Larger fills gaps, smaller is more honest when points are far apart.</li>
+<li><b>Show values at points</b>: prints the value next to each marker.</li>
+</ul>
+<p>The <b>legend</b> below shows the scale. For signal: red -90, orange -80, yellow -70, green -60 and turquoise -45 dBm or better. For overlap: red 0 up to turquoise 4 or more access points.</p>
+
+<h2><a name="ch-networks">6. Networks</a></h2>
+<p>Every access point from the most recent scan, one row per BSSID. The access point you are connected to is in <b>bold</b>. Click a column header to sort, and type in the filter field to search all columns at once. <b>Double-click</b> a row to see the reach of that access point on the heatmap.</p>
+<table width="100%" border="1" cellspacing="0" cellpadding="4" style="border-collapse: collapse; border-color: #8c8c8c;">
+<tr><th>Column</th><th>Meaning</th></tr>
+<tr><td>SSID</td><td>Network name; <i>(hidden)</i> when the access point does not broadcast it. The icon shows the signal level.</td></tr>
+<tr><td>BSSID</td><td>The MAC address of the radio.</td></tr>
+<tr><td>Band, Channel, Width</td><td>2.4, 5 or 6 GHz, the primary channel and the total channel width.</td></tr>
+<tr><td>Signal</td><td>Received signal in dBm, coloured like the heatmap.</td></tr>
+<tr><td>Security</td><td>For example WPA2-Personal, WPA3-Personal or WPA2-Enterprise. The tooltip lists the AKM suites.</td></tr>
+<tr><td>802.11k</td><td><i>Neighbor report</i> when the access point can tell clients about its neighbours, <i>Yes</i> when it supports radio measurements without neighbour reports.</td></tr>
+<tr><td>802.11v</td><td><i>Yes</i> when the access point supports BSS Transition Management.</td></tr>
+<tr><td>802.11r</td><td><i>Over the air</i> or <i>Over DS</i> when Fast Transition is offered.</td></tr>
+<tr><td>Mobility Domain</td><td>The FT mobility domain in four hexadecimal digits, written the way hostapd does.</td></tr>
+<tr><td>Clients, Utilization</td><td>Number of clients and airtime in use, when the access point sends a BSS Load element.</td></tr>
+<tr><td>Standard</td><td>802.11a/b/g, n (Wi-Fi 4), ac (Wi-Fi 5), ax (Wi-Fi 6/6E) or be (Wi-Fi 7).</td></tr>
+<tr><td>Last Seen</td><td>Seconds since the access point was last heard.</td></tr>
+</table>
+
+<h2><a name="ch-channels">7. Channels: finding a free channel</a></h2>
+<p>A graph of the spectrum, like a Wi-Fi analyser app. Every network is a shape: its width is the channel width, its height the signal. Each SSID has its own colour and its name is shown once per channel.</p>
+<ul>
+<li><b>Band</b>: 2.4, 5 or 6 GHz, with the number of networks per band. Until you choose, the band of your current connection is shown.</li>
+<li><b>Plan for width</b>: the channel width you want to use (20, 40, 80 or 160 MHz). In 2.4 GHz this is always 20 MHz.</li>
+<li><b>Highlight</b>: shows one SSID in colour and the others greyed out.</li>
+<li><b>Show hidden networks</b>: also draws networks without a name.</li>
+<li>Hover over a shape for SSID, BSSID, channel, width and signal.</li>
+</ul>
+<p><b>The advice</b> above the graph lists the three least used channels, with the interference on them (or <i>free</i>) and how many networks overlap. Green bands along the axis mark the recommended channels; only alternatives within 6 dB of the best are marked. How it is calculated:</p>
+<ul>
+<li>For every possible channel block of the chosen width, the signal of every overlapping network is added up, weighted by how much it overlaps. Lowest total wins; with equal totals, fewer networks wins.</li>
+<li>In 2.4 GHz only channels 1, 6 and 11 are considered, because the others overlap with them.</li>
+<li>In 5 and 6 GHz only properly aligned 40, 80 and 160 MHz blocks are considered. At 20 MHz in 6 GHz only the preferred scanning channels (PSC) are offered.</li>
+<li>Channels 52 to 144 are marked <b>DFS</b>: an access point must listen for radar for up to a minute before transmitting there and must move when it detects radar.</li>
+</ul>
+
+<h2><a name="ch-roaming">8. Roaming</a></h2>
+<p>At the top a summary of the current connection: SSID, BSSID, signal and average signal, transmit and receive rate, retries, failed transmissions, lost beacons, and whether the current access point supports 802.11k, v and r.</p>
+<h3><a name="ch-chart">8.1 The signal chart</a></h3>
+<ul>
+<li>The line is the signal of your connection over time. It breaks when you change access point or lose the connection.</li>
+<li>The coloured bands show the quality: green above -67 dBm, yellow down to -70, orange down to -80, red below.</li>
+<li>Dashed vertical lines mark roams: in the highlight colour when they succeeded, orange for a hard roam, red when they failed.</li>
+<li>Choose how much time the chart shows with <i>View &gt; Chart Time Span</i>: 1, 5, 15 minutes or 1 hour. The last four hours are kept.</li>
+</ul>
+<h3><a name="ch-roams">8.2 The Roams list</a></h3>
+<table width="100%" border="1" cellspacing="0" cellpadding="4" style="border-collapse: collapse; border-color: #8c8c8c;">
+<tr><th>Column</th><th>Meaning</th></tr>
+<tr><td>Time</td><td>When the roam happened. The icon is green for a good roam, a warning for a hard or slow roam (over 100 ms), red for a failed one.</td></tr>
+<tr><td>From, To</td><td>BSSID of the old and the new access point.</td></tr>
+<tr><td>Method</td><td>The authentication used: <i>Open System</i> (full authentication, after which the 4-way handshake follows), <i>Fast Transition (802.11r)</i>, <i>SAE</i> (WPA3) or <i>FILS</i>. <i>Unknown (FT over DS or offloaded)</i> when the driver reported no authentication. <i>(after disconnect)</i> marks a hard roam.</td></tr>
+<tr><td>Duration</td><td>From the first authentication or association frame to the association with the new access point.</td></tr>
+<tr><td>Authorized</td><td>From the association until the connection could carry data again (key handshake finished).</td></tr>
+<tr><td>Signal Before, Signal After</td><td>The last signal from the old access point and the first from the new one.</td></tr>
+<tr><td>Notes</td><td>Extra information, such as a timeout or a rejection status.</td></tr>
+</table>
+<h3><a name="ch-events">8.3 MLME Events</a></h3>
+<p>The raw events from the kernel, for when you want to see exactly what happened: Authenticate, Associate, Connect, Roam, Disconnect, Deauthenticate, Disassociate, Port authorized and Channel switch, with the BSSID and details such as the algorithm, the status or reason code and whether the access point started it.</p>
+<h3><a name="ch-detection">8.4 How roams are detected</a></h3>
+<ul>
+<li>SignalSquirrel listens to the kernel's wireless events and reads the connection twice per second. When a driver reports no events, a change of BSSID is still noticed by this polling, and the roam is noted as such.</li>
+<li>A <b>hard roam</b> is one where the connection was lost (deauthentication or disassociation by the access point, or a lost link) before the client connected to the next access point.</li>
+<li>When Linux leaves the old access point itself on its way to a new one, that is a normal roam, as long as the new connection follows within a second.</li>
+<li>A roam <b>fails</b> when the association is rejected or when no association succeeds within 15 seconds.</li>
+<li>A <b>sticky client</b> warning appears when your connection has been at -72 dBm or weaker for ten seconds while a scan of less than a minute old saw another access point of the same network at least 8 dB stronger. At most one warning per minute.</li>
+<li><b>Clear Roaming Log</b> empties the chart, the Roams and MLME Events lists and the sticky client warnings. Roaming data is not saved in the survey file; export it as CSV to keep it.</li>
+</ul>
+
+<h2><a name="ch-diagnostics">9. Diagnostics</a></h2>
+<p>Findings from the scan results, the measurements and the roaming log together. Choose one network under <b>Network</b> or look at all of them. Errors come first, then warnings, information and finally what is in order.</p>
+<table width="100%" border="1" cellspacing="0" cellpadding="4" style="border-collapse: collapse; border-color: #8c8c8c;">
+<tr><th>Finding</th><th>When</th></tr>
+<tr><td>802.11k, 802.11v, 802.11r advertised by all access points</td><td>In order: every access point of the network offers it.</td></tr>
+<tr><td>… inconsistent: x of y access points</td><td>Warning: some access points offer it and some do not. Access points with the same SSID should share one configuration.</td></tr>
+<tr><td>… not advertised / 802.11r not enabled</td><td>Information when the network has several access points; for 802.11r with 802.1X (Enterprise) a warning, because every roam then needs the RADIUS server.</td></tr>
+<tr><td>802.11k without neighbour reports</td><td>Warning: radio measurements are offered, neighbour reports are not.</td></tr>
+<tr><td>Mobility Domain without FT key management, or FT key management without Mobility Domain</td><td>Error: an incomplete 802.11r configuration that can break roaming or even associating.</td></tr>
+<tr><td>Multiple mobility domains</td><td>Warning: Fast Transition only works within one mobility domain.</td></tr>
+<tr><td>Mixed security settings</td><td>Warning: access points of one network offer different security.</td></tr>
+<tr><td>High channel utilisation</td><td>Warning: an access point reports 70% or more airtime in use.</td></tr>
+<tr><td>Weak coverage / Coverage above threshold</td><td>Needs at least three measurement points with the network. Weak spots are below the threshold of the Heatmap panel; at more than one in five points this is an error.</td></tr>
+<tr><td>Little roaming overlap</td><td>Information: at more than half of the points there is no second access point stronger than -75 dBm.</td></tr>
+<tr><td>Roam failed, Hard roam, Slow roam</td><td>From the Roams list. A roam over 100 ms without Fast Transition counts as slow.</td></tr>
+<tr><td>Ping-pong roaming</td><td>Warning: a roam reversed within 30 seconds, from A to B and back to A.</td></tr>
+<tr><td>Sticky client</td><td>Warning, see <a href="#ch-detection">How roams are detected</a>.</td></tr>
+<tr><td>x roams, average y ms</td><td>Summary of the successful roams.</td></tr>
+</table>
+
+<h2><a name="ch-files">10. Files and export</a></h2>
+<ul>
+<li>A survey is saved as a <b>.ssq</b> file: the floor plan, every measurement point and the details of every access point seen. Double-clicking a .ssq file opens it in SignalSquirrel.</li>
+<li>Surveys from older versions are converted when opened. A file saved by a newer version is refused, so nothing gets lost.</li>
+<li>When you close, start a new survey or open another one with unsaved changes, SignalSquirrel asks whether to save them.</li>
+<li><b>Export Heatmap as Image</b>: a PNG of the floor plan with the heatmap, the markers and a legend in the bottom right corner, exactly as currently shown.</li>
+<li><b>Export Measurements as CSV</b>: one row per access point per measurement point, with the columns point, x, y (in floor plan pixels), time, ssid, bssid, frequency_mhz, channel, signal_dbm and associated.</li>
+<li><b>Export Roaming Log as CSV</b>: one row per roam, with time, from_bssid, to_bssid, auth_algorithm, duration_ms, authorized_ms, signal_before_dbm, signal_after_dbm, success, hard_roam, status, reason and note.</li>
+</ul>
+
+<h2><a name="ch-menus">11. All menu commands</a></h2>
+<h3><a name="ch-menu-file">11.1 File</a></h3>
+<ul>
+<li><a name="action-file_new"><b>New</b></a> (Ctrl+N): starts an empty survey.</li>
+<li><a name="action-file_open"><b>Open</b></a> (Ctrl+O): opens a .ssq survey.</li>
+<li><a name="action-load_floorplan"><b>Load Floor Plan</b></a> (Ctrl+Shift+I): loads or replaces the floor plan image.</li>
+<li><a name="action-file_save"><b>Save</b></a> (Ctrl+S) and <a name="action-file_save_as"><b>Save As</b></a> (Ctrl+Shift+S): save the survey.</li>
+<li><b>Export</b>: <a name="action-export_heatmap"><b>Export Heatmap as Image</b></a>, <a name="action-export_points"><b>Export Measurements as CSV</b></a> and <a name="action-export_roaming"><b>Export Roaming Log as CSV</b></a>, see <a href="#ch-files">Files and export</a>.</li>
+<li><a name="action-file_quit"><b>Quit</b></a> (Ctrl+Q): closes SignalSquirrel.</li>
+</ul>
+<h3><a name="ch-menu-view">11.2 View</a></h3>
+<ul>
+<li><a name="action-view_actual_size"><b>Zoom to Actual Size</b></a> (Ctrl+0), <a name="action-view_fit_to_page"><b>Fit to Page</b></a>, <a name="action-view_zoom_in"><b>Zoom In</b></a> (Ctrl++) and <a name="action-view_zoom_out"><b>Zoom Out</b></a> (Ctrl+-): zoom the floor plan.</li>
+<li><a name="action-show_heatmap_panel"><b>Show Heatmap Panel</b></a> and <a name="action-show_points_panel"><b>Show Measurement Points Panel</b></a>: show or hide the panels.</li>
+<li><a name="action-chart_window"><b>Chart Time Span</b></a>: 1, 5 or 15 minutes or 1 hour of history in the signal chart.</li>
+</ul>
+<h3><a name="ch-menu-survey">11.3 Survey</a></h3>
+<ul>
+<li><a name="action-interface"><b>Interface</b></a>: the wireless interface to scan and follow.</li>
+<li><a name="action-scan_now"><b>Scan Now</b></a> (F5) and <a name="action-auto_scan"><b>Scan Continuously</b></a> (every 15 seconds).</li>
+<li><a name="action-measure_mode"><b>Measure Mode</b></a> (M): a click on the floor plan takes a measurement.</li>
+<li><a name="action-delete_point"><b>Delete Measurement Point</b></a> (Del): removes the selected point.</li>
+</ul>
+<h3><a name="ch-menu-roaming">11.4 Roaming</a></h3>
+<ul>
+<li><a name="action-clear_roaming"><b>Clear Roaming Log</b></a>: starts the roaming record afresh.</li>
+<li><b>Export Roaming Log as CSV</b>: the same command as in the File menu.</li>
+</ul>
+<h3><a name="ch-menu-settings">11.5 Settings</a></h3>
+<ul>
+<li><a name="action-options_language"><b>Language</b></a>: System Default, English or Nederlands, see <a href="#ch-settings">Settings and language</a>.</li>
+<li><b>Show Toolbar</b> and <a name="action-options_show_statusbar"><b>Show Statusbar</b></a>: show or hide these bars.</li>
+<li><a name="action-options_configure_keybinding"><b>Configure Keyboard Shortcuts</b></a> (Ctrl+Alt+,): change the shortcut of any command.</li>
+<li><a name="action-options_configure_toolbars"><b>Configure Toolbars</b></a>: choose which commands appear in the toolbar.</li>
+</ul>
+<h3><a name="ch-menu-help">11.6 Help</a></h3>
+<ul>
+<li><a name="action-help_contents"><b>SignalSquirrel Handbook</b></a> (F1): this handbook.</li>
+<li><a name="action-help_whats_this"><b>What's This?</b></a> (Shift+F1): click a part of the window afterwards for an explanation, where one is available.</li>
+<li><a name="action-open_kcommand_bar"><b>Find Action</b></a> (Ctrl+Alt+I): type part of a command's name and run it, without searching the menus.</li>
+<li><a name="action-help_about_app"><b>About SignalSquirrel</b></a>: version, licence and authors.</li>
+<li><a name="action-help_about_kde"><b>About KDE</b></a>: about the KDE Frameworks that SignalSquirrel is built with.</li>
+</ul>
+
+<h2><a name="ch-settings">12. Settings and language</a></h2>
+<ul>
+<li><b>Language</b>: choose <i>System Default</i> to follow the language of your desktop, or always use <i>English</i> or <i>Nederlands</i>. SignalSquirrel then restarts, so every part of the window, including the menus, dialogs and this handbook, uses the new language. The open survey is opened again; unsaved changes are asked about first. Choose <i>Later</i> to switch at the next start.</li>
+<li>Number and date formats keep following the regional settings of your desktop.</li>
+<li>The window size, the position of the panels, the toolbar and the chosen interface are remembered.</li>
+</ul>
+
+<h2><a name="ch-background">13. Background: signal levels and 802.11k/v/r</a></h2>
+<table width="100%" border="1" cellspacing="0" cellpadding="4" style="border-collapse: collapse; border-color: #8c8c8c;">
+<tr><th>Signal</th><th>In practice</th></tr>
+<tr><td>-55 dBm or better</td><td>Excellent: full speed.</td></tr>
+<tr><td>-67 dBm</td><td>The usual minimum for voice and video calls.</td></tr>
+<tr><td>-70 to -75 dBm</td><td>Usable for data, roaming should happen around here.</td></tr>
+<tr><td>-80 dBm and weaker</td><td>Unreliable: low speeds and retransmissions.</td></tr>
+</table>
+<ul>
+<li><b>802.11k</b> (Radio Resource Measurement): the access point gives clients a <i>neighbour report</i>, a list of nearby access points, so they do not have to scan every channel before roaming.</li>
+<li><b>802.11v</b> (BSS Transition Management): the network can advise a client to move to a better access point. The client still decides.</li>
+<li><b>802.11r</b> (Fast BSS Transition): the keys are prepared in advance within a <i>mobility domain</i>, so a roam needs no full authentication. With 802.1X this saves the round trip to the RADIUS server; a roam then typically takes a few tens of milliseconds instead of hundreds. <i>Over the air</i> talks to the new access point directly, <i>over DS</i> goes through the current one.</li>
+</ul>
+
+<h2><a name="ch-trouble">14. Troubleshooting</a></h2>
+<ul>
+<li><b>No wireless interface in station mode was found</b>: the laptop has no Wi-Fi adapter, it is switched off, or it is in another mode (access point, monitor).</li>
+<li><b>Scan failed</b> or <b>Cannot start a scan</b>: NetworkManager does not manage the interface, or refused the scan. Check that Wi-Fi is on, wait a moment and try again.</li>
+<li><b>Cannot listen to nl80211 events</b>: roams are still detected by polling, but the method and the exact duration are then unknown.</li>
+<li><b>Measurement recorded from cached results</b>: the scan took longer than ten seconds. The point uses the previous results; measure the spot again for an accurate value.</li>
+<li><b>No heatmap visible</b>: check that there are measurements for the chosen network and band, raise <i>Spread</i> when points are far apart, and raise <i>Opacity</i>.</li>
+<li><b>Method is Unknown (FT over DS or offloaded)</b>: the driver or firmware handled the roam itself and only reported the result.</li>
+<li><b>The Channels tab is empty</b>: no networks were found in that band. Scan again, or choose another band.</li>
+</ul>
+</body></html>

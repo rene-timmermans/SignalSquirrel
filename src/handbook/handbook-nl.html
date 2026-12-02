@@ -1,0 +1,281 @@
+<html><body>
+<h1><a name="contents">SignalSquirrel-handboek</a></h1>
+<p>SignalSquirrel meet de wifidekking op een plattegrond, maakt van die metingen heatmaps, laat zien welke kanalen vrij zijn en volgt uw verbinding terwijl u rondloopt. Zo ziet u hoe en hoe goed het netwerk clients laat roamen met 802.11k, 802.11v en 802.11r.</p>
+<p><i>Zoek met Ctrl+F of in de zoekbalk bovenaan: elke treffer wordt gemarkeerd, F3 gaat naar de volgende treffer en Shift+F3 naar de vorige. Vorige en Volgende bladeren door de onderwerpen, Inhoud brengt u hier terug. Het venster kan naast uw werk open blijven staan.</i></p>
+
+<h2>Inhoud</h2>
+<ol>
+<li><a href="#ch-intro">Inleiding</a></li>
+<li><a href="#ch-start">Uw eerste survey in zes stappen</a></li>
+<li><a href="#ch-window">Het hoofdvenster</a></li>
+<li><a href="#ch-survey">Sitesurvey: plattegrond en metingen</a>
+<ul><li><a href="#ch-floorplan">De plattegrond</a></li><li><a href="#ch-measuring">Metingen doen</a></li><li><a href="#ch-points">Het paneel Meetpunten</a></li><li><a href="#ch-scanning">Scannen en de interface</a></li></ul></li>
+<li><a href="#ch-heatmap">Het paneel Heatmap</a></li>
+<li><a href="#ch-networks">Netwerken</a></li>
+<li><a href="#ch-channels">Kanalen: een vrij kanaal vinden</a></li>
+<li><a href="#ch-roaming">Roaming</a>
+<ul><li><a href="#ch-chart">De signaalgrafiek</a></li><li><a href="#ch-roams">De lijst Roams</a></li><li><a href="#ch-events">MLME-gebeurtenissen</a></li><li><a href="#ch-detection">Hoe roams worden herkend</a></li></ul></li>
+<li><a href="#ch-diagnostics">Diagnose</a></li>
+<li><a href="#ch-files">Bestanden en exporteren</a></li>
+<li><a href="#ch-menus">Alle menu-opdrachten</a></li>
+<li><a href="#ch-settings">Instellingen en taal</a></li>
+<li><a href="#ch-background">Achtergrond: signaalniveaus en 802.11k/v/r</a></li>
+<li><a href="#ch-trouble">Problemen oplossen</a></li>
+</ol>
+
+<h2><a name="ch-intro">1. Inleiding</a></h2>
+<p>Met SignalSquirrel kunt u:</p>
+<ul>
+<li>met een laptop door een gebouw lopen en op een plattegrond vastleggen welke access points waar en hoe sterk ontvangen worden;</li>
+<li>dat tonen als <b>heatmap</b>: de dekking, het op één na beste access point om naar te roamen, het aantal overlappende access points, het bereik van één access point of de kwaliteit van uw eigen verbinding;</li>
+<li>elk netwerk om u heen zien, met de beveiliging en de ondersteuning voor 802.11k, 802.11v en 802.11r;</li>
+<li>de <b>minst gebruikte kanalen</b> vinden voor een nieuw access point, per band en kanaalbreedte;</li>
+<li>uw verbinding live volgen en elke <b>roam</b> vastleggen: hoe lang die duurde, welke methode werd gebruikt en of de verbinding eerst wegviel;</li>
+<li>een lijst met <b>bevindingen</b> krijgen: configuratiefouten, zwakke dekking, trage roams, pingpong-roaming en sticky clients.</li>
+</ul>
+<p><b>Benodigd.</b> Een draadloze interface in stationmodus (als client) en NetworkManager. SignalSquirrel vraagt NetworkManager om te scannen, dus beheerdersrechten zijn niet nodig. Roaminggebeurtenissen komen rechtstreeks uit de Linux-kernel (nl80211).</p>
+
+<h2><a name="ch-start">2. Uw eerste survey in zes stappen</a></h2>
+<ol>
+<li>Kies de <b>interface</b> in de werkbalk, als u er meer dan één hebt. SignalSquirrel scant direct en vult de tabbladen Netwerken en Kanalen.</li>
+<li>Klik op <b>Plattegrond laden</b> en kies een afbeelding van het gebouw: een scan, een pdf-export of een foto van het ontruimingsplan volstaat. De meetmodus gaat vanzelf aan.</li>
+<li>Loop naar een plek, zoek die plek op de plattegrond en <b>klik erop</b>. Blijf staan tot de statusbalk <i>Meting 1 vastgelegd</i> meldt; dat duurt een paar seconden.</li>
+<li>Herhaal dit door het hele gebouw, om de paar meter en vooral aan de randen, in gangen en in vergaderruimtes. De heatmap groeit met elk punt mee.</li>
+<li>Kies in het paneel <b>Heatmap</b> wat u wilt zien, bijvoorbeeld <i>Signaalsterkte (beste AP)</i> voor één netwerk.</li>
+<li><b>Sla</b> de survey <b>op</b> (Ctrl+S) en lees het tabblad <b>Diagnose</b>. Exporteer de heatmap als afbeelding voor een rapport.</li>
+</ol>
+
+<h2><a name="ch-window">3. Het hoofdvenster</a></h2>
+<ul>
+<li><b>Menubalk</b>: Bestand, Beeld, Survey, Roaming, Instellingen en Help. Elke opdracht staat beschreven in <a href="#ch-menus">Alle menu-opdrachten</a>.</li>
+<li><b>Werkbalk</b>: Openen, Opslaan, Plattegrond laden, Meetmodus, Nu scannen, Doorlopend scannen, de interfacekeuze en de zoomknoppen. Aanpassen kan via <i>Instellingen &gt; Werkbalken configureren</i>.</li>
+<li><b>Tabbladen</b>: Sitesurvey, Netwerken, Kanalen, Roaming en Diagnose.</li>
+<li><b>Panelen</b> rechts, alleen op het tabblad Sitesurvey: <i>Heatmap</i> en <i>Meetpunten</i>. Sleep ze aan hun titel naar een andere kant of uit het venster. Een gesloten paneel haalt u terug met <i>Beeld &gt; Heatmappaneel tonen</i> of <i>Meetpuntenpaneel tonen</i>.</li>
+<li><b>Statusbalk</b>: links uw verbinding (interface, SSID, BSSID, kanaal, signaal en zendsnelheid), rechts de scanstatus en het aantal gevonden access points.</li>
+<li><b>Meldingsbalk</b>: problemen, zoals een mislukte scan, verschijnen in een gekleurde balk bovenaan. Sluit die met het kruisje.</li>
+</ul>
+
+<h2><a name="ch-survey">4. Sitesurvey: plattegrond en metingen</a></h2>
+<h3><a name="ch-floorplan">4.1 De plattegrond</a></h3>
+<ul>
+<li><b>Plattegrond laden</b> (Ctrl+Shift+I) accepteert alle gangbare afbeeldingsformaten. De draaiing die in een foto is opgeslagen, wordt toegepast. De eerste plattegrond geeft de survey ook zijn naam.</li>
+<li>Laadt u een andere plattegrond terwijl er al metingen zijn, dan vraagt SignalSquirrel om bevestiging: de punten houden hun positie in pixels en kloppen dan niet meer met het gebouw.</li>
+<li><b>Zoomen</b> doet u met Ctrl en het muiswiel, met Inzoomen (Ctrl++) en Uitzoomen (Ctrl+-), met <i>Passend in pagina</i> of met <i>Zoomen naar actuele grootte</i> (Ctrl+0).</li>
+<li><b>Verschuiven</b> doet u door de plattegrond te slepen terwijl de meetmodus uit staat, of met de schuifbalken.</li>
+</ul>
+<h3><a name="ch-measuring">4.2 Metingen doen</a></h3>
+<ul>
+<li>Zet de <b>meetmodus</b> aan (M). De cursor wordt een kruis en elke klik op de plattegrond start op die plek een meting.</li>
+<li>Een meting start een scan. Een grijze markering toont de plek tot de scan klaar is; de statusbalk meldt <i>Bezig met meten, blijf op deze plek staan</i>. Er kan maar één meting tegelijk lopen.</li>
+<li>Een meting legt elk ontvangen access point vast met zijn signaal, plus uw eigen verbinding: het access point waarmee u verbonden bent, het signaal daarvan en de zendsnelheid.</li>
+<li>Is de scan niet binnen tien seconden klaar, dan worden de laatste scanresultaten gebruikt en meldt de statusbalk dat. Meet die plek opnieuw als het ertoe doet.</li>
+<li>Een klik op een bestaande markering selecteert die, ook in de meetmodus.</li>
+</ul>
+<h3><a name="ch-points">4.3 Het paneel Meetpunten</a></h3>
+<ul>
+<li>De bovenste lijst toont elk punt met zijn nummer, tijd en de waarde van de gekozen heatmapweergave. Klik op een punt om het op de plattegrond te selecteren.</li>
+<li>De onderste lijst toont alles wat op het geselecteerde punt is gemeten, sterkste eerst. Het access point waarmee u verbonden was, staat <b>vet</b>.</li>
+<li>Verwijder het geselecteerde punt met <b>Meetpunt verwijderen</b> (Del), of klik met de rechtermuisknop op een markering op de plattegrond.</li>
+<li>Op de plattegrond hebben markeringen de kleur van hun waarde; grijs betekent dat er voor de huidige keuze geen waarde is. Met <i>Waarden bij punten tonen</i> staat het getal naast elke markering.</li>
+</ul>
+<h3><a name="ch-scanning">4.4 Scannen en de interface</a></h3>
+<ul>
+<li><b>Interface</b> in de werkbalk toont de draadloze interfaces in stationmodus, met het netwerk waarmee ze verbonden zijn. De keuze wordt onthouden.</li>
+<li><b>Nu scannen</b> (F5) vraagt NetworkManager om een nieuwe scan. Daarna worden de tabbladen Netwerken, Kanalen en Diagnose bijgewerkt.</li>
+<li><b>Doorlopend scannen</b> herhaalt dat elke 15 seconden, handig op het tabblad Kanalen of tijdens het rondlopen.</li>
+<li>NetworkManager beperkt hoe vaak er gescand mag worden. Weigert het, dan wacht SignalSquirrel even op resultaten die nog binnenkomen. Zonder NetworkManager vraagt een directe scan de capability CAP_NET_ADMIN.</li>
+</ul>
+
+<h2><a name="ch-heatmap">5. Het paneel Heatmap</a></h2>
+<p>De heatmap vult de ruimte tussen de meetpunten: punten dichtbij tellen zwaarder dan punten ver weg (inverse distance weighting), en aan de rand van het gemeten gebied loopt de kleur af.</p>
+<ul>
+<li><b>Tonen</b> bepaalt wat de kleuren betekenen:
+<ul>
+<li><i>Signaalsterkte (beste AP)</i>: het sterkste access point op elke plek. Dit is de dekking.</li>
+<li><i>Roamingkandidaat (op één na beste AP)</i>: het op één na sterkste access point. Een client kan alleen soepel roamen waar ook dit goed is. Plekken met minder dan twee access points tellen als -100 dBm.</li>
+<li><i>AP-overlap (aantal boven drempel)</i>: hoeveel access points minstens zo sterk zijn als de drempel. Twee of meer betekent redundantie en ruimte om te roamen.</li>
+<li><i>Eén access point (BSSID)</i>: het bereik van één access point. Kies het onder <b>Access point</b>, of dubbelklik erop op het tabblad Netwerken.</li>
+<li><i>Verbonden link</i>: het signaal van de verbinding die uw laptop op elke plek echt had.</li>
+</ul></li>
+<li><b>Netwerk</b> beperkt de weergave tot één SSID, of gebruikt alle netwerken.</li>
+<li><b>Band</b>: alle banden, of alleen 2,4, 5 of 6 GHz.</li>
+<li><b>Drempel</b> (-65 tot -75 dBm, standaard -67 dBm): het minimale signaal voor spraakkwaliteit. Deze wordt gebruikt voor AP-overlap en voor de dekkingsbevindingen op het tabblad Diagnose.</li>
+<li><b>Ondoorzichtigheid</b>: hoe sterk de heatmap de plattegrond bedekt.</li>
+<li><b>Spreiding</b>: hoe ver elke meting reikt, als percentage van de diagonaal van de plattegrond. Groter vult gaten op, kleiner is eerlijker als punten ver uit elkaar liggen.</li>
+<li><b>Waarden bij punten tonen</b>: zet de waarde naast elke markering.</li>
+</ul>
+<p>De <b>legenda</b> eronder toont de schaal. Voor signaal: rood -90, oranje -80, geel -70, groen -60 en turquoise -45 dBm of beter. Voor overlap: rood 0 tot turquoise 4 of meer access points.</p>
+
+<h2><a name="ch-networks">6. Netwerken</a></h2>
+<p>Elk access point uit de laatste scan, één regel per BSSID. Het access point waarmee u verbonden bent, staat <b>vet</b>. Klik op een kolomkop om te sorteren en typ in het filterveld om in alle kolommen tegelijk te zoeken. <b>Dubbelklik</b> op een regel om het bereik van dat access point op de heatmap te zien.</p>
+<table width="100%" border="1" cellspacing="0" cellpadding="4" style="border-collapse: collapse; border-color: #8c8c8c;">
+<tr><th>Kolom</th><th>Betekenis</th></tr>
+<tr><td>SSID</td><td>Netwerknaam; <i>(verborgen)</i> als het access point die niet uitzendt. Het icoon toont het signaalniveau.</td></tr>
+<tr><td>BSSID</td><td>Het MAC-adres van de radio.</td></tr>
+<tr><td>Band, Kanaal, Breedte</td><td>2,4, 5 of 6 GHz, het primaire kanaal en de totale kanaalbreedte.</td></tr>
+<tr><td>Signaal</td><td>Ontvangen signaal in dBm, gekleurd zoals de heatmap.</td></tr>
+<tr><td>Beveiliging</td><td>Bijvoorbeeld WPA2-Personal, WPA3-Personal of WPA2-Enterprise. De tooltip toont de AKM-suites.</td></tr>
+<tr><td>802.11k</td><td><i>Neighbor report</i> als het access point clients over zijn buren kan vertellen, <i>Ja</i> als het radiometingen ondersteunt zonder neighbor reports.</td></tr>
+<tr><td>802.11v</td><td><i>Ja</i> als het access point BSS Transition Management ondersteunt.</td></tr>
+<tr><td>802.11r</td><td><i>Via de lucht</i> of <i>Via DS</i> als Fast Transition wordt aangeboden.</td></tr>
+<tr><td>Mobility Domain</td><td>Het FT-mobility domain in vier hexadecimale cijfers, geschreven zoals hostapd dat doet.</td></tr>
+<tr><td>Clients, Bezetting</td><td>Aantal clients en gebruikte zendtijd, als het access point een BSS Load-element meestuurt.</td></tr>
+<tr><td>Standaard</td><td>802.11a/b/g, n (Wi-Fi 4), ac (Wi-Fi 5), ax (Wi-Fi 6/6E) of be (Wi-Fi 7).</td></tr>
+<tr><td>Laatst gezien</td><td>Seconden sinds het access point voor het laatst werd gehoord.</td></tr>
+</table>
+
+<h2><a name="ch-channels">7. Kanalen: een vrij kanaal vinden</a></h2>
+<p>Een grafiek van het spectrum, zoals in een wifi-analyzer-app. Elk netwerk is een vorm: de breedte is de kanaalbreedte, de hoogte het signaal. Elke SSID heeft een eigen kleur en de naam staat één keer per kanaal.</p>
+<ul>
+<li><b>Band</b>: 2,4, 5 of 6 GHz, met het aantal netwerken per band. Zolang u niets kiest, ziet u de band van uw huidige verbinding.</li>
+<li><b>Plannen voor breedte</b>: de kanaalbreedte die u wilt gebruiken (20, 40, 80 of 160 MHz). In 2,4 GHz is dat altijd 20 MHz.</li>
+<li><b>Markeren</b>: toont één SSID in kleur en de rest gedimd.</li>
+<li><b>Verborgen netwerken tonen</b>: tekent ook netwerken zonder naam.</li>
+<li>Houd de muis boven een vorm voor SSID, BSSID, kanaal, breedte en signaal.</li>
+</ul>
+<p><b>Het advies</b> boven de grafiek noemt de drie minst gebruikte kanalen, met de storing erop (of <i>vrij</i>) en het aantal overlappende netwerken. Groene banden langs de as markeren de aanbevolen kanalen; alleen alternatieven binnen 6 dB van het beste worden gemarkeerd. Zo wordt het berekend:</p>
+<ul>
+<li>Voor elk mogelijk kanaalblok van de gekozen breedte wordt het signaal van elk overlappend netwerk opgeteld, gewogen naar hoeveel het overlapt. Het laagste totaal wint; bij gelijke totalen wint het kanaal met de minste netwerken.</li>
+<li>In 2,4 GHz tellen alleen de kanalen 1, 6 en 11 mee, omdat de andere daarmee overlappen.</li>
+<li>In 5 en 6 GHz tellen alleen correct uitgelijnde blokken van 40, 80 en 160 MHz mee. Bij 20 MHz in 6 GHz worden alleen de preferred scanning channels (PSC) aangeboden.</li>
+<li>De kanalen 52 tot en met 144 zijn gemarkeerd als <b>DFS</b>: een access point moet daar tot een minuut naar radar luisteren voordat het mag zenden, en moet uitwijken als het radar hoort.</li>
+</ul>
+
+<h2><a name="ch-roaming">8. Roaming</a></h2>
+<p>Bovenaan een samenvatting van de huidige verbinding: SSID, BSSID, signaal en gemiddeld signaal, zend- en ontvangstsnelheid, herhalingen, mislukte verzendingen, gemiste beacons, en of het huidige access point 802.11k, v en r ondersteunt.</p>
+<h3><a name="ch-chart">8.1 De signaalgrafiek</a></h3>
+<ul>
+<li>De lijn is het signaal van uw verbinding in de tijd. Ze wordt onderbroken als u van access point wisselt of de verbinding kwijtraakt.</li>
+<li>De gekleurde banden tonen de kwaliteit: groen boven -67 dBm, geel tot -70, oranje tot -80, rood daaronder.</li>
+<li>Gestreepte verticale lijnen markeren roams: in de accentkleur als ze gelukt zijn, oranje bij een harde roam, rood als ze mislukt zijn.</li>
+<li>Kies hoeveel tijd de grafiek toont met <i>Beeld &gt; Tijdspanne grafiek</i>: 1, 5 of 15 minuten of 1 uur. De laatste vier uur worden bewaard.</li>
+</ul>
+<h3><a name="ch-roams">8.2 De lijst Roams</a></h3>
+<table width="100%" border="1" cellspacing="0" cellpadding="4" style="border-collapse: collapse; border-color: #8c8c8c;">
+<tr><th>Kolom</th><th>Betekenis</th></tr>
+<tr><td>Tijd</td><td>Wanneer de roam plaatsvond. Het icoon is groen bij een goede roam, een waarschuwing bij een harde of trage roam (boven 100 ms), rood bij een mislukte.</td></tr>
+<tr><td>Van, Naar</td><td>BSSID van het oude en het nieuwe access point.</td></tr>
+<tr><td>Methode</td><td>De gebruikte authenticatie: <i>Open System</i> (volledige authenticatie, waarna de 4-way handshake volgt), <i>Fast Transition (802.11r)</i>, <i>SAE</i> (WPA3) of <i>FILS</i>. <i>Onbekend (FT via DS of door de firmware afgehandeld)</i> als de driver geen authenticatie meldde. <i>(na verbreking)</i> markeert een harde roam.</td></tr>
+<tr><td>Duur</td><td>Van het eerste authenticatie- of associatieframe tot de associatie met het nieuwe access point.</td></tr>
+<tr><td>Geautoriseerd</td><td>Van de associatie tot de verbinding weer gegevens kon versturen (sleuteluitwisseling klaar).</td></tr>
+<tr><td>Signaal vooraf, Signaal achteraf</td><td>Het laatste signaal van het oude access point en het eerste van het nieuwe.</td></tr>
+<tr><td>Opmerkingen</td><td>Extra informatie, zoals een time-out of een weigeringsstatus.</td></tr>
+</table>
+<h3><a name="ch-events">8.3 MLME-gebeurtenissen</a></h3>
+<p>De ruwe gebeurtenissen uit de kernel, voor als u precies wilt zien wat er gebeurde: Authenticeren, Associëren, Verbinden, Roam, Verbreken, Deauthenticeren, Disassociëren, Poort geautoriseerd en Kanaalwissel, met de BSSID en details zoals het algoritme, de status- of redencode en of het access point het initiatief nam.</p>
+<h3><a name="ch-detection">8.4 Hoe roams worden herkend</a></h3>
+<ul>
+<li>SignalSquirrel luistert naar de draadloze gebeurtenissen van de kernel en leest de verbinding twee keer per seconde uit. Meldt een driver geen gebeurtenissen, dan wordt een wisseling van BSSID toch opgemerkt door dat uitlezen, en staat dat bij de roam vermeld.</li>
+<li>Een <b>harde roam</b> is een roam waarbij de verbinding wegviel (deauthenticatie of disassociatie door het access point, of een verloren link) voordat de client met het volgende access point verbond.</li>
+<li>Verlaat Linux zelf het oude access point op weg naar een nieuw, dan is dat een gewone roam, zolang de nieuwe verbinding binnen een seconde volgt.</li>
+<li>Een roam <b>mislukt</b> als de associatie wordt geweigerd of als er binnen 15 seconden geen associatie lukt.</li>
+<li>Een waarschuwing voor een <b>sticky client</b> verschijnt als uw verbinding tien seconden op -72 dBm of zwakker zat, terwijl een scan van minder dan een minuut oud een ander access point van hetzelfde netwerk zag dat minstens 8 dB sterker was. Hooguit één waarschuwing per minuut.</li>
+<li><b>Roaminglogboek wissen</b> maakt de grafiek, de lijsten Roams en MLME-gebeurtenissen en de sticky-clientwaarschuwingen leeg. Roaminggegevens worden niet in het surveybestand opgeslagen; exporteer ze als CSV om ze te bewaren.</li>
+</ul>
+
+<h2><a name="ch-diagnostics">9. Diagnose</a></h2>
+<p>Bevindingen uit de scanresultaten, de metingen en het roaminglogboek samen. Kies onder <b>Netwerk</b> één netwerk of bekijk ze allemaal. Fouten staan bovenaan, dan waarschuwingen, informatie en ten slotte wat in orde is.</p>
+<table width="100%" border="1" cellspacing="0" cellpadding="4" style="border-collapse: collapse; border-color: #8c8c8c;">
+<tr><th>Bevinding</th><th>Wanneer</th></tr>
+<tr><td>802.11k, 802.11v, 802.11r aangeboden door alle access points</td><td>In orde: elk access point van het netwerk biedt het aan.</td></tr>
+<tr><td>… inconsistent: x van y access points</td><td>Waarschuwing: sommige access points bieden het aan en andere niet. Access points met dezelfde SSID horen één configuratie te delen.</td></tr>
+<tr><td>… niet aangeboden / 802.11r niet ingeschakeld</td><td>Informatie als het netwerk meerdere access points heeft; voor 802.11r met 802.1X (Enterprise) een waarschuwing, omdat elke roam dan de RADIUS-server nodig heeft.</td></tr>
+<tr><td>802.11k zonder neighbor reports</td><td>Waarschuwing: radiometingen worden aangeboden, neighbor reports niet.</td></tr>
+<tr><td>Mobility Domain zonder FT-sleutelbeheer, of FT-sleutelbeheer zonder Mobility Domain</td><td>Fout: een onvolledige 802.11r-configuratie die roamen of zelfs verbinden kan verhinderen.</td></tr>
+<tr><td>Meerdere mobility domains</td><td>Waarschuwing: Fast Transition werkt alleen binnen één mobility domain.</td></tr>
+<tr><td>Gemengde beveiligingsinstellingen</td><td>Waarschuwing: access points van één netwerk bieden verschillende beveiliging aan.</td></tr>
+<tr><td>Hoge kanaalbezetting</td><td>Waarschuwing: een access point meldt dat 70% of meer van de zendtijd in gebruik is.</td></tr>
+<tr><td>Zwakke dekking / Dekking boven drempel</td><td>Vraagt minstens drie meetpunten met het netwerk. Zwakke plekken liggen onder de drempel uit het paneel Heatmap; bij meer dan één op de vijf punten is dat een fout.</td></tr>
+<tr><td>Weinig roamingoverlap</td><td>Informatie: op meer dan de helft van de punten is geen tweede access point sterker dan -75 dBm.</td></tr>
+<tr><td>Roam mislukt, Harde roam, Trage roam</td><td>Uit de lijst Roams. Een roam boven 100 ms zonder Fast Transition telt als traag.</td></tr>
+<tr><td>Pingpong-roaming</td><td>Waarschuwing: een roam die binnen 30 seconden werd teruggedraaid, van A naar B en terug naar A.</td></tr>
+<tr><td>Sticky client</td><td>Waarschuwing, zie <a href="#ch-detection">Hoe roams worden herkend</a>.</td></tr>
+<tr><td>x roams, gemiddeld y ms</td><td>Samenvatting van de geslaagde roams.</td></tr>
+</table>
+
+<h2><a name="ch-files">10. Bestanden en exporteren</a></h2>
+<ul>
+<li>Een survey wordt opgeslagen als <b>.ssq</b>-bestand: de plattegrond, elk meetpunt en de gegevens van elk gezien access point. Dubbelklikken op een .ssq-bestand opent het in SignalSquirrel.</li>
+<li>Surveys van oudere versies worden bij het openen omgezet. Een bestand dat met een nieuwere versie is opgeslagen, wordt geweigerd, zodat er niets verloren gaat.</li>
+<li>Sluit u af, begint u een nieuwe survey of opent u een andere terwijl er niet-opgeslagen wijzigingen zijn, dan vraagt SignalSquirrel of die opgeslagen moeten worden.</li>
+<li><b>Heatmap als afbeelding exporteren</b>: een PNG van de plattegrond met de heatmap, de markeringen en een legenda rechtsonder, precies zoals nu getoond.</li>
+<li><b>Metingen als CSV exporteren</b>: één regel per access point per meetpunt, met de kolommen point, x, y (in pixels van de plattegrond), time, ssid, bssid, frequency_mhz, channel, signal_dbm en associated.</li>
+<li><b>Roaminglogboek als CSV exporteren</b>: één regel per roam, met time, from_bssid, to_bssid, auth_algorithm, duration_ms, authorized_ms, signal_before_dbm, signal_after_dbm, success, hard_roam, status, reason en note.</li>
+</ul>
+
+<h2><a name="ch-menus">11. Alle menu-opdrachten</a></h2>
+<h3><a name="ch-menu-file">11.1 Bestand</a></h3>
+<ul>
+<li><a name="action-file_new"><b>Nieuw</b></a> (Ctrl+N): begint een lege survey.</li>
+<li><a name="action-file_open"><b>Openen</b></a> (Ctrl+O): opent een .ssq-survey.</li>
+<li><a name="action-load_floorplan"><b>Plattegrond laden</b></a> (Ctrl+Shift+I): laadt of vervangt de afbeelding van de plattegrond.</li>
+<li><a name="action-file_save"><b>Opslaan</b></a> (Ctrl+S) en <a name="action-file_save_as"><b>Opslaan als</b></a> (Ctrl+Shift+S): slaan de survey op.</li>
+<li><b>Exporteren</b>: <a name="action-export_heatmap"><b>Heatmap als afbeelding exporteren</b></a>, <a name="action-export_points"><b>Metingen als CSV exporteren</b></a> en <a name="action-export_roaming"><b>Roaminglogboek als CSV exporteren</b></a>, zie <a href="#ch-files">Bestanden en exporteren</a>.</li>
+<li><a name="action-file_quit"><b>Afsluiten</b></a> (Ctrl+Q): sluit SignalSquirrel.</li>
+</ul>
+<h3><a name="ch-menu-view">11.2 Beeld</a></h3>
+<ul>
+<li><a name="action-view_actual_size"><b>Zoomen naar actuele grootte</b></a> (Ctrl+0), <a name="action-view_fit_to_page"><b>Passend in pagina</b></a>, <a name="action-view_zoom_in"><b>Inzoomen</b></a> (Ctrl++) en <a name="action-view_zoom_out"><b>Uitzoomen</b></a> (Ctrl+-): zoomen op de plattegrond.</li>
+<li><a name="action-show_heatmap_panel"><b>Heatmappaneel tonen</b></a> en <a name="action-show_points_panel"><b>Meetpuntenpaneel tonen</b></a>: tonen of verbergen de panelen.</li>
+<li><a name="action-chart_window"><b>Tijdspanne grafiek</b></a>: 1, 5 of 15 minuten of 1 uur geschiedenis in de signaalgrafiek.</li>
+</ul>
+<h3><a name="ch-menu-survey">11.3 Survey</a></h3>
+<ul>
+<li><a name="action-interface"><b>Interface</b></a>: de draadloze interface die wordt gescand en gevolgd.</li>
+<li><a name="action-scan_now"><b>Nu scannen</b></a> (F5) en <a name="action-auto_scan"><b>Doorlopend scannen</b></a> (elke 15 seconden).</li>
+<li><a name="action-measure_mode"><b>Meetmodus</b></a> (M): een klik op de plattegrond doet een meting.</li>
+<li><a name="action-delete_point"><b>Meetpunt verwijderen</b></a> (Del): verwijdert het geselecteerde punt.</li>
+</ul>
+<h3><a name="ch-menu-roaming">11.4 Roaming</a></h3>
+<ul>
+<li><a name="action-clear_roaming"><b>Roaminglogboek wissen</b></a>: begint de roamingregistratie opnieuw.</li>
+<li><b>Roaminglogboek als CSV exporteren</b>: dezelfde opdracht als in het menu Bestand.</li>
+</ul>
+<h3><a name="ch-menu-settings">11.5 Instellingen</a></h3>
+<ul>
+<li><a name="action-options_language"><b>Taal</b></a>: Systeemstandaard, English of Nederlands, zie <a href="#ch-settings">Instellingen en taal</a>.</li>
+<li><b>Werkbalk tonen</b> en <a name="action-options_show_statusbar"><b>Statusbalk tonen</b></a>: tonen of verbergen deze balken.</li>
+<li><a name="action-options_configure_keybinding"><b>Sneltoetsen configureren</b></a> (Ctrl+Alt+,): wijzig de sneltoets van elke opdracht.</li>
+<li><a name="action-options_configure_toolbars"><b>Werkbalken configureren</b></a>: kies welke opdrachten in de werkbalk staan.</li>
+</ul>
+<h3><a name="ch-menu-help">11.6 Help</a></h3>
+<ul>
+<li><a name="action-help_contents"><b>SignalSquirrel-handboek</b></a> (F1): dit handboek.</li>
+<li><a name="action-help_whats_this"><b>Wat is dit?</b></a> (Shift+F1): klik daarna op een deel van het venster voor uitleg, waar die beschikbaar is.</li>
+<li><a name="action-open_kcommand_bar"><b>Actie zoeken</b></a> (Ctrl+Alt+I): typ een deel van de naam van een opdracht en voer die uit, zonder in de menu's te zoeken.</li>
+<li><a name="action-help_about_app"><b>Info over SignalSquirrel</b></a>: versie, licentie en auteurs.</li>
+<li><a name="action-help_about_kde"><b>Over KDE</b></a>: over de KDE Frameworks waarmee SignalSquirrel is gebouwd.</li>
+</ul>
+
+<h2><a name="ch-settings">12. Instellingen en taal</a></h2>
+<ul>
+<li><b>Taal</b>: kies <i>Systeemstandaard</i> om de taal van uw bureaublad te volgen, of gebruik altijd <i>English</i> of <i>Nederlands</i>. SignalSquirrel start dan opnieuw, zodat elk deel van het venster, ook de menu's, de dialoogvensters en dit handboek, de nieuwe taal gebruikt. De geopende survey wordt opnieuw geopend; naar niet-opgeslagen wijzigingen wordt eerst gevraagd. Kies <i>Later</i> om bij de volgende start te wisselen.</li>
+<li>Getal- en datumnotaties blijven de regionale instellingen van uw bureaublad volgen.</li>
+<li>De venstergrootte, de positie van de panelen, de werkbalk en de gekozen interface worden onthouden.</li>
+</ul>
+
+<h2><a name="ch-background">13. Achtergrond: signaalniveaus en 802.11k/v/r</a></h2>
+<table width="100%" border="1" cellspacing="0" cellpadding="4" style="border-collapse: collapse; border-color: #8c8c8c;">
+<tr><th>Signaal</th><th>In de praktijk</th></tr>
+<tr><td>-55 dBm of beter</td><td>Uitstekend: volle snelheid.</td></tr>
+<tr><td>-67 dBm</td><td>Het gebruikelijke minimum voor spraak- en videogesprekken.</td></tr>
+<tr><td>-70 tot -75 dBm</td><td>Bruikbaar voor data; rond dit niveau hoort een client te roamen.</td></tr>
+<tr><td>-80 dBm en zwakker</td><td>Onbetrouwbaar: lage snelheden en veel herhalingen.</td></tr>
+</table>
+<ul>
+<li><b>802.11k</b> (Radio Resource Measurement): het access point geeft clients een <i>neighbor report</i>, een lijst van access points in de buurt, zodat ze vóór het roamen niet elk kanaal hoeven te scannen.</li>
+<li><b>802.11v</b> (BSS Transition Management): het netwerk kan een client adviseren naar een beter access point te gaan. De client beslist zelf.</li>
+<li><b>802.11r</b> (Fast BSS Transition): de sleutels worden binnen een <i>mobility domain</i> vooraf klaargezet, zodat een roam geen volledige authenticatie nodig heeft. Met 802.1X scheelt dat de rondgang naar de RADIUS-server; een roam duurt dan meestal enkele tientallen milliseconden in plaats van honderden. <i>Via de lucht</i> praat direct met het nieuwe access point, <i>via DS</i> loopt via het huidige.</li>
+</ul>
+
+<h2><a name="ch-trouble">14. Problemen oplossen</a></h2>
+<ul>
+<li><b>Geen draadloze interface in stationmodus gevonden</b>: de laptop heeft geen wifiadapter, die staat uit, of staat in een andere modus (access point, monitor).</li>
+<li><b>Scan mislukt</b> of <b>Kan geen scan starten</b>: NetworkManager beheert de interface niet, of weigerde de scan. Controleer of wifi aan staat, wacht even en probeer het opnieuw.</li>
+<li><b>Kan niet naar nl80211-gebeurtenissen luisteren</b>: roams worden dan nog herkend door het periodiek uitlezen, maar de methode en de precieze duur zijn onbekend.</li>
+<li><b>Meting vastgelegd uit eerdere resultaten</b>: de scan duurde langer dan tien seconden. Het punt gebruikt de vorige resultaten; meet de plek opnieuw voor een nauwkeurige waarde.</li>
+<li><b>Geen heatmap zichtbaar</b>: controleer of er metingen zijn voor het gekozen netwerk en de gekozen band, verhoog <i>Spreiding</i> als punten ver uit elkaar liggen, en verhoog <i>Ondoorzichtigheid</i>.</li>
+<li><b>Methode is Onbekend (FT via DS of door de firmware afgehandeld)</b>: de driver of firmware handelde de roam zelf af en meldde alleen het resultaat.</li>
+<li><b>Het tabblad Kanalen is leeg</b>: er zijn in die band geen netwerken gevonden. Scan opnieuw, of kies een andere band.</li>
+</ul>
+</body></html>

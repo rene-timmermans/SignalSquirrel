@@ -1,66 +1,113 @@
 # SignalSquirrel
 
-<img src="icons/256-apps-com.infodatek.signalsquirrel.png" width="64" alt="SignalSquirrel icon">
+**Nederlands** · [English](README.en.md)
 
-Wi-Fi site survey, heatmaps and IEEE 802.11k/v/r roaming diagnostics for KDE Plasma.
-C++20, Qt 6 Widgets and KDE Frameworks 6 (KXmlGui), so it looks and behaves like any other KDE application.
+<img src="icons/256-apps-com.infodatek.signalsquirrel.png" width="64" alt="SignalSquirrel-icoon">
 
-## Features
+Wifi-sitesurvey voor Linux en KDE Plasma. Loop met je laptop door een gebouw, klik op de plattegrond waar
+je staat en zie meteen waar de dekking goed is, welke kanalen vrij zijn en hoe soepel je verbinding van het
+ene access point naar het andere roamt, met 802.11k, 802.11v en 802.11r.
 
-- **Site survey**: load a floor plan, enable *Measure Mode* and click where you stand. Each click runs an active scan and stores every BSS heard at that spot.
-- **Heatmaps** (inverse distance weighting): best signal, roaming candidate (2nd best AP), AP overlap above a threshold, a single BSSID, or the associated link. Filter by SSID and band.
-- **Networks**: live BSS table with band, channel, width, security/AKM, 802.11k (neighbour report), 802.11v (BTM), 802.11r (FT over the air / over DS), mobility domain, BSS Load clients and utilisation, PHY generation.
-- **Channels**: spectrum style view per band (2.4, 5, 6 GHz) like classic Wi-Fi analyzers: every BSS is drawn over the frequencies its (wide) channel really occupies, as high as its signal. The least used channels for a chosen width are listed and marked; 2.4 GHz only considers 1/6/11, 6 GHz 20 MHz only Preferred Scanning Channels, DFS channels are flagged.
-- **Roaming**: live link signal chart, roam reconstruction from nl80211 MLME events (authentication algorithm reveals FT vs. full auth, duration, port authorisation, hard roams), sticky client detection.
-- **Diagnostics**: per SSID consistency of k/v/r, FT misconfiguration (MDIE without FT AKM and vice versa), multiple mobility domains, mixed security, channel utilisation, coverage and overlap from the survey, slow/failed/ping-pong roams.
-- Export heatmap (PNG with legend), measurements and roaming log (CSV). Surveys are saved as `.ssq` (JSON with embedded floor plan).
+## Wat het kan
 
-## Requirements
+**Sitesurvey**
+- Laad een plattegrond (elke gangbare afbeelding: een scan, een pdf-export of een foto van het
+  ontruimingsplan), zet de meetmodus aan en klik waar je staat. Elke klik doet een scan en legt elk
+  ontvangen access point vast, plus je eigen verbinding.
+- Meetpunten met een eigen kleur naar hun waarde; per punt zie je alles wat daar gemeten is, met het
+  access point waarmee je verbonden was vetgedrukt. Punten verwijder je met Del of met de rechtermuisknop.
+- Zoomen met Ctrl en het muiswiel, schuiven door te slepen.
 
-- KDE Frameworks >= 6.11, Qt >= 6.8
-- libnl 3 (`libnl-3.0`, `libnl-genl-3.0`)
-- NetworkManager (used to request scans without root)
+**Heatmaps**
+- Vijf weergaven: signaalsterkte van het beste access point (de dekking), de roamingkandidaat (het op één
+  na beste access point), AP-overlap boven een drempel, het bereik van één access point en het signaal van
+  je eigen verbinding.
+- Te filteren op netwerk en band (2,4, 5 of 6 GHz), met een instelbare drempel, ondoorzichtigheid en
+  spreiding, en waarden bij de punten.
+- Exporteren als PNG met legenda, voor een rapport.
 
-On Arch: `pacman -S --needed base-devel cmake extra-cmake-modules ninja libnl networkmanager-qt kxmlgui kconfigwidgets kiconthemes kcrash ki18n`
+**Netwerken**
+- Alle access points om je heen, met band, kanaal, kanaalbreedte, signaal, beveiliging (met de AKM-suites),
+  802.11k (neighbor report), 802.11v (BSS Transition Management), 802.11r (via de lucht of via DS),
+  mobility domain, het aantal clients en de kanaalbezetting, en de wifistandaard tot en met Wi-Fi 7.
+- Filteren op SSID, BSSID, kanaal of beveiliging; dubbelklik op een access point om zijn bereik op de
+  heatmap te zien.
 
-## Install
+**Kanalen**
+- Een spectrumgrafiek per band, zoals in een wifi-analyzer-app: elk netwerk getekend over de frequenties
+  die zijn (brede) kanaal echt beslaat, zo hoog als zijn signaal, met een eigen kleur per SSID.
+- Advies voor de minst gebruikte kanalen bij de kanaalbreedte die je wilt gebruiken. In 2,4 GHz alleen 1, 6
+  en 11, in 6 GHz alleen de preferred scanning channels; DFS-kanalen worden gemarkeerd.
 
-Packages are attached to each GitHub release:
+**Roaming**
+- Live signaalgrafiek van je verbinding, met elke roam erin gemarkeerd.
+- Elke roam vastgelegd uit de gebeurtenissen van de Linux-kernel: van welk naar welk access point, de
+  methode (volledige authenticatie, Fast Transition, SAE of FILS), de duur, de tijd tot de verbinding weer
+  data kon versturen, en het signaal vooraf en achteraf. Harde roams en mislukte roams vallen op.
+- Waarschuwing voor sticky clients: je laptop blijft hangen aan een zwak access point terwijl een veel
+  sterker access point van hetzelfde netwerk in de buurt is.
+- Alle ruwe MLME-gebeurtenissen, en exporteren als CSV.
 
-| Distribution | Package | Install |
+**Diagnose**
+- Een lijst met bevindingen per netwerk: 802.11k/v/r niet op elk access point gelijk ingesteld, een
+  onvolledige 802.11r-configuratie, meerdere mobility domains, gemengde beveiliging, een druk kanaal,
+  zwakke dekking, weinig roamingoverlap, trage, harde of mislukte roams, pingpong-roaming en sticky clients.
+
+**Bestanden**
+- Surveys bewaar je als .ssq-bestand, met de plattegrond erin; dubbelklik om er een te openen. Metingen en
+  het roaminglogboek exporteer je als CSV.
+
+**Hulp**
+- Uitgebreide handleiding in het Nederlands en het Engels (F1), met elke functie en elke menu-opdracht.
+  Genummerde hoofdstukken, een klikbare inhoudsopgave, zoeken met markering van alle treffers en de
+  knoppen Inhoud, Vorige en Volgende; het venster blijft naast je werk open.
+
+**Werkplek**
+- Ziet eruit en werkt als elke andere KDE-toepassing: Breeze-iconen, je eigen kleurenschema, werkbalken en
+  sneltoetsen naar wens in te stellen, en panelen die je los kunt maken en vrij kunt plaatsen.
+- Geen beheerdersrechten nodig: scannen gaat via NetworkManager.
+
+## Installeren
+
+Download het pakket voor jouw distributie bij de nieuwste
+[release](https://github.com/rene-timmermans/SignalSquirrel/releases/latest). Alles wat SignalSquirrel
+nodig heeft, installeert je pakketbeheerder automatisch mee. Daarna staat SignalSquirrel in het menu
+(Internet) of start je het met `signalsquirrel`.
+
+| Distributie | Installeren | Verwijderen |
 |---|---|---|
-| Arch Linux | `signalsquirrel-<version>-1-x86_64.pkg.tar.zst` | `sudo pacman -U <file>` |
-| Debian 13 (trixie) | `signalsquirrel_<version>-1.debian13_amd64.deb` | `sudo apt install ./<file>` |
-| Ubuntu 26.04 LTS | `signalsquirrel_<version>-1.ubuntu26.04_amd64.deb` | `sudo apt install ./<file>` |
-| Fedora 45 | `signalsquirrel-<version>-1.fc45.x86_64.rpm` | `sudo dnf install ./<file>` |
+| Arch, Manjaro, EndeavourOS | `sudo pacman -U signalsquirrel-<versie>-1-x86_64.pkg.tar.zst` | `sudo pacman -R signalsquirrel` |
+| Debian 13 | `sudo apt install ./signalsquirrel_<versie>-1.debian13_amd64.deb` | `sudo apt remove signalsquirrel` |
+| Ubuntu 26.04 LTS | `sudo apt install ./signalsquirrel_<versie>-1.ubuntu26.04_amd64.deb` | `sudo apt remove signalsquirrel` |
+| Fedora 45 | `sudo dnf install ./signalsquirrel-<versie>-1.fc45.x86_64.rpm` | `sudo dnf remove signalsquirrel` |
 
-KDE Frameworks 6.11 or newer is required, so older releases such as Ubuntu
-24.04 are not supported. `SHA256SUMS` lists the checksums.
+Je hebt een wifiadapter en NetworkManager nodig, en KDE Frameworks 6.11 of nieuwer; daarom werkt
+SignalSquirrel niet op oudere versies zoals Ubuntu 24.04. Elk pakket wordt voor een release in een schone
+omgeving van die distributie gebouwd, geïnstalleerd en getest. De controlesommen staan in `SHA256SUMS`.
 
-To build the packages yourself, run `scripts/package.sh` (needs podman). Each
-package is built in a clean container of its distribution, with the unit tests
-in the package check, and then installed in a second clean container where the
-app must start. The results land in `dist/`. Packaging files are in
-`packaging/`.
+## Taal
 
-## Build
+SignalSquirrel is er in het Nederlands en het Engels. Standaard volgt het de taal van je bureaublad. Kies
+een vaste taal via **Instellingen > Taal**: SignalSquirrel start dan opnieuw, zodat alles in het venster,
+ook de menu's, de dialoogvensters en de handleiding, de nieuwe taal gebruikt. Je geopende survey gaat
+gewoon weer open.
 
-```sh
-cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=RelWithDebInfo
-ninja -C build
-./build/bin/signalsquirrel
-```
+## Wat er nieuw is
 
-Install system wide with `sudo ninja -C build install`.
+**0.3.0** Volledig in het Nederlands, met een taalkeuze onder Instellingen > Taal die alles in het venster
+meeneemt. Een eigen handleiding (F1) in het Nederlands en het Engels, in een los venster met zoeken,
+inhoudsopgave en de knoppen Inhoud, Vorige en Volgende. Een gesloten paneel haal je terug via het menu
+Beeld. Bug rapporteren en Doneren zijn uit het menu Help, en de knop Passend in pagina staat weer in de
+werkbalk.
 
-## Privileges
+**0.2.1** Een eigen programma-icoon, pakketten voor Arch, Debian, Ubuntu en Fedora, en .ssq-bestanden
+openen met een dubbelklik.
 
-No root needed. Scans are requested through NetworkManager (polkit), results and link statistics are read via nl80211, and roaming events come from the nl80211 `mlme` multicast group. A direct nl80211 scan (interfaces not managed by NetworkManager) requires `CAP_NET_ADMIN`.
+**0.2.0** Eerste uitgave: sitesurvey met heatmaps, netwerken, kanalen met advies voor vrije kanalen,
+roamingdiagnose en een lijst met bevindingen.
 
-## Limitations
+## Licentie
 
-- 802.11v BTM requests and 802.11k neighbour report frames are handled inside wpa_supplicant and are not visible through nl80211; the app shows what the APs advertise, not the frames exchanged.
-- FT over the DS produces no authentication frame, so the method is reported as unknown for those roams.
-- Roam duration is measured from the first roam related MLME event until the (re)association; for PSK/EAP without FT the 4-way handshake follows after that and is only included when the driver reports *port authorized*.
+SignalSquirrel is vrije software onder de [GNU General Public License v3.0 of later](LICENSE).
 
-See [CHANGELOG.md](CHANGELOG.md) for release notes.
+Zelf bouwen, testen of vertalen: zie [docs/development.md](docs/development.md).

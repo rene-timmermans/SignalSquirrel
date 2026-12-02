@@ -1,6 +1,6 @@
 cmake_minimum_required(VERSION 3.22)
 
-project(signalsquirrel VERSION 0.2.1 LANGUAGES CXX)
+project(signalsquirrel VERSION 0.3.0 LANGUAGES CXX)
 
 set(QT_MIN_VERSION "6.8.0")
 set(KF_MIN_VERSION "6.11.0")
@@ -62,6 +62,7 @@ pkg_check_modules(LIBNL REQUIRED IMPORTED_TARGET libnl-3.0 libnl-genl-3.0)
 ecm_setup_version(${PROJECT_VERSION} VARIABLE_PREFIX SIGNALSQUIRREL VERSION_HEADER ${CMAKE_CURRENT_BINARY_DIR}/signalsquirrel_version.h)
 
 add_subdirectory(src)
+ki18n_install(po)
 if(BUILD_TESTING)
     add_subdirectory(autotests)
     add_subdirectory(itests)

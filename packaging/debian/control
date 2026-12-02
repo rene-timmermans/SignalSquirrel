@@ -18,6 +18,7 @@ Build-Depends: debhelper-compat (= 13),
                libnl-3-dev,
                libnl-genl-3-dev,
                pkgconf,
+               gettext,
 Standards-Version: 4.7.0
 Homepage: https://github.com/rene-timmermans/SignalSquirrel
 Rules-Requires-Root: no

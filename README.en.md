@@ -1,0 +1,110 @@
+# SignalSquirrel
+
+[Nederlands](README.md) · **English**
+
+<img src="icons/256-apps-com.infodatek.signalsquirrel.png" width="64" alt="SignalSquirrel icon">
+
+Wi-Fi site survey for Linux and KDE Plasma. Walk through a building with your laptop, click on the floor plan
+where you are standing and see straight away where coverage is good, which channels are free and how smoothly
+your connection roams from one access point to the next, with 802.11k, 802.11v and 802.11r.
+
+## What it does
+
+**Site survey**
+- Load a floor plan (any common image: a scan, a PDF export or a photo of the evacuation plan), switch on
+  Measure Mode and click where you are standing. Every click runs a scan and records every access point
+  received, plus your own connection.
+- Measurement points coloured by their value; for each point you see everything measured there, with the
+  access point you were connected to in bold. Delete points with Del or the right mouse button.
+- Zoom with Ctrl and the mouse wheel, move by dragging.
+
+**Heatmaps**
+- Five views: signal strength of the best access point (coverage), the roaming candidate (the second best
+  access point), AP overlap above a threshold, the reach of a single access point and the signal of your own
+  connection.
+- Filter by network and band (2.4, 5 or 6 GHz), with an adjustable threshold, opacity and spread, and values
+  next to the points.
+- Export as PNG with a legend, for a report.
+
+**Networks**
+- Every access point around you, with band, channel, channel width, signal, security (with the AKM suites),
+  802.11k (neighbour report), 802.11v (BSS Transition Management), 802.11r (over the air or over DS),
+  mobility domain, number of clients and channel utilisation, and the Wi-Fi standard up to Wi-Fi 7.
+- Filter by SSID, BSSID, channel or security; double-click an access point to see its reach on the heatmap.
+
+**Channels**
+- A spectrum graph per band, like a Wi-Fi analyser app: every network drawn over the frequencies its (wide)
+  channel really occupies, as high as its signal, with a colour per SSID.
+- Advice on the least used channels for the channel width you want to use. In 2.4 GHz only 1, 6 and 11, in
+  6 GHz only the preferred scanning channels; DFS channels are marked.
+
+**Roaming**
+- Live signal chart of your connection, with every roam marked.
+- Every roam recorded from the Linux kernel's events: from which access point to which, the method (full
+  authentication, Fast Transition, SAE or FILS), the duration, the time until the connection could carry data
+  again, and the signal before and after. Hard and failed roams stand out.
+- Sticky client warning: your laptop holds on to a weak access point while a much stronger access point of
+  the same network is nearby.
+- Every raw MLME event, and export as CSV.
+
+**Diagnostics**
+- A list of findings per network: 802.11k/v/r not set up the same on every access point, an incomplete
+  802.11r configuration, multiple mobility domains, mixed security, a busy channel, weak coverage, little
+  roaming overlap, slow, hard or failed roams, ping-pong roaming and sticky clients.
+
+**Files**
+- Surveys are saved as .ssq files, floor plan included; double-click one to open it. Measurements and the
+  roaming log can be exported as CSV.
+
+**Help**
+- Extensive handbook in English and Dutch (F1), covering every function and every menu command. Numbered
+  chapters, a clickable table of contents, search with every match highlighted and the Contents, Previous
+  and Next buttons; the window stays open next to your work.
+
+**Workspace**
+- Looks and works like any other KDE application: Breeze icons, your own colour scheme, toolbars and
+  shortcuts to your liking, and panels you can detach and place anywhere.
+- No administrator rights needed: scans go through NetworkManager.
+
+## Installing
+
+Download the package for your distribution from the latest
+[release](https://github.com/rene-timmermans/SignalSquirrel/releases/latest). Your package manager installs
+everything SignalSquirrel needs along with it. SignalSquirrel then appears in the menu (Internet), or start it
+with `signalsquirrel`.
+
+| Distribution | Install | Remove |
+|---|---|---|
+| Arch, Manjaro, EndeavourOS | `sudo pacman -U signalsquirrel-<version>-1-x86_64.pkg.tar.zst` | `sudo pacman -R signalsquirrel` |
+| Debian 13 | `sudo apt install ./signalsquirrel_<version>-1.debian13_amd64.deb` | `sudo apt remove signalsquirrel` |
+| Ubuntu 26.04 LTS | `sudo apt install ./signalsquirrel_<version>-1.ubuntu26.04_amd64.deb` | `sudo apt remove signalsquirrel` |
+| Fedora 45 | `sudo dnf install ./signalsquirrel-<version>-1.fc45.x86_64.rpm` | `sudo dnf remove signalsquirrel` |
+
+You need a Wi-Fi adapter, NetworkManager and KDE Frameworks 6.11 or newer, so older releases such as Ubuntu
+24.04 are not supported. Before a release, every package is built, installed and tested in a clean
+environment of its distribution. The checksums are in `SHA256SUMS`.
+
+## Language
+
+SignalSquirrel is available in English and Dutch. By default it follows the language of your desktop. Choose a
+fixed language under **Settings > Language**: SignalSquirrel then restarts, so everything in the window,
+including the menus, dialogs and the handbook, uses the new language. Your open survey is opened again.
+
+## What's new
+
+**0.3.0** Fully available in Dutch, with a language choice under Settings > Language that the whole window
+follows. A handbook of its own (F1) in English and Dutch, in a separate window with search, table of contents
+and the Contents, Previous and Next buttons. A closed panel comes back through the View menu. Report Bug and
+Donate are gone from the Help menu, and the Fit to Page button is back in the toolbar.
+
+**0.2.1** An application icon of its own, packages for Arch, Debian, Ubuntu and Fedora, and .ssq files open
+with a double click.
+
+**0.2.0** First release: site survey with heatmaps, networks, channels with free channel advice, roaming
+diagnostics and a list of findings.
+
+## Licence
+
+SignalSquirrel is free software under the [GNU General Public License v3.0 or later](LICENSE).
+
+Building, testing or translating it yourself: see [docs/development.md](docs/development.md).
