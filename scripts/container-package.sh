@@ -58,6 +58,10 @@ prepare)
         fi
         ;;
     rpm)
+        # Fedora's container image limits installed language payloads to English.
+        # Use the desktop language set before installing Qt/KDE translations.
+        printf '%%_install_langs all\n' > /etc/rpm/macros.zz-signalsquirrel-languages
+        sed -i '/^[[:space:]]*override_install_langs[[:space:]]*=/d' /etc/dnf/dnf.conf
         dnf -y makecache
         dnf -y install glibc-langpack-en glibc-langpack-nl dejavu-sans-fonts
         ;;

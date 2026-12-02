@@ -25,6 +25,14 @@ toolcheck() {
     for tool in gcc g++ clang clang++ cmake ninja clang-format run-clang-tidy clazy-standalone cppcheck git python3; do
         if command -v "$tool"; then :; else echo "REQUIRED TOOL MISSING: $tool"; missing=1; fi
     done
+    if [[ $missing == 0 ]]; then
+        gcc --version
+        clang --version
+        clang-format --version
+        clang-tidy --version
+        clazy-standalone --version
+        cppcheck --version
+    fi
     return "$missing"
 }
 step toolcheck toolcheck
@@ -72,7 +80,10 @@ clazy_run() {
     for file in "${sources[@]}"; do
         printf '\nFILE: %s\n' "$file" >> "$OUT/clazy-full.txt"
         code=0
-        clazy-standalone -p build-clang --checks=level1,qt6-deprecated-api-fixes "$file" >> "$OUT/clazy-full.txt" 2>&1 || code=$?
+        # level1 includes level0. The removed Qt 5->6 migration check used here
+        # previously is not a valid check in current clazy and must not hide a
+        # failed analysis behind an empty grep result.
+        clazy-standalone -p build-clang --checks=level1 "$file" >> "$OUT/clazy-full.txt" 2>&1 || code=$?
         [[ $code == 0 ]] || rc=1
     done
     cat "$OUT/clazy-full.txt"
@@ -122,15 +133,18 @@ sys.path.insert(0, str(Path.cwd() / 'scripts'))
 from release import archive_sources, digest, write_json
 out = Path(sys.argv[1])
 version, source = archive_sources()
+dirty = bool(subprocess.check_output(['git', 'status', '--porcelain'], text=True).strip())
 report = dict(schema=1, version=version,
               commit=subprocess.check_output(['git', 'rev-parse', 'HEAD'], text=True).strip(),
-              dirty=bool(subprocess.check_output(['git', 'status', '--porcelain'], text=True).strip()),
+              dirty=dirty,
               source_sha256=hashlib.sha256(source).hexdigest(),
-              status='passed' if sys.argv[2] == '0' else 'failed',
+              status='passed' if sys.argv[2] == '0' and not dirty else 'failed',
               timestamp=datetime.datetime.now(datetime.timezone.utc).isoformat(),
               steps=dict(line.split('\t') for line in (out / 'steps.tsv').read_text().splitlines()))
 report['files'] = {p.name: digest(p) for p in out.iterdir() if p.is_file() and p.name != 'quality.json'}
 write_json(out / 'quality.json', report)
+if dirty:
+    raise SystemExit('Quality gate requires a clean source tree')
 PY
 [[ $? == 0 ]] || status=1
 exit "$status"

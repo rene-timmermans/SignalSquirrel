@@ -22,7 +22,9 @@ int checkInstalledApplication(QApplication &app)
     auto require = [](bool ok, const char *description) {
         if (!ok) {
             // Report even when the distribution suppresses Qt logging.
-            std::fprintf(stderr, "Installation check failed: %s\n", description);
+            // The check is already failing; a closed diagnostic stream cannot
+            // change its result, so deliberately ignore the write status.
+            static_cast<void>(std::fprintf(stderr, "Installation check failed: %s\n", description));
         }
         return ok;
     };
@@ -101,7 +103,7 @@ int checkInstalledApplication(QApplication &app)
                 app.exit(1);
                 return;
             }
-            std::puts("Installation check passed: assets, survey round trip, pages and handbook");
+            static_cast<void>(std::puts("Installation check passed: assets, survey round trip, pages and handbook"));
             app.exit(0);
         }
     });
