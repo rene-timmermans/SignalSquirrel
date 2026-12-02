@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // nl80211 replies and notifications. Only the kernel (or root) can send these,
 // so findings here are robustness issues against driver bugs.
+#include "connectionanalysis.h"
 #include "nl80211.h"
 
 #include <linux/nl80211.h>
@@ -30,11 +31,21 @@ extern "C" int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size)
     nlattr *tb[NL80211_ATTR_MAX + 1];
     const int parsedCmd = Nl80211::Parse::genlAttributes(msg, tb);
     (void)Nl80211::Parse::interfaceAttrs(tb);
+    QList<BssInfo> scan;
     if (auto bss = Nl80211::Parse::scanAttrs(tb)) {
         (void)bss->securityLabel();
+        scan << *bss;
     }
     StationInfo station;
     Nl80211::Parse::stationAttrs(tb, station);
+    // The analysis turns the link rates into percentages and scores; it must
+    // cope with whatever a driver reports, also against a parsed scan entry.
+    (void)ConnectionAnalysis::analyse(station, QStringLiteral("fuzz"), scan);
+    if (!scan.isEmpty()) {
+        station.valid = true;
+        station.bssid = scan.first().bssid;
+        (void)ConnectionAnalysis::analyse(station, scan.first().ssid, scan, true);
+    }
     MlmeEvent event;
     (void)Nl80211::Parse::eventAttrs(parsedCmd, tb, event);
 

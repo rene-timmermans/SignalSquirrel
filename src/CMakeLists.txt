@@ -10,6 +10,9 @@ add_library(signalsquirrel_core STATIC
     heatmap.cpp
     diagnostics.cpp
     channelplan.cpp
+    connectionanalysis.cpp
+    devicediscovery.cpp
+    devicescanner.cpp
 )
 target_include_directories(signalsquirrel_core PUBLIC ${CMAKE_CURRENT_SOURCE_DIR})
 target_compile_definitions(signalsquirrel_core PRIVATE TRANSLATION_DOMAIN="signalsquirrel")
@@ -17,6 +20,7 @@ target_link_libraries(signalsquirrel_core PUBLIC
     Qt6::Core
     Qt6::Gui
     Qt6::DBus
+    Qt6::Network
     KF6::I18n
     KF6::NetworkManagerQt
     PkgConfig::LIBNL
@@ -32,6 +36,8 @@ add_library(signalsquirrel_ui STATIC
     signalchart.cpp
     heatmappanel.cpp
     channelgraph.cpp
+    analysisview.cpp
+    devicesview.cpp
     language.cpp
     handbookwindow.cpp
     mainwindow.cpp

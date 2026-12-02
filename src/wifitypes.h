@@ -67,6 +67,23 @@ struct BssInfo {
     QString securityLabel() const;
 };
 
+// One direction of the link as the driver reports it (NL80211_RATE_INFO_*).
+struct LinkRate {
+    enum Mode {
+        Unknown,
+        Legacy, // 802.11a/b/g
+        HT, // Wi-Fi 4
+        VHT, // Wi-Fi 5
+        HE, // Wi-Fi 6
+        EHT, // Wi-Fi 7
+    };
+    double mbps = 0;
+    Mode mode = Unknown;
+    int mcs = -1;
+    int nss = 0;
+    int widthMhz = 20;
+};
+
 struct StationInfo {
     bool valid = false;
     QString bssid;
@@ -75,6 +92,10 @@ struct StationInfo {
     double beaconSignalAvgDbm = NAN;
     double txBitrateMbps = 0;
     double rxBitrateMbps = 0;
+    LinkRate txRate;
+    LinkRate rxRate;
+    quint32 txPackets = 0;
+    quint32 rxPackets = 0;
     quint32 txRetries = 0;
     quint32 txFailed = 0;
     quint32 beaconLoss = 0;

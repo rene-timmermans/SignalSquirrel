@@ -12,6 +12,8 @@
 <ul><li><a href="#ch-floorplan">The floor plan</a></li><li><a href="#ch-measuring">Taking measurements</a></li><li><a href="#ch-points">The Measurement Points panel</a></li><li><a href="#ch-scanning">Scanning and the interface</a></li></ul></li>
 <li><a href="#ch-heatmap">The Heatmap panel</a></li>
 <li><a href="#ch-networks">Networks</a></li>
+<li><a href="#ch-analysis">Analysis: how good is your connection?</a></li>
+<li><a href="#ch-devices">Devices on your network</a></li>
 <li><a href="#ch-channels">Channels: finding a free channel</a></li>
 <li><a href="#ch-roaming">Roaming</a>
 <ul><li><a href="#ch-chart">The signal chart</a></li><li><a href="#ch-roams">The Roams list</a></li><li><a href="#ch-events">MLME Events</a></li><li><a href="#ch-detection">How roams are detected</a></li></ul></li>
@@ -29,6 +31,8 @@
 <li>walk through a building with a laptop and record, on a floor plan, which access points are received where and how strongly;</li>
 <li>show that as a <b>heatmap</b>: coverage, the second best access point for roaming, the number of overlapping access points, the reach of a single access point or the quality of your own connection;</li>
 <li>see every network around you with its security and its support for 802.11k, 802.11v and 802.11r;</li>
+<li>get a <b>score</b> for the connection you have right now, with an explanation of what is good and what could be better;</li>
+<li>see which <b>devices</b> are on your network: phones, computers, printers, TVs and more;</li>
 <li>find the <b>least used channels</b> for a new access point, per band and channel width;</li>
 <li>follow your connection live and record every <b>roam</b>: how long it took, which method was used and whether the connection was lost first;</li>
 <li>get a list of <b>findings</b>: configuration mistakes, weak coverage, slow roams, ping-pong roaming and sticky clients.</li>
@@ -49,7 +53,7 @@
 <ul>
 <li><b>Menu bar</b>: File, View, Survey, Roaming, Settings and Help. Every command is described in <a href="#ch-menus">All menu commands</a>.</li>
 <li><b>Toolbar</b>: Open, Save, Load Floor Plan, Measure Mode, Scan Now, Scan Continuously, the interface selector and the zoom buttons. Change it with <i>Settings &gt; Configure Toolbars</i>.</li>
-<li><b>Tabs</b>: Networks, Site Survey, Channels, Roaming and Diagnostics. SignalSquirrel starts on Networks; loading a floor plan, opening a survey or switching on Measure Mode takes you to Site Survey.</li>
+<li><b>Tabs</b>: Networks, Analysis, Devices, Site Survey, Channels, Roaming and Diagnostics. SignalSquirrel starts on Networks; loading a floor plan, opening a survey or switching on Measure Mode takes you to Site Survey.</li>
 <li><b>Panels</b> on the right, only on the Site Survey tab: <i>Heatmap</i> and <i>Measurement Points</i>. Drag them by their title to another side or out of the window. A closed panel comes back with <i>View &gt; Show Heatmap Panel</i> or <i>Show Measurement Points Panel</i>.</li>
 <li><b>Status bar</b>: on the left your connection (interface, SSID, BSSID, channel, signal and transmit rate), on the right the scan status and the number of access points found.</li>
 <li><b>Message bar</b>: problems, such as a scan that failed, appear in a coloured bar at the top. Close it with the cross.</li>
@@ -124,7 +128,41 @@
 <tr><td>Last Seen</td><td>Seconds since the access point was last heard.</td></tr>
 </table>
 
-<h2><a name="ch-channels">7. Channels: finding a free channel</a></h2>
+<h2><a name="ch-analysis">7. Analysis: how good is your connection?</a></h2>
+<p>The Analysis tab rates the connection you have right now with a score from 0 to 100 and explains in plain language what is good and what could be better. It needs no floor plan: open the tab anywhere in the building. The page follows the connection live, and the access point information comes from the latest scan; press <b>Scan Now</b> (F5) when the access point is not known yet.</p>
+<p>The <b>ring</b> shows the overall score, the four <b>bars</b> next to it the partial scores. Green is 70 or more, orange 50 to 69, red below 50; a dash means not known (yet). Below them, every remark has an icon: a green tick for what is fine, an <i>i</i> for information and an orange warning for what deserves attention. <b>How is this calculated?</b> opens this chapter.</p>
+<table width="100%" border="1" cellspacing="0" cellpadding="4" style="border-collapse: collapse; border-color: #8c8c8c;">
+<tr><th>Score</th><th>Weight</th><th>How it is calculated</th></tr>
+<tr><td>Signal</td><td>35%</td><td>From the average signal of the connection: -50 dBm or better is 100, -60 dBm 85, -67 dBm (enough for calls) 70, -75 dBm 45, -85 dBm 10 and -90 dBm 0, with straight lines in between.</td></tr>
+<tr><td>Speed</td><td>25%</td><td>How close the link runs to the maximum of the connection itself: the rate the driver reports, compared with the highest rate of the same Wi-Fi generation, channel width and number of spatial streams. 80% of that maximum or more (Wi-Fi 6 at MCS 9 of 11) scores 100. Receiving counts for 60%, sending for 40%. The best rate of the last ten seconds is used, and a basic rate (a broadcast) is ignored when the other direction shows a data rate.</td></tr>
+<tr><td>Channel</td><td>25%</td><td>Starts at 100. Minus 0.8 point per percent of airtime the access point reports as busy, minus 10, 6 or 3 points for every other radio on the same frequencies received at -65, -75 or -85 dBm or stronger (at most 50 points), and minus 10 in the 2.4 GHz band. Other networks of the same radio (the same access point with several SSIDs) do not count.</td></tr>
+<tr><td>Security</td><td>15%</td><td>The weakest method the access point offers: open 0, WEP 5, WPA 20, Enhanced Open 60, WPA2-Personal 65, WPA2/WPA3 transition mode 80, Enterprise 85 (95 with SHA-256, 100 with 192-bit), WPA3-Personal 95.</td></tr>
+</table>
+<p>The <b>overall score</b> is the weighted average of the partial scores that are known. When the access point is not in the last scan, only signal and speed count.</p>
+<p>A connection that is <b>almost idle</b> (fewer than 100 frames in the last ten seconds) says little about speed: rate control only steps up when there is data. The speed is then left out of the overall score, and the page says so. Start a download or a video for a representative measurement.</p>
+<p>The remarks cover, where they apply: the signal; the receive and send rate with Wi-Fi generation, MCS, spatial streams and width; a send rate far below the receive rate; a link narrower than the access point's channel or an older Wi-Fi generation than the access point supports; the percentage of retransmitted frames; channel utilisation and overlapping access points; a better band of the same network; DFS channels; the security; a stronger access point of the same network that your laptop has not switched to; and which of 802.11k, 802.11v and 802.11r this access point supports.</p>
+
+<h2><a name="ch-devices">8. Devices on your network</a></h2>
+<p>The Devices tab lists who else is on the network of the interface chosen in the toolbar: phones, laptops, printers, TVs, cameras and so on, with their IP address, manufacturer and type. The scan runs the first time you open the tab and again when you press <b>Scan Again</b>; the header shows how many devices were found and when.</p>
+<p>How devices are found, without administrator rights:</p>
+<ul>
+<li>SignalSquirrel sends a NetBIOS name query to every address of the subnet (at most 1024 addresses around your own). To deliver it, your laptop first asks for the MAC address with ARP, and every device answers ARP, even behind a firewall. Windows computers also answer the query with their name.</li>
+<li>The ARP table then lists every device that answered.</li>
+<li>An mDNS (Bonjour) query asks for common services and the names of those addresses: printers, Chromecast and AirPlay devices, smart home equipment and Apple devices answer with their name, model and services.</li>
+<li>Reverse DNS adds the names the router knows.</li>
+</ul>
+<table width="100%" border="1" cellspacing="0" cellpadding="4" style="border-collapse: collapse; border-color: #8c8c8c;">
+<tr><th>Column</th><th>Meaning</th></tr>
+<tr><td>Name</td><td>The best name known: the name a user gave the device (mDNS), the mDNS host name, the NetBIOS name or the DNS host name. Your own computer and the router are in bold. The tooltip lists every name and service.</td></tr>
+<tr><td>IP Address</td><td>The IPv4 address. Sorting is numeric.</td></tr>
+<tr><td>Type</td><td>A best guess from the services, model, names and manufacturer: router, network equipment, computer, phone, tablet, printer, TV or media player, speaker, NAS, camera, game console or smart home. <i>Unknown</i> when nothing gives it away.</td></tr>
+<tr><td>Manufacturer</td><td>From the first half of the MAC address, using the IEEE list of the <i>hwdata</i> or <i>ieee-data</i> package. <i>Private address</i>: the device uses a random MAC address for privacy, as phones and many laptops do, so the manufacturer cannot be known.</td></tr>
+<tr><td>MAC Address</td><td>The hardware address.</td></tr>
+<tr><td>Details</td><td>Model, full DNS name and the services the device offers.</td></tr>
+</table>
+<p>Only scan networks you manage or have permission to examine: some security systems report a scan of the whole subnet. Guest networks and many company networks isolate clients from each other; then only the router and your own computer appear.</p>
+
+<h2><a name="ch-channels">9. Channels: finding a free channel</a></h2>
 <p>A graph of the spectrum, like a Wi-Fi analyser app. Every network is a shape: its width is the channel width, its height the signal. Each SSID has its own colour and its name is shown once per channel.</p>
 <ul>
 <li><b>Band</b>: 2.4, 5 or 6 GHz, with the number of networks per band. Until you choose, the band of your current connection is shown.</li>
@@ -141,7 +179,7 @@
 <li>Channels 52 to 144 are marked <b>DFS</b>: an access point must listen for radar for up to a minute before transmitting there and must move when it detects radar.</li>
 </ul>
 
-<h2><a name="ch-roaming">8. Roaming</a></h2>
+<h2><a name="ch-roaming">10. Roaming</a></h2>
 <p>At the top a summary of the current connection: SSID, BSSID, signal and average signal, transmit and receive rate, retries, failed transmissions, lost beacons, and whether the current access point supports 802.11k, v and r.</p>
 <h3><a name="ch-chart">8.1 The signal chart</a></h3>
 <ul>
@@ -173,7 +211,7 @@
 <li><b>Clear Roaming Log</b> empties the chart, the Roams and MLME Events lists and the sticky client warnings. Roaming data is not saved in the survey file; export it as CSV to keep it.</li>
 </ul>
 
-<h2><a name="ch-diagnostics">9. Diagnostics</a></h2>
+<h2><a name="ch-diagnostics">11. Diagnostics</a></h2>
 <p>Findings from the scan results, the measurements and the roaming log together. Choose one network under <b>Network</b> or look at all of them. Errors come first, then warnings, information and finally what is in order.</p>
 <table width="100%" border="1" cellspacing="0" cellpadding="4" style="border-collapse: collapse; border-color: #8c8c8c;">
 <tr><th>Finding</th><th>When</th></tr>
@@ -193,7 +231,7 @@
 <tr><td>x roams, average y ms</td><td>Summary of the successful roams.</td></tr>
 </table>
 
-<h2><a name="ch-files">10. Files and export</a></h2>
+<h2><a name="ch-files">12. Files and export</a></h2>
 <ul>
 <li>A survey is saved as a <b>.ssq</b> file: the floor plan, every measurement point and the details of every access point seen. Double-clicking a .ssq file opens it in SignalSquirrel.</li>
 <li>Surveys from older versions are converted when opened. A file saved by a newer version is refused, so nothing gets lost.</li>
@@ -203,7 +241,7 @@
 <li><b>Export Roaming Log as CSV</b>: one row per roam, with time, from_bssid, to_bssid, auth_algorithm, duration_ms, authorized_ms, signal_before_dbm, signal_after_dbm, success, hard_roam, status, reason and note.</li>
 </ul>
 
-<h2><a name="ch-menus">11. All menu commands</a></h2>
+<h2><a name="ch-menus">13. All menu commands</a></h2>
 <h3><a name="ch-menu-file">11.1 File</a></h3>
 <ul>
 <li><a name="action-file_new"><b>New</b></a> (Ctrl+N): starts an empty survey.</li>
@@ -246,14 +284,14 @@
 <li><a name="action-help_about_kde"><b>About KDE</b></a>: about the KDE Frameworks that SignalSquirrel is built with.</li>
 </ul>
 
-<h2><a name="ch-settings">12. Settings and language</a></h2>
+<h2><a name="ch-settings">14. Settings and language</a></h2>
 <ul>
 <li><b>Language</b>: choose <i>System Default</i> to follow the language of your desktop, or always use <i>English</i> or <i>Nederlands</i>. SignalSquirrel then restarts, so every part of the window, including the menus, dialogs and this handbook, uses the new language. The open survey is opened again; unsaved changes are asked about first. Choose <i>Later</i> to switch at the next start.</li>
 <li>Number and date formats keep following the regional settings of your desktop.</li>
 <li>The window size, the position of the panels, the toolbar and the chosen interface are remembered.</li>
 </ul>
 
-<h2><a name="ch-background">13. Background: signal levels and 802.11k/v/r</a></h2>
+<h2><a name="ch-background">15. Background: signal levels and 802.11k/v/r</a></h2>
 <table width="100%" border="1" cellspacing="0" cellpadding="4" style="border-collapse: collapse; border-color: #8c8c8c;">
 <tr><th>Signal</th><th>In practice</th></tr>
 <tr><td>-55 dBm or better</td><td>Excellent: full speed.</td></tr>
@@ -267,8 +305,11 @@
 <li><b>802.11r</b> (Fast BSS Transition): the keys are prepared in advance within a <i>mobility domain</i>, so a roam needs no full authentication. With 802.1X this saves the round trip to the RADIUS server; a roam then typically takes a few tens of milliseconds instead of hundreds. <i>Over the air</i> talks to the new access point directly, <i>over DS</i> goes through the current one.</li>
 </ul>
 
-<h2><a name="ch-trouble">14. Troubleshooting</a></h2>
+<h2><a name="ch-trouble">16. Troubleshooting</a></h2>
 <ul>
+<li><b>Devices shows only the router and this computer</b>: the network isolates clients from each other (guest networks, many company networks), or the access point blocks ARP between clients.</li>
+<li><b>Devices has no manufacturers</b>: install the <i>hwdata</i> package (Arch, Fedora) or <i>ieee-data</i> (Debian, Ubuntu).</li>
+<li><b>The Analysis speed changes all the time</b>: rate control adjusts to every frame. Watch it during a download; on a quiet connection the speed is left out of the score.</li>
 <li><b>No wireless interface in station mode was found</b>: the laptop has no Wi-Fi adapter, it is switched off, or it is in another mode (access point, monitor).</li>
 <li><b>Scan failed</b> or <b>Cannot start a scan</b>: NetworkManager does not manage the interface, or refused the scan. Check that Wi-Fi is on, wait a moment and try again.</li>
 <li><b>Cannot listen to nl80211 events</b>: roams are still detected by polling, but the method and the exact duration are then unknown.</li>

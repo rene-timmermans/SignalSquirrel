@@ -12,6 +12,8 @@
 <ul><li><a href="#ch-floorplan">De plattegrond</a></li><li><a href="#ch-measuring">Metingen doen</a></li><li><a href="#ch-points">Het paneel Meetpunten</a></li><li><a href="#ch-scanning">Scannen en de interface</a></li></ul></li>
 <li><a href="#ch-heatmap">Het paneel Heatmap</a></li>
 <li><a href="#ch-networks">Netwerken</a></li>
+<li><a href="#ch-analysis">Analyse: hoe goed is uw verbinding?</a></li>
+<li><a href="#ch-devices">Apparaten op uw netwerk</a></li>
 <li><a href="#ch-channels">Kanalen: een vrij kanaal vinden</a></li>
 <li><a href="#ch-roaming">Roaming</a>
 <ul><li><a href="#ch-chart">De signaalgrafiek</a></li><li><a href="#ch-roams">De lijst Roams</a></li><li><a href="#ch-events">MLME-gebeurtenissen</a></li><li><a href="#ch-detection">Hoe roams worden herkend</a></li></ul></li>
@@ -29,6 +31,8 @@
 <li>met een laptop door een gebouw lopen en op een plattegrond vastleggen welke access points waar en hoe sterk ontvangen worden;</li>
 <li>dat tonen als <b>heatmap</b>: de dekking, het op één na beste access point om naar te roamen, het aantal overlappende access points, het bereik van één access point of de kwaliteit van uw eigen verbinding;</li>
 <li>elk netwerk om u heen zien, met de beveiliging en de ondersteuning voor 802.11k, 802.11v en 802.11r;</li>
+<li>een <b>score</b> krijgen voor de verbinding die u nu hebt, met uitleg over wat goed is en wat beter kan;</li>
+<li>zien welke <b>apparaten</b> er op uw netwerk zitten: telefoons, computers, printers, tv's en meer;</li>
 <li>de <b>minst gebruikte kanalen</b> vinden voor een nieuw access point, per band en kanaalbreedte;</li>
 <li>uw verbinding live volgen en elke <b>roam</b> vastleggen: hoe lang die duurde, welke methode werd gebruikt en of de verbinding eerst wegviel;</li>
 <li>een lijst met <b>bevindingen</b> krijgen: configuratiefouten, zwakke dekking, trage roams, pingpong-roaming en sticky clients.</li>
@@ -49,7 +53,7 @@
 <ul>
 <li><b>Menubalk</b>: Bestand, Beeld, Survey, Roaming, Instellingen en Help. Elke opdracht staat beschreven in <a href="#ch-menus">Alle menu-opdrachten</a>.</li>
 <li><b>Werkbalk</b>: Openen, Opslaan, Plattegrond laden, Meetmodus, Nu scannen, Doorlopend scannen, de interfacekeuze en de zoomknoppen. Aanpassen kan via <i>Instellingen &gt; Werkbalken configureren</i>.</li>
-<li><b>Tabbladen</b>: Netwerken, Sitesurvey, Kanalen, Roaming en Diagnose. SignalSquirrel start op Netwerken; bij het laden van een plattegrond, het openen van een survey of het aanzetten van de meetmodus gaat u naar Sitesurvey.</li>
+<li><b>Tabbladen</b>: Netwerken, Analyse, Apparaten, Sitesurvey, Kanalen, Roaming en Diagnose. SignalSquirrel start op Netwerken; bij het laden van een plattegrond, het openen van een survey of het aanzetten van de meetmodus gaat u naar Sitesurvey.</li>
 <li><b>Panelen</b> rechts, alleen op het tabblad Sitesurvey: <i>Heatmap</i> en <i>Meetpunten</i>. Sleep ze aan hun titel naar een andere kant of uit het venster. Een gesloten paneel haalt u terug met <i>Beeld &gt; Heatmappaneel tonen</i> of <i>Meetpuntenpaneel tonen</i>.</li>
 <li><b>Statusbalk</b>: links uw verbinding (interface, SSID, BSSID, kanaal, signaal en zendsnelheid), rechts de scanstatus en het aantal gevonden access points.</li>
 <li><b>Meldingsbalk</b>: problemen, zoals een mislukte scan, verschijnen in een gekleurde balk bovenaan. Sluit die met het kruisje.</li>
@@ -124,7 +128,41 @@
 <tr><td>Laatst gezien</td><td>Seconden sinds het access point voor het laatst werd gehoord.</td></tr>
 </table>
 
-<h2><a name="ch-channels">7. Kanalen: een vrij kanaal vinden</a></h2>
+<h2><a name="ch-analysis">7. Analyse: hoe goed is uw verbinding?</a></h2>
+<p>Het tabblad Analyse beoordeelt de verbinding die u nu hebt met een score van 0 tot 100 en legt in gewone taal uit wat goed is en wat beter kan. Er is geen plattegrond voor nodig: open het tabblad waar u ook bent. De pagina volgt de verbinding live; de gegevens van het access point komen uit de laatste scan. Druk op <b>Nu scannen</b> (F5) als het access point nog niet bekend is.</p>
+<p>De <b>ring</b> toont de totaalscore, de vier <b>balken</b> ernaast de deelscores. Groen is 70 of meer, oranje 50 tot 69, rood onder 50; een streepje betekent (nog) onbekend. Daaronder heeft elke opmerking een pictogram: een groen vinkje voor wat in orde is, een <i>i</i> voor informatie en een oranje waarschuwing voor wat aandacht verdient. <b>Hoe wordt dit berekend?</b> opent dit hoofdstuk.</p>
+<table width="100%" border="1" cellspacing="0" cellpadding="4" style="border-collapse: collapse; border-color: #8c8c8c;">
+<tr><th>Score</th><th>Gewicht</th><th>Hoe die wordt berekend</th></tr>
+<tr><td>Signaal</td><td>35%</td><td>Uit het gemiddelde signaal van de verbinding: -50 dBm of beter is 100, -60 dBm 85, -67 dBm (genoeg om te bellen) 70, -75 dBm 45, -85 dBm 10 en -90 dBm 0, met rechte lijnen daartussen.</td></tr>
+<tr><td>Snelheid</td><td>25%</td><td>Hoe dicht de verbinding bij haar eigen maximum zit: de snelheid die het stuurprogramma meldt, vergeleken met de hoogste snelheid van dezelfde wifigeneratie, kanaalbreedte en hetzelfde aantal spatial streams. 80% van dat maximum of meer (Wi-Fi 6 met MCS 9 van 11) scoort 100. Ontvangen telt voor 60%, verzenden voor 40%. De beste snelheid van de laatste tien seconden telt, en een basissnelheid (een broadcast) wordt genegeerd als de andere richting een datasnelheid toont.</td></tr>
+<tr><td>Kanaal</td><td>25%</td><td>Begint bij 100. Min 0,8 punt per procent zendtijd die het access point als bezet meldt, min 10, 6 of 3 punten voor elke andere radio op dezelfde frequenties die met -65, -75 of -85 dBm of sterker wordt ontvangen (samen hooguit 50 punten), en min 10 in de 2.4 GHz-band. Andere netwerken van dezelfde radio (hetzelfde access point met meerdere SSID's) tellen niet mee.</td></tr>
+<tr><td>Beveiliging</td><td>15%</td><td>De zwakste methode die het access point aanbiedt: open 0, WEP 5, WPA 20, Enhanced Open 60, WPA2-Personal 65, WPA2/WPA3-overgangsmodus 80, Enterprise 85 (95 met SHA-256, 100 met 192-bit), WPA3-Personal 95.</td></tr>
+</table>
+<p>De <b>totaalscore</b> is het gewogen gemiddelde van de deelscores die bekend zijn. Staat het access point niet in de laatste scan, dan tellen alleen signaal en snelheid.</p>
+<p>Een verbinding die <b>vrijwel stil</b> is (minder dan 100 frames in de laatste tien seconden) zegt weinig over snelheid: de rate control schaalt pas op als er data is. De snelheid telt dan niet mee in de totaalscore, en de pagina meldt dat. Start een download of een video voor een representatieve meting.</p>
+<p>De opmerkingen gaan, waar van toepassing, over: het signaal; de ontvangst- en verzendsnelheid met wifigeneratie, MCS, spatial streams en breedte; een verzendsnelheid ver onder de ontvangstsnelheid; een verbinding die smaller is dan het kanaal van het access point of een oudere wifigeneratie dan het access point ondersteunt; het percentage opnieuw verzonden frames; de kanaalbezetting en overlappende access points; een betere band van hetzelfde netwerk; DFS-kanalen; de beveiliging; een sterker access point van hetzelfde netwerk waar uw laptop niet naar is overgestapt; en welke van 802.11k, 802.11v en 802.11r dit access point ondersteunt.</p>
+
+<h2><a name="ch-devices">8. Apparaten op uw netwerk</a></h2>
+<p>Het tabblad Apparaten laat zien wie er nog meer op het netwerk van de gekozen interface zit: telefoons, laptops, printers, tv's, camera's enzovoort, met hun IP-adres, fabrikant en soort. De scan loopt de eerste keer dat u het tabblad opent, en opnieuw als u op <b>Opnieuw scannen</b> drukt; de kop toont hoeveel apparaten er zijn gevonden en wanneer.</p>
+<p>Zo worden apparaten gevonden, zonder beheerdersrechten:</p>
+<ul>
+<li>SignalSquirrel stuurt een NetBIOS-naamvraag naar elk adres van het subnet (hooguit 1024 adressen rond uw eigen adres). Om die te kunnen afleveren, vraagt uw laptop eerst met ARP het MAC-adres op, en op ARP antwoordt elk apparaat, ook achter een firewall. Windows-computers beantwoorden de vraag bovendien met hun naam.</li>
+<li>De ARP-tabel toont daarna elk apparaat dat antwoordde.</li>
+<li>Een mDNS-vraag (Bonjour) vraagt naar veelgebruikte diensten en naar de namen van die adressen: printers, Chromecast- en AirPlay-apparaten, slimme-huisapparatuur en Apple-apparaten antwoorden met hun naam, model en diensten.</li>
+<li>Reverse DNS voegt de namen toe die de router kent.</li>
+</ul>
+<table width="100%" border="1" cellspacing="0" cellpadding="4" style="border-collapse: collapse; border-color: #8c8c8c;">
+<tr><th>Kolom</th><th>Betekenis</th></tr>
+<tr><td>Naam</td><td>De beste naam die bekend is: de naam die een gebruiker het apparaat gaf (mDNS), de mDNS-hostnaam, de NetBIOS-naam of de DNS-hostnaam. Uw eigen computer en de router staan vetgedrukt. De tooltip toont alle namen en diensten.</td></tr>
+<tr><td>IP-adres</td><td>Het IPv4-adres. Sorteren gaat op nummer.</td></tr>
+<tr><td>Soort</td><td>Een beste schatting op basis van diensten, model, namen en fabrikant: router, netwerkapparatuur, computer, telefoon, tablet, printer, tv of mediaspeler, speaker, NAS, camera, spelcomputer of slim huis. <i>Onbekend</i> als niets het verraadt.</td></tr>
+<tr><td>Fabrikant</td><td>Uit de eerste helft van het MAC-adres, met de IEEE-lijst uit het pakket <i>hwdata</i> of <i>ieee-data</i>. <i>Privéadres</i>: het apparaat gebruikt voor privacy een willekeurig MAC-adres, zoals telefoons en veel laptops doen, dus de fabrikant is niet te bepalen.</td></tr>
+<tr><td>MAC-adres</td><td>Het hardwareadres.</td></tr>
+<tr><td>Details</td><td>Model, volledige DNS-naam en de diensten die het apparaat aanbiedt.</td></tr>
+</table>
+<p>Scan alleen netwerken die u beheert of mag onderzoeken: sommige beveiligingssystemen melden een scan van het hele subnet. Gastnetwerken en veel bedrijfsnetwerken schermen clients van elkaar af; dan verschijnen alleen de router en uw eigen computer.</p>
+
+<h2><a name="ch-channels">9. Kanalen: een vrij kanaal vinden</a></h2>
 <p>Een grafiek van het spectrum, zoals in een wifi-analyzer-app. Elk netwerk is een vorm: de breedte is de kanaalbreedte, de hoogte het signaal. Elke SSID heeft een eigen kleur en de naam staat één keer per kanaal.</p>
 <ul>
 <li><b>Band</b>: 2,4, 5 of 6 GHz, met het aantal netwerken per band. Zolang u niets kiest, ziet u de band van uw huidige verbinding.</li>
@@ -141,7 +179,7 @@
 <li>De kanalen 52 tot en met 144 zijn gemarkeerd als <b>DFS</b>: een access point moet daar tot een minuut naar radar luisteren voordat het mag zenden, en moet uitwijken als het radar hoort.</li>
 </ul>
 
-<h2><a name="ch-roaming">8. Roaming</a></h2>
+<h2><a name="ch-roaming">10. Roaming</a></h2>
 <p>Bovenaan een samenvatting van de huidige verbinding: SSID, BSSID, signaal en gemiddeld signaal, zend- en ontvangstsnelheid, herhalingen, mislukte verzendingen, gemiste beacons, en of het huidige access point 802.11k, v en r ondersteunt.</p>
 <h3><a name="ch-chart">8.1 De signaalgrafiek</a></h3>
 <ul>
@@ -173,7 +211,7 @@
 <li><b>Roaminglogboek wissen</b> maakt de grafiek, de lijsten Roams en MLME-gebeurtenissen en de sticky-clientwaarschuwingen leeg. Roaminggegevens worden niet in het surveybestand opgeslagen; exporteer ze als CSV om ze te bewaren.</li>
 </ul>
 
-<h2><a name="ch-diagnostics">9. Diagnose</a></h2>
+<h2><a name="ch-diagnostics">11. Diagnose</a></h2>
 <p>Bevindingen uit de scanresultaten, de metingen en het roaminglogboek samen. Kies onder <b>Netwerk</b> één netwerk of bekijk ze allemaal. Fouten staan bovenaan, dan waarschuwingen, informatie en ten slotte wat in orde is.</p>
 <table width="100%" border="1" cellspacing="0" cellpadding="4" style="border-collapse: collapse; border-color: #8c8c8c;">
 <tr><th>Bevinding</th><th>Wanneer</th></tr>
@@ -193,7 +231,7 @@
 <tr><td>x roams, gemiddeld y ms</td><td>Samenvatting van de geslaagde roams.</td></tr>
 </table>
 
-<h2><a name="ch-files">10. Bestanden en exporteren</a></h2>
+<h2><a name="ch-files">12. Bestanden en exporteren</a></h2>
 <ul>
 <li>Een survey wordt opgeslagen als <b>.ssq</b>-bestand: de plattegrond, elk meetpunt en de gegevens van elk gezien access point. Dubbelklikken op een .ssq-bestand opent het in SignalSquirrel.</li>
 <li>Surveys van oudere versies worden bij het openen omgezet. Een bestand dat met een nieuwere versie is opgeslagen, wordt geweigerd, zodat er niets verloren gaat.</li>
@@ -203,7 +241,7 @@
 <li><b>Roaminglogboek als CSV exporteren</b>: één regel per roam, met time, from_bssid, to_bssid, auth_algorithm, duration_ms, authorized_ms, signal_before_dbm, signal_after_dbm, success, hard_roam, status, reason en note.</li>
 </ul>
 
-<h2><a name="ch-menus">11. Alle menu-opdrachten</a></h2>
+<h2><a name="ch-menus">13. Alle menu-opdrachten</a></h2>
 <h3><a name="ch-menu-file">11.1 Bestand</a></h3>
 <ul>
 <li><a name="action-file_new"><b>Nieuw</b></a> (Ctrl+N): begint een lege survey.</li>
@@ -246,14 +284,14 @@
 <li><a name="action-help_about_kde"><b>Over KDE</b></a>: over de KDE Frameworks waarmee SignalSquirrel is gebouwd.</li>
 </ul>
 
-<h2><a name="ch-settings">12. Instellingen en taal</a></h2>
+<h2><a name="ch-settings">14. Instellingen en taal</a></h2>
 <ul>
 <li><b>Taal</b>: kies <i>Systeemstandaard</i> om de taal van uw bureaublad te volgen, of gebruik altijd <i>English</i> of <i>Nederlands</i>. SignalSquirrel start dan opnieuw, zodat elk deel van het venster, ook de menu's, de dialoogvensters en dit handboek, de nieuwe taal gebruikt. De geopende survey wordt opnieuw geopend; naar niet-opgeslagen wijzigingen wordt eerst gevraagd. Kies <i>Later</i> om bij de volgende start te wisselen.</li>
 <li>Getal- en datumnotaties blijven de regionale instellingen van uw bureaublad volgen.</li>
 <li>De venstergrootte, de positie van de panelen, de werkbalk en de gekozen interface worden onthouden.</li>
 </ul>
 
-<h2><a name="ch-background">13. Achtergrond: signaalniveaus en 802.11k/v/r</a></h2>
+<h2><a name="ch-background">15. Achtergrond: signaalniveaus en 802.11k/v/r</a></h2>
 <table width="100%" border="1" cellspacing="0" cellpadding="4" style="border-collapse: collapse; border-color: #8c8c8c;">
 <tr><th>Signaal</th><th>In de praktijk</th></tr>
 <tr><td>-55 dBm of beter</td><td>Uitstekend: volle snelheid.</td></tr>
@@ -267,8 +305,11 @@
 <li><b>802.11r</b> (Fast BSS Transition): de sleutels worden binnen een <i>mobility domain</i> vooraf klaargezet, zodat een roam geen volledige authenticatie nodig heeft. Met 802.1X scheelt dat de rondgang naar de RADIUS-server; een roam duurt dan meestal enkele tientallen milliseconden in plaats van honderden. <i>Via de lucht</i> praat direct met het nieuwe access point, <i>via DS</i> loopt via het huidige.</li>
 </ul>
 
-<h2><a name="ch-trouble">14. Problemen oplossen</a></h2>
+<h2><a name="ch-trouble">16. Problemen oplossen</a></h2>
 <ul>
+<li><b>Apparaten toont alleen de router en deze computer</b>: het netwerk schermt clients van elkaar af (gastnetwerken, veel bedrijfsnetwerken), of het access point blokkeert ARP tussen clients.</li>
+<li><b>Apparaten toont geen fabrikanten</b>: installeer het pakket <i>hwdata</i> (Arch, Fedora) of <i>ieee-data</i> (Debian, Ubuntu).</li>
+<li><b>De snelheid bij Analyse verandert steeds</b>: de rate control past zich bij elk frame aan. Kijk tijdens een download; op een stille verbinding telt de snelheid niet mee in de score.</li>
 <li><b>Geen draadloze interface in stationmodus gevonden</b>: de laptop heeft geen wifiadapter, die staat uit, of staat in een andere modus (access point, monitor).</li>
 <li><b>Scan mislukt</b> of <b>Kan geen scan starten</b>: NetworkManager beheert de interface niet, of weigerde de scan. Controleer of wifi aan staat, wacht even en probeer het opnieuw.</li>
 <li><b>Kan niet naar nl80211-gebeurtenissen luisteren</b>: roams worden dan nog herkend door het periodiek uitlezen, maar de methode en de precieze duur zijn onbekend.</li>

@@ -33,6 +33,18 @@ ene access point naar het andere roamt, met 802.11k, 802.11v en 802.11r.
 - Filteren op SSID, BSSID, kanaal of beveiliging; dubbelklik op een access point om zijn bereik op de
   heatmap te zien.
 
+**Analyse**
+- Een score van 0 tot 100 voor de verbinding die je nu hebt, met deelscores voor signaal, snelheid,
+  kanaal en beveiliging, en in gewone taal wat goed is en wat beter kan.
+- De snelheid wordt vergeleken met wat je verbinding zelf kan (wifigeneratie, MCS, spatial streams en
+  kanaalbreedte), en je ziet het bij een sterker access point waar je laptop niet naar overstapt, bij
+  een betere band van hetzelfde netwerk, bij veel herhaalde frames en bij ontbrekende 802.11k/v/r.
+
+**Apparaten**
+- Wie zit er nog meer op je netwerk: telefoons, computers, printers, tv's, camera's en meer, met
+  IP-adres, naam, fabrikant en soort apparaat.
+- Zonder beheerdersrechten: ARP, NetBIOS, mDNS (Bonjour) en reverse DNS.
+
 **Kanalen**
 - Een spectrumgrafiek per band, zoals in een wifi-analyzer-app: elk netwerk getekend over de frequenties
   die zijn (brede) kanaal echt beslaat, zo hoog als zijn signaal, met een eigen kleur per SSID.
@@ -93,6 +105,11 @@ ook de menu's, de dialoogvensters en de handleiding, de nieuwe taal gebruikt. Je
 gewoon weer open.
 
 ## Wat er nieuw is
+
+**0.4.0** Twee nieuwe tabbladen. Analyse geeft je huidige verbinding een score van 0 tot 100, met
+deelscores voor signaal, snelheid, kanaal en beveiliging en in gewone taal wat goed is en wat beter kan.
+Apparaten laat zien wie er nog meer op je netwerk zit: telefoons, computers, printers, tv's en meer, met
+naam, IP-adres, fabrikant en soort.
 
 **0.3.1** SignalSquirrel start op het tabblad Netwerken, dat ook zonder plattegrond meteen iets laat zien;
 bij het laden van een plattegrond, het openen van een survey of het aanzetten van de meetmodus ga je vanzelf

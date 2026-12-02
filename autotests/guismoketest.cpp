@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Opens the main window with a survey loaded and visits every page, so crashes
 // in widget code show up under ASan. Optional screenshots for visual review.
+#include "devicescanner.h"
+#include "devicesview.h"
 #include "handbookwindow.h"
 #include "mainwindow.h"
 #include "survey.h"
@@ -16,10 +18,23 @@
 #include <QDockWidget>
 #include <QLineEdit>
 #include <QPointer>
+#include <QSignalSpy>
 #include <QStandardPaths>
 #include <QTabWidget>
 #include <QTemporaryDir>
 #include <QTest>
+
+// Index of the tab with this (untranslated) title.
+int tabIndex(QTabWidget *tabs, const char *title)
+{
+    const QString wanted = i18nc("@title:tab", title);
+    for (int i = 0; i < tabs->count(); ++i) {
+        if (tabs->tabText(i).remove(QLatin1Char('&')) == wanted) {
+            return i;
+        }
+    }
+    return -1;
+}
 
 class GuiSmokeTest : public QObject
 {
@@ -58,7 +73,10 @@ private Q_SLOTS:
         QVERIFY(tabs);
         QCOMPARE(tabs->currentIndex(), 0);
         QCOMPARE(tabs->tabText(0).remove(QLatin1Char('&')), i18nc("@title:tab", "Networks"));
-        QCOMPARE(tabs->tabText(1).remove(QLatin1Char('&')), i18nc("@title:tab", "Site Survey"));
+        QCOMPARE(tabs->tabText(1).remove(QLatin1Char('&')), i18nc("@title:tab", "Analysis"));
+        QCOMPARE(tabs->tabText(2).remove(QLatin1Char('&')), i18nc("@title:tab", "Devices"));
+        const int survey = tabIndex(tabs, "Site Survey");
+        QCOMPARE(survey, 3);
 
         // The survey panels only appear next to the floor plan.
         const auto docks = window->findChildren<QDockWidget *>();
@@ -70,7 +88,7 @@ private Q_SLOTS:
         QAction *measure = window->actionCollection()->action(QStringLiteral("measure_mode"));
         QVERIFY(measure);
         measure->setChecked(true);
-        QCOMPARE(tabs->currentIndex(), 1);
+        QCOMPARE(tabs->currentIndex(), survey);
         for (auto *dock : docks) {
             QVERIFY2(dock->isVisible(), qPrintable(dock->objectName()));
         }
@@ -81,7 +99,7 @@ private Q_SLOTS:
 
         // Leave on another page: KMainWindow saves the panels as hidden, but
         // after a restart they must come back on the survey page.
-        tabs->setCurrentIndex(2);
+        tabs->setCurrentIndex(tabIndex(tabs, "Channels"));
         for (auto *dock : docks) {
             QVERIFY(!dock->isVisible());
         }
@@ -93,7 +111,7 @@ private Q_SLOTS:
         QVERIFY(QTest::qWaitForWindowExposed(restarted));
         auto *restartedTabs = restarted->findChild<QTabWidget *>();
         QCOMPARE(restartedTabs->currentIndex(), 0);
-        restartedTabs->setCurrentIndex(1);
+        restartedTabs->setCurrentIndex(survey);
         for (auto *dock : restarted->findChildren<QDockWidget *>()) {
             QVERIFY2(dock->isVisible(), qPrintable(dock->objectName()));
         }
@@ -139,8 +157,18 @@ private Q_SLOTS:
                      QStringLiteral("tab%1-%2").arg(i).arg(tabs->tabText(i).remove(QLatin1Char('&')).toLower().replace(QLatin1Char(' '), QLatin1Char('-'))));
         }
 
+        // Devices page: with SSQ_DEVICE_SCAN unset (a manual run) the page
+        // scans the real network; wait for it so the screenshot shows devices.
+        if (auto *devices = window.findChild<DevicesView *>(); devices && devices->scanner()->isRunning()) {
+            QSignalSpy done(devices->scanner(), &DeviceScanner::finished);
+            QVERIFY(done.wait(30000));
+            tabs->setCurrentWidget(devices);
+            QTest::qWait(150);
+            snapshot(&window, QStringLiteral("devices-scanned"));
+        }
+
         // Channels page: every band.
-        tabs->setCurrentIndex(2);
+        tabs->setCurrentIndex(tabIndex(tabs, "Channels"));
         for (auto *combo : window.findChildren<QComboBox *>()) {
             if (combo->count() == 3 && combo->itemText(0).startsWith(QStringLiteral("2.4"))) {
                 for (int b = 0; b < 3; ++b) {

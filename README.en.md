@@ -32,6 +32,18 @@ your connection roams from one access point to the next, with 802.11k, 802.11v a
   mobility domain, number of clients and channel utilisation, and the Wi-Fi standard up to Wi-Fi 7.
 - Filter by SSID, BSSID, channel or security; double-click an access point to see its reach on the heatmap.
 
+**Analysis**
+- A score from 0 to 100 for the connection you have right now, with partial scores for signal, speed,
+  channel and security, and in plain language what is good and what could be better.
+- The speed is compared with what your own connection can do (Wi-Fi generation, MCS, spatial streams and
+  channel width), and you are told about a stronger access point your laptop does not switch to, a
+  better band of the same network, many retransmitted frames and missing 802.11k/v/r.
+
+**Devices**
+- Who else is on your network: phones, computers, printers, TVs, cameras and more, with IP address,
+  name, manufacturer and type of device.
+- No administrator rights needed: ARP, NetBIOS, mDNS (Bonjour) and reverse DNS.
+
 **Channels**
 - A spectrum graph per band, like a Wi-Fi analyser app: every network drawn over the frequencies its (wide)
   channel really occupies, as high as its signal, with a colour per SSID.
@@ -91,6 +103,11 @@ fixed language under **Settings > Language**: SignalSquirrel then restarts, so e
 including the menus, dialogs and the handbook, uses the new language. Your open survey is opened again.
 
 ## What's new
+
+**0.4.0** Two new tabs. Analysis gives your current connection a score from 0 to 100, with partial scores
+for signal, speed, channel and security and in plain language what is good and what could be better.
+Devices shows who else is on your network: phones, computers, printers, TVs and more, with name, IP
+address, manufacturer and type.
 
 **0.3.1** SignalSquirrel starts on the Networks tab, which shows something straight away, even without a
 floor plan; loading a floor plan, opening a survey or switching on Measure Mode takes you to Site Survey. The

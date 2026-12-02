@@ -1,5 +1,5 @@
 Name:           signalsquirrel
-Version:        0.3.1
+Version:        0.4.0
 Release:        1%{?dist}
 Summary:        Wi-Fi site survey, heatmaps and 802.11k/v/r roaming diagnostics
 License:        GPL-3.0-or-later
@@ -15,6 +15,7 @@ BuildRequires:  cmake(Qt6Core) >= 6.8
 BuildRequires:  cmake(Qt6Gui)
 BuildRequires:  cmake(Qt6Widgets)
 BuildRequires:  cmake(Qt6DBus)
+BuildRequires:  cmake(Qt6Network)
 BuildRequires:  cmake(Qt6Test)
 BuildRequires:  cmake(KF6CoreAddons) >= 6.11
 BuildRequires:  cmake(KF6I18n)
@@ -32,6 +33,7 @@ BuildRequires:  appstream
 
 Requires:       NetworkManager
 Requires:       hicolor-icon-theme
+Requires:       hwdata
 Recommends:     breeze-icon-theme
 Recommends:     plasma-breeze
 
@@ -67,6 +69,8 @@ export QT_QPA_PLATFORM=offscreen
 %{_datadir}/icons/hicolor/*/apps/com.infodatek.signalsquirrel.png
 
 %changelog
+* Wed Dec 02 2026 René Timmermans <rene.timmermans@gmail.com> - 0.4.0-1
+- Analysis and Devices tabs
 * Wed Dec 02 2026 René Timmermans <rene.timmermans@gmail.com> - 0.3.1-1
 - Starts on the Networks tab, panels survive a restart, What's This removed
 * Wed Dec 02 2026 René Timmermans <rene.timmermans@gmail.com> - 0.3.0-1

@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #pragma once
 
+#include "connectionanalysis.h"
 #include "wifitypes.h"
 
 #include <KXmlGuiWindow>
@@ -24,6 +25,8 @@ class KMessageWidget;
 class KSelectAction;
 class KToggleAction;
 
+class AnalysisView;
+class DevicesView;
 class ChannelGraph;
 class FloorPlanView;
 class HeatmapPanel;
@@ -90,6 +93,7 @@ private:
     void updateRoam(int index);
     void appendEvent(const MlmeEvent &event);
     void updateLinkStatus(const StationInfo &station);
+    void updateAnalysis();
     void refreshDiagnostics();
     void refreshChannels();
 
@@ -127,6 +131,9 @@ private:
     KMessageWidget *m_message;
     QTabWidget *m_tabs;
     QWidget *m_surveyPage = nullptr;
+    AnalysisView *m_analysisView = nullptr;
+    DevicesView *m_devicesView = nullptr;
+    ConnectionAnalysis::RateHistory m_rateHistory;
     QStackedWidget *m_surveyStack;
     FloorPlanView *m_view;
     QTreeView *m_networkView;

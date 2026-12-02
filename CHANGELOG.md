@@ -1,5 +1,20 @@
 # Changelog
 
+## 0.4.0 (2026-12-02)
+
+### Added
+
+- *Analysis* tab: a score from 0 to 100 for the current connection (signal,
+  speed, channel and security) with remarks in plain language. The speed is
+  measured against the maximum of the link itself, from the MCS, spatial
+  streams, width and Wi-Fi generation that nl80211 now reports.
+- *Devices* tab: the devices on the network of the chosen interface, found
+  without root through ARP, NetBIOS, mDNS and reverse DNS, with manufacturer
+  (IEEE OUI list from hwdata or ieee-data) and type.
+- Handbook chapters for both tabs, including how the scores are calculated.
+- Fuzz target `fuzz_devices` for the mDNS, NetBIOS, ARP and route parsers;
+  `fuzz_nl80211` also runs the connection analysis.
+
 ## 0.3.1 (2026-12-02)
 
 ### Changed

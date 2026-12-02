@@ -10,7 +10,7 @@ SECONDS_PER_TARGET=${1:-3600}
 WORKERS=${2:-3}
 shift $(( $# > 2 ? 2 : $# )) || true
 TARGETS=("$@")
-[ ${#TARGETS[@]} -eq 0 ] && TARGETS=(fuzz_ieparser fuzz_survey fuzz_nl80211 fuzz_roaming fuzz_heatmap)
+[ ${#TARGETS[@]} -eq 0 ] && TARGETS=(fuzz_ieparser fuzz_survey fuzz_nl80211 fuzz_roaming fuzz_heatmap fuzz_devices)
 
 if [ ! -x build-fuzz/bin/fuzz_ieparser ]; then
     CC=clang CXX=clang++ cmake -S . -B build-fuzz -G Ninja -DCMAKE_BUILD_TYPE=RelWithDebInfo \

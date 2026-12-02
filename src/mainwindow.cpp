@@ -1,7 +1,10 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "mainwindow.h"
+
+#include "analysisview.h"
 #include "channelgraph.h"
 #include "channelplan.h"
+#include "devicesview.h"
 #include "diagnostics.h"
 #include "floorplanview.h"
 #include "handbookwindow.h"
@@ -127,6 +130,13 @@ MainWindow::MainWindow(QWidget *parent)
     m_tabs->setDocumentMode(true);
     // Networks first: it is useful straight away, without a floor plan.
     m_tabs->addTab(createNetworksPage(), QIcon::fromTheme(u"network-wireless"_s), i18nc("@title:tab", "Networks"));
+    m_analysisView = new AnalysisView;
+    connect(m_analysisView, &AnalysisView::explanationRequested, this, [this] {
+        showHandbook()->showTopic(u"ch-analysis"_s);
+    });
+    m_tabs->addTab(m_analysisView, QIcon::fromTheme(u"view-statistics"_s), i18nc("@title:tab", "Analysis"));
+    m_devicesView = new DevicesView;
+    m_tabs->addTab(m_devicesView, QIcon::fromTheme(u"network-workgroup"_s), i18nc("@title:tab", "Devices"));
     m_surveyPage = createSurveyPage();
     m_tabs->addTab(m_surveyPage, QIcon::fromTheme(u"map-flat"_s), i18nc("@title:tab", "Site Survey"));
     m_tabs->addTab(createChannelsPage(), QIcon::fromTheme(u"office-chart-area"_s), i18nc("@title:tab", "Channels"));
@@ -751,6 +761,14 @@ void MainWindow::createDocks()
     addDockWidget(Qt::RightDockWidgetArea, pointsDock);
 
     connect(m_tabs, &QTabWidget::currentChanged, this, &MainWindow::updateSurveyDocks);
+    connect(m_tabs, &QTabWidget::currentChanged, this, &MainWindow::updateAnalysis);
+    // The device scan sends a packet to every address of the subnet; only
+    // when the user opens the page, and again on request.
+    connect(m_tabs, &QTabWidget::currentChanged, this, [this] {
+        if (m_tabs->currentWidget() == m_devicesView) {
+            m_devicesView->scanIfNeverScanned();
+        }
+    });
 }
 
 // The survey docks are only useful next to the floor plan; give the other
@@ -841,6 +859,10 @@ void MainWindow::selectInterface(const WifiInterface &iface)
 {
     m_scanner->setInterface(iface);
     m_roaming->setInterface(iface);
+    m_devicesView->setInterface(iface.name);
+    if (m_tabs->currentWidget() == m_devicesView) {
+        m_devicesView->scanIfNeverScanned();
+    }
     KSharedConfig::openConfig()->group(u"General"_s).writeEntry("Interface", iface.name);
 
     QString error;
@@ -1121,6 +1143,7 @@ void MainWindow::onScanFinished(const QList<BssInfo> &results, bool fresh)
     m_networkModel->setResults(results);
     refreshChannels();
     m_roaming->setLatestScan(results);
+    updateAnalysis();
     m_statusScan->setText(i18ncp("@info:status", "%1 access point", "%1 access points", results.size()));
 
     if (m_measurementPending) {
@@ -1151,8 +1174,21 @@ void MainWindow::onScanFailed(const QString &message)
 // ---------------------------------------------------------------------------
 // Roaming
 
+void MainWindow::updateAnalysis()
+{
+    // Only while the page is visible: the link is polled twice a second. The
+    // history starts again on return, so the rates are always recent.
+    if (m_tabs->currentWidget() != m_analysisView) {
+        m_rateHistory.clear();
+        return;
+    }
+    const StationInfo station = m_rateHistory.add(m_roaming->currentStation(), monotonicMs());
+    m_analysisView->setResult(ConnectionAnalysis::analyse(station, m_roaming->currentSsid(), m_lastScan, m_rateHistory.idle()));
+}
+
 void MainWindow::updateLinkStatus(const StationInfo &station)
 {
+    updateAnalysis();
     const auto iface = m_scanner->interface();
     if (!station.valid) {
         m_statusLink->setText(i18nc("@info:status", "%1: not connected", iface.name));

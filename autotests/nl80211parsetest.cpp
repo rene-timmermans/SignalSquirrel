@@ -115,7 +115,16 @@ private Q_SLOTS:
         nla_put_u8(m.msg, NL80211_STA_INFO_SIGNAL_AVG, quint8(qint8(-57)));
         nlattr *rate = nla_nest_start(m.msg, NL80211_STA_INFO_TX_BITRATE);
         nla_put_u32(m.msg, NL80211_RATE_INFO_BITRATE32, 8667);
+        nla_put_flag(m.msg, NL80211_RATE_INFO_80_MHZ_WIDTH);
+        nla_put_u8(m.msg, NL80211_RATE_INFO_VHT_MCS, 9);
+        nla_put_u8(m.msg, NL80211_RATE_INFO_VHT_NSS, 2);
         nla_nest_end(m.msg, rate);
+        nlattr *rx = nla_nest_start(m.msg, NL80211_STA_INFO_RX_BITRATE);
+        nla_put_u16(m.msg, NL80211_RATE_INFO_BITRATE, 1300);
+        nla_put_u8(m.msg, NL80211_RATE_INFO_MCS, 15); // HT: two streams, MCS 7
+        nla_put_flag(m.msg, NL80211_RATE_INFO_40_MHZ_WIDTH);
+        nla_nest_end(m.msg, rx);
+        nla_put_u32(m.msg, NL80211_STA_INFO_TX_PACKETS, 1000);
         nla_put_u32(m.msg, NL80211_STA_INFO_TX_RETRIES, 42);
         nla_put_u32(m.msg, NL80211_STA_INFO_BEACON_LOSS, 3);
         nla_nest_end(m.msg, sta);
@@ -127,6 +136,16 @@ private Q_SLOTS:
         QCOMPARE(st.signalDbm, -55.0);
         QCOMPARE(st.signalAvgDbm, -57.0);
         QCOMPARE(st.txBitrateMbps, 866.7);
+        QCOMPARE(st.txRate.mode, LinkRate::VHT);
+        QCOMPARE(st.txRate.mcs, 9);
+        QCOMPARE(st.txRate.nss, 2);
+        QCOMPARE(st.txRate.widthMhz, 80);
+        QCOMPARE(st.rxRate.mode, LinkRate::HT);
+        QCOMPARE(st.rxRate.mcs, 7);
+        QCOMPARE(st.rxRate.nss, 2);
+        QCOMPARE(st.rxRate.widthMhz, 40);
+        QCOMPARE(st.rxBitrateMbps, 130.0);
+        QCOMPARE(st.txPackets, 1000u);
         QCOMPARE(st.txRetries, 42u);
         QCOMPARE(st.beaconLoss, 3u);
     }

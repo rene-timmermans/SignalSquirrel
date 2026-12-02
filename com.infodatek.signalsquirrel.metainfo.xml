@@ -22,6 +22,16 @@
   </categories>
   <launchable type="desktop-id">com.infodatek.signalsquirrel.desktop</launchable>
   <releases>
+    <release version="0.4.0" date="2026-12-02">
+      <description>
+        <p>Connection analysis and the devices on your network.</p>
+        <ul>
+          <li>Analysis tab: a score from 0 to 100 for the current connection, with partial scores for signal, speed, channel and security and remarks in plain language</li>
+          <li>Devices tab: phones, computers, printers, TVs and other devices on the network, with name, IP address, manufacturer and type, found without administrator rights</li>
+          <li>Handbook chapters for both tabs, in English and Dutch</li>
+        </ul>
+      </description>
+    </release>
     <release version="0.3.1" date="2026-12-02">
       <description>
         <p>Starts on the Networks tab and keeps the survey panels.</p>

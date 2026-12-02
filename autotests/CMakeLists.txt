@@ -8,12 +8,14 @@ ecm_add_tests(
     diagnosticstest.cpp
     heatmaptest.cpp
     channelplantest.cpp
+    connectionanalysistest.cpp
+    devicediscoverytest.cpp
     LINK_LIBRARIES signalsquirrel_core Qt6::Test
 )
 
 # These tests compare English messages. Run them in the C locale so an
 # installed translation (/usr/share/locale) cannot change the outcome.
-set_tests_properties(ieparsertest nl80211parsetest surveytest roamingtest diagnosticstest heatmaptest channelplantest PROPERTIES
+set_tests_properties(ieparsertest nl80211parsetest surveytest roamingtest diagnosticstest heatmaptest channelplantest connectionanalysistest devicediscoverytest PROPERTIES
     ENVIRONMENT "LC_ALL=C.UTF-8"
     ENVIRONMENT_MODIFICATION "LANGUAGE=unset:")
 # Heatmap and survey tests touch QImage/QPainter; run without a display.
@@ -25,7 +27,9 @@ set_property(TEST heatmaptest surveytest APPEND PROPERTY ENVIRONMENT "QT_QPA_PLA
 ecm_add_test(guismoketest.cpp ${CMAKE_SOURCE_DIR}/src/signalsquirrel.qrc
     TEST_NAME guismoketest
     LINK_LIBRARIES signalsquirrel_ui Qt6::Test)
-set_tests_properties(guismoketest PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
+# SSQ_DEVICE_SCAN=manual: opening the Devices page must not scan the network
+# the tests run on.
+set_tests_properties(guismoketest PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen;SSQ_DEVICE_SCAN=manual")
 target_compile_definitions(guismoketest PRIVATE SSQ_BUILD_LOCALE_DIR="${CMAKE_BINARY_DIR}/locale")
 add_dependencies(guismoketest pofiles)
 
@@ -45,7 +49,7 @@ foreach(case IN ITEMS "nl;en_US.UTF-8" "en_US;nl_NL.UTF-8" "system;nl_NL.UTF-8" 
     set(name "languagetest_${choice}_${langname}")
     add_test(NAME ${name} COMMAND languagetest)
     set_tests_properties(${name} PROPERTIES
-        ENVIRONMENT "QT_QPA_PLATFORM=offscreen;SSQ_TEST_CHOICE=${choice};LANG=${lang}"
+        ENVIRONMENT "QT_QPA_PLATFORM=offscreen;SSQ_DEVICE_SCAN=manual;SSQ_TEST_CHOICE=${choice};LANG=${lang}"
         ENVIRONMENT_MODIFICATION "LANGUAGE=unset:;LC_ALL=unset:;LC_MESSAGES=unset:")
 endforeach()
 
@@ -57,4 +61,4 @@ set_tests_properties(translationstest PROPERTIES SKIP_RETURN_CODE 77)
 ecm_add_test(handbooktest.cpp ${CMAKE_SOURCE_DIR}/src/signalsquirrel.qrc
     TEST_NAME handbooktest
     LINK_LIBRARIES signalsquirrel_ui Qt6::Test)
-set_tests_properties(handbooktest PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
+set_tests_properties(handbooktest PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen;SSQ_DEVICE_SCAN=manual")

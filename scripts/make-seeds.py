@@ -50,6 +50,15 @@ write("fuzz_nl80211", "iface", bytes([NEW_INTERFACE]) + u32(ATTR_IFINDEX, 3) + n
 rate = nla(1 + 16, struct.pack("<I", 8667))  # NL80211_RATE_INFO_BITRATE32 = 5? keep generic
 sta = u8(7, 0xc9) + u8(13, 0xc8) + nla(8, u32(5, 8667)) + u32(11, 4) + u32(12, 1) + u32(16, 2)
 write("fuzz_nl80211", "station", bytes([NEW_STATION]) + nla(ATTR_MAC, mac) + nla(ATTR_STA_INFO, sta))
+# Link rates per generation: BITRATE32 (5), widths (3, 8, 10, 18), HT MCS (2),
+# VHT (6, 7), HE (13, 14), EHT (19, 20); TX_PACKETS (10), RX_BITRATE (14).
+he = nla(8, u32(5, 5735) + nla(3, b"") + u8(13, 11) + u8(14, 2))
+vht = nla(14, u32(5, 4333) + nla(8, b"") + u8(6, 9) + u8(7, 1))
+write("fuzz_nl80211", "station-rates", bytes([NEW_STATION]) + nla(ATTR_MAC, mac)
+      + nla(ATTR_STA_INFO, u8(7, 0xc9) + he + vht + u32(10, 1000) + u32(11, 50)))
+eht = nla(8, u32(5, 57647) + nla(18, b"") + u8(19, 13) + u8(20, 2))
+ht = nla(14, nla(1, struct.pack("<H", 1300)) + u8(2, 15) + nla(3, b""))
+write("fuzz_nl80211", "station-eht", bytes([NEW_STATION]) + nla(ATTR_MAC, mac) + nla(ATTR_STA_INFO, eht + ht))
 frame = bytes([0xb0, 0, 0, 0]) + b"\x02" * 6 + mac + mac + b"\0\0" + bytes([2, 0, 2, 0, 0, 0])
 write("fuzz_nl80211", "auth", bytes([AUTHENTICATE]) + u32(ATTR_IFINDEX, 3) + nla(ATTR_FRAME, frame))
 write("fuzz_nl80211", "connect", bytes([CONNECT]) + u32(ATTR_IFINDEX, 3) + nla(ATTR_MAC, mac) + u16(ATTR_STATUS_CODE, 0))
@@ -90,3 +99,29 @@ survey = {
 write("fuzz_survey", "full.ssq", json.dumps(survey).encode())
 write("fuzz_survey", "minimal.ssq", b'{"format":"signalsquirrel","version":1}')
 print("seeds written to", os.path.normpath(root))
+
+# --- devices: first byte selects the parser (0 mDNS, 1 NetBIOS, 2 ARP, 3 route)
+def dns_name(dotted):
+    out = b""
+    for label in dotted.split("."):
+        out += bytes([len(label)]) + label.encode()
+    return out + b"\0"
+
+def rr(owner, rtype, rdata):
+    return owner + struct.pack(">HHIH", rtype, 1, 120, len(rdata)) + rdata
+
+mdns = struct.pack(">HHHHHH", 0, 0x8400, 0, 4, 0, 0)
+svc_off = len(mdns)
+mdns += rr(dns_name("_ipp._tcp.local"), 12, bytes([7]) + b"Printer" + bytes([0xC0, svc_off]))
+mdns += rr(dns_name("Printer._ipp._tcp.local"), 16, b"\x0cty=LaserJet 4" + b"\x06md=abc")
+mdns += rr(dns_name("Printer._ipp._tcp.local"), 33, b"\0" * 6 + dns_name("hp.local"))
+mdns += rr(dns_name("5.0.168.192.in-addr.arpa"), 12, dns_name("hp.local"))
+write("fuzz_devices", "mdns", b"\x00" + mdns)
+
+nb = struct.pack(">HHHHHH", 1, 0x8400, 0, 1, 0, 0) + b"\x20" + b"CK" + b"A" * 30 + b"\0"
+entries = b"WORKGROUP".ljust(15) + b"\0" + struct.pack(">H", 0x8400) + b"DESKTOP-1".ljust(15) + b"\0" + struct.pack(">H", 0x0400)
+nb += struct.pack(">HHIH", 0x21, 1, 0, 1 + len(entries) + 46) + b"\x02" + entries + b"\0" * 46
+write("fuzz_devices", "netbios", b"\x01" + nb)
+write("fuzz_devices", "arp", b"\x02IP address HW type Flags HW address Mask Device\n"
+      b"10.0.0.2 0x1 0x2 aa:bb:cc:dd:ee:ff * wlan0\n")
+write("fuzz_devices", "route", b"\x03Iface Destination Gateway Flags\nwlan0 00000000 0100000A 0003\n")

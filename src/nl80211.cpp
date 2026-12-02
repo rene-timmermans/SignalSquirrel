@@ -199,19 +199,59 @@ private:
     int m_family = -1;
 };
 
-double bitrateFrom(nlattr *rateAttr)
+LinkRate rateFrom(nlattr *rateAttr)
 {
+    LinkRate result;
     nlattr *rate[NL80211_RATE_INFO_MAX + 1];
     if (nla_parse_nested(rate, NL80211_RATE_INFO_MAX, rateAttr, nullptr) < 0) {
-        return 0;
+        return result;
     }
     if (const auto v = attrInt<quint32>(rate[NL80211_RATE_INFO_BITRATE32])) {
-        return *v / 10.0;
+        result.mbps = *v / 10.0;
+    } else if (const auto v = attrInt<quint16>(rate[NL80211_RATE_INFO_BITRATE])) {
+        result.mbps = *v / 10.0;
     }
-    if (const auto v = attrInt<quint16>(rate[NL80211_RATE_INFO_BITRATE])) {
-        return *v / 10.0;
+
+    // Width flags; 20 MHz has none.
+    if (rate[NL80211_RATE_INFO_320_MHZ_WIDTH]) {
+        result.widthMhz = 320;
+    } else if (rate[NL80211_RATE_INFO_160_MHZ_WIDTH] || rate[NL80211_RATE_INFO_80P80_MHZ_WIDTH]) {
+        result.widthMhz = 160;
+    } else if (rate[NL80211_RATE_INFO_80_MHZ_WIDTH]) {
+        result.widthMhz = 80;
+    } else if (rate[NL80211_RATE_INFO_40_MHZ_WIDTH]) {
+        result.widthMhz = 40;
     }
-    return 0;
+
+    // Values outside the ranges the standards define are ignored, so a broken
+    // driver cannot produce nonsense percentages later on.
+    auto inRange = [](std::optional<quint8> v, int high) {
+        return v && *v <= high ? int(*v) : -1;
+    };
+    if (const int mcs = inRange(attrInt<quint8>(rate[NL80211_RATE_INFO_EHT_MCS]), 15); mcs >= 0) {
+        result.mode = LinkRate::EHT;
+        result.mcs = mcs;
+        result.nss = inRange(attrInt<quint8>(rate[NL80211_RATE_INFO_EHT_NSS]), 8);
+    } else if (const int mcs = inRange(attrInt<quint8>(rate[NL80211_RATE_INFO_HE_MCS]), 11); mcs >= 0) {
+        result.mode = LinkRate::HE;
+        result.mcs = mcs;
+        result.nss = inRange(attrInt<quint8>(rate[NL80211_RATE_INFO_HE_NSS]), 8);
+    } else if (const int mcs = inRange(attrInt<quint8>(rate[NL80211_RATE_INFO_VHT_MCS]), 11); mcs >= 0) {
+        result.mode = LinkRate::VHT;
+        result.mcs = mcs;
+        result.nss = inRange(attrInt<quint8>(rate[NL80211_RATE_INFO_VHT_NSS]), 8);
+    } else if (const int mcs = inRange(attrInt<quint8>(rate[NL80211_RATE_INFO_MCS]), 31); mcs >= 0) {
+        // HT numbers the streams into the MCS: 0-7 one stream, 8-15 two, ...
+        result.mode = LinkRate::HT;
+        result.mcs = mcs % 8;
+        result.nss = mcs / 8 + 1;
+    } else if (result.mbps > 0) {
+        result.mode = LinkRate::Legacy;
+    }
+    if (result.mode != LinkRate::Legacy && result.mode != LinkRate::Unknown && result.nss <= 0) {
+        result.nss = 1;
+    }
+    return result;
 }
 } // namespace
 
@@ -298,11 +338,15 @@ void Nl80211::Parse::stationAttrs(nlattr **tb, StationInfo &result)
         result.beaconSignalAvgDbm = *v;
     }
     if (sta[NL80211_STA_INFO_TX_BITRATE]) {
-        result.txBitrateMbps = bitrateFrom(sta[NL80211_STA_INFO_TX_BITRATE]);
+        result.txRate = rateFrom(sta[NL80211_STA_INFO_TX_BITRATE]);
+        result.txBitrateMbps = result.txRate.mbps;
     }
     if (sta[NL80211_STA_INFO_RX_BITRATE]) {
-        result.rxBitrateMbps = bitrateFrom(sta[NL80211_STA_INFO_RX_BITRATE]);
+        result.rxRate = rateFrom(sta[NL80211_STA_INFO_RX_BITRATE]);
+        result.rxBitrateMbps = result.rxRate.mbps;
     }
+    result.txPackets = attrInt<quint32>(sta[NL80211_STA_INFO_TX_PACKETS]).value_or(0);
+    result.rxPackets = attrInt<quint32>(sta[NL80211_STA_INFO_RX_PACKETS]).value_or(0);
     result.txRetries = attrInt<quint32>(sta[NL80211_STA_INFO_TX_RETRIES]).value_or(0);
     result.txFailed = attrInt<quint32>(sta[NL80211_STA_INFO_TX_FAILED]).value_or(0);
     result.beaconLoss = attrInt<quint32>(sta[NL80211_STA_INFO_BEACON_LOSS]).value_or(0);

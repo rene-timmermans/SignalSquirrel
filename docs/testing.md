@@ -5,6 +5,8 @@
 | Unit tests | QtTest via ECM | `ctest --test-dir build` | every change |
 | GUI smoke test | QtTest, offscreen; `SSQ_SCREENSHOT_DIR=<dir>` saves a PNG per page and of the handbook | part of `ctest` | every change |
 | Language switching | one process per case (Dutch on an English system, English on a Dutch system, system default both ways); checks this application, KDE Frameworks and Qt strings | part of `ctest` (`languagetest_*`) | every change |
+| Connection analysis | scores, link rate maxima per Wi-Fi generation, rate history, idle detection and remarks | part of `ctest` (`connectionanalysistest`) | every change |
+| Device discovery | mDNS/NetBIOS/ARP/route parsers with truncated and looping input, OUI list, classification; `SSQ_LIVE_DEVICES=<interface>` also scans that real network and prints the result | part of `ctest` (`devicediscoverytest`) | every change |
 | Translations | every source string present and translated in each catalog | part of `ctest` (`translationstest`) | every change |
 | Handbook | same topics in every language, no broken links, every menu command described, navigation and search | part of `ctest` (`handbooktest`) | every change |
 | Sanitized unit tests | ASan + UBSan (clang) | `scripts/quality.sh` | every change |
@@ -25,6 +27,11 @@ Ordered by exposure:
 4. `fuzz_roaming`: arbitrary MLME event orders, clock jumps and link samples into the roam
    state machine, with invariant checks.
 5. `fuzz_heatmap`: interpolation with arbitrary point layouts and values.
+6. `fuzz_devices`: mDNS and NetBIOS replies, which any device on the connected network can send
+   (guest and public networks included), plus the ARP, route and OUI list parsers.
+
+The GUI tests set `SSQ_DEVICE_SCAN=manual`, so opening the Devices page in a test never scans the
+network the tests run on.
 
 Seeds are synthetic (`scripts/make-seeds.py`); no captured network data is committed.
 Crashes land in `fuzz/artifacts/<target>/`, reproduce with `build-fuzz/bin/<target> <file>`.

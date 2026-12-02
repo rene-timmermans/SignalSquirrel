@@ -1,3 +1,10 @@
+signalsquirrel (0.4.0-1) unstable; urgency=medium
+
+  * New upstream release: Analysis tab with a score for the current
+    connection, Devices tab listing the devices on the network.
+
+ -- René Timmermans <rene.timmermans@gmail.com>  Wed, 02 Dec 2026 18:00:00 +0100
+
 signalsquirrel (0.3.1-1) unstable; urgency=medium
 
   * New upstream release: starts on the Networks tab, survey panels survive a
