@@ -1,5 +1,22 @@
 # Changelog
 
+## 0.3.1 (2026-12-02)
+
+### Changed
+
+- The application starts on the Networks tab, which is useful without a floor
+  plan; Site Survey is the second tab. Loading a floor plan, opening a survey or
+  switching on Measure Mode switches to Site Survey.
+- The Help menu no longer shows *What's This?*: no part of the window has such
+  a text.
+
+### Fixed
+
+- The Heatmap and Measurement Points panels stayed closed after a restart when
+  the application was closed on a tab other than Site Survey.
+- Unit tests compared English messages while an installed Dutch catalog could
+  translate them; they now run in the C locale.
+
 ## 0.3.0 (2026-12-02)
 
 ### Added

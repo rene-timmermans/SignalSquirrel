@@ -11,8 +11,13 @@ ecm_add_tests(
     LINK_LIBRARIES signalsquirrel_core Qt6::Test
 )
 
+# These tests compare English messages. Run them in the C locale so an
+# installed translation (/usr/share/locale) cannot change the outcome.
+set_tests_properties(ieparsertest nl80211parsetest surveytest roamingtest diagnosticstest heatmaptest channelplantest PROPERTIES
+    ENVIRONMENT "LC_ALL=C.UTF-8"
+    ENVIRONMENT_MODIFICATION "LANGUAGE=unset:")
 # Heatmap and survey tests touch QImage/QPainter; run without a display.
-set_tests_properties(heatmaptest surveytest PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
+set_property(TEST heatmaptest surveytest APPEND PROPERTY ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
 
 # Opens the main window, walks every tab and action-free view. Set
 # SSQ_SCREENSHOT_DIR to save a PNG per tab (run without the offscreen platform

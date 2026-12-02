@@ -23,8 +23,17 @@ struct SavedVariable {
     bool set = false;
     QByteArray value;
 };
-SavedVariable s_language;
-SavedVariable s_messages;
+// The environment before apply(); a function-local static, so nothing is
+// constructed before main().
+struct SavedEnvironment {
+    SavedVariable language;
+    SavedVariable messages;
+};
+SavedEnvironment &saved()
+{
+    static SavedEnvironment environment;
+    return environment;
+}
 bool s_applied = false;
 
 QString configPath()
@@ -109,8 +118,8 @@ void Language::setCurrent(const QString &code)
 void Language::apply()
 {
     if (!s_applied) {
-        s_language = save("LANGUAGE");
-        s_messages = save("LC_MESSAGES");
+        saved().language = save("LANGUAGE");
+        saved().messages = save("LC_MESSAGES");
         s_applied = true;
     }
     const QString code = current();
@@ -140,8 +149,8 @@ QProcessEnvironment Language::originalEnvironment()
 {
     QProcessEnvironment env = QProcessEnvironment::systemEnvironment();
     if (s_applied) {
-        restore(env, u"LANGUAGE"_s, s_language);
-        restore(env, u"LC_MESSAGES"_s, s_messages);
+        restore(env, u"LANGUAGE"_s, saved().language);
+        restore(env, u"LC_MESSAGES"_s, saved().messages);
     }
     return env;
 }

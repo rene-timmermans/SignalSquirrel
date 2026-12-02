@@ -1,5 +1,5 @@
 Name:           signalsquirrel
-Version:        0.3.0
+Version:        0.3.1
 Release:        1%{?dist}
 Summary:        Wi-Fi site survey, heatmaps and 802.11k/v/r roaming diagnostics
 License:        GPL-3.0-or-later
@@ -67,6 +67,8 @@ export QT_QPA_PLATFORM=offscreen
 %{_datadir}/icons/hicolor/*/apps/com.infodatek.signalsquirrel.png
 
 %changelog
+* Wed Dec 02 2026 René Timmermans <rene.timmermans@gmail.com> - 0.3.1-1
+- Starts on the Networks tab, panels survive a restart, What's This removed
 * Wed Dec 02 2026 René Timmermans <rene.timmermans@gmail.com> - 0.3.0-1
 - Dutch translation, language choice and built-in handbook
 * Wed Dec 02 2026 René Timmermans <rene.timmermans@gmail.com> - 0.2.1-1

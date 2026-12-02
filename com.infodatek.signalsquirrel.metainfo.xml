@@ -22,6 +22,16 @@
   </categories>
   <launchable type="desktop-id">com.infodatek.signalsquirrel.desktop</launchable>
   <releases>
+    <release version="0.3.1" date="2026-12-02">
+      <description>
+        <p>Starts on the Networks tab and keeps the survey panels.</p>
+        <ul>
+          <li>The Networks tab comes first and is shown at start-up; loading a floor plan, opening a survey or switching on Measure Mode goes to Site Survey</li>
+          <li>The Heatmap and Measurement Points panels no longer stay closed after closing the application on another tab</li>
+          <li>What's This removed from the Help menu</li>
+        </ul>
+      </description>
+    </release>
     <release version="0.3.0" date="2026-12-02">
       <description>
         <p>Dutch translation, language choice and a built-in handbook.</p>

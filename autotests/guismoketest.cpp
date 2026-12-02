@@ -6,11 +6,17 @@
 #include "survey.h"
 
 #include <KAboutData>
+#include <KActionCollection>
 #include <KLocalizedString>
+#include <KStandardAction>
 
+#include <QAction>
 #include <QComboBox>
 #include <QDir>
+#include <QDockWidget>
 #include <QLineEdit>
+#include <QPointer>
+#include <QStandardPaths>
 #include <QTabWidget>
 #include <QTemporaryDir>
 #include <QTest>
@@ -31,11 +37,68 @@ class GuiSmokeTest : public QObject
 private Q_SLOTS:
     void initTestCase()
     {
+        // Never read or write the user's own window and dock layout.
+        QStandardPaths::setTestModeEnabled(true);
         // Translations from the build tree, as the application itself does.
         KLocalizedString::setApplicationDomain("signalsquirrel");
         KLocalizedString::addDomainLocaleDir("signalsquirrel", QStringLiteral(SSQ_BUILD_LOCALE_DIR));
         KAboutData about(QStringLiteral("signalsquirrel"), QStringLiteral("SignalSquirrel"), QStringLiteral("0"));
         KAboutData::setApplicationData(about);
+    }
+
+    void startsOnNetworks()
+    {
+        // KMainWindow deletes itself on close, which is also when it saves its
+        // layout; so the windows here live on the heap.
+        QPointer<MainWindow> window = new MainWindow;
+        window->resize(1200, 800);
+        window->show();
+        QVERIFY(QTest::qWaitForWindowExposed(window));
+        auto *tabs = window->findChild<QTabWidget *>();
+        QVERIFY(tabs);
+        QCOMPARE(tabs->currentIndex(), 0);
+        QCOMPARE(tabs->tabText(0).remove(QLatin1Char('&')), i18nc("@title:tab", "Networks"));
+        QCOMPARE(tabs->tabText(1).remove(QLatin1Char('&')), i18nc("@title:tab", "Site Survey"));
+
+        // The survey panels only appear next to the floor plan.
+        const auto docks = window->findChildren<QDockWidget *>();
+        QVERIFY(!docks.isEmpty());
+        for (auto *dock : docks) {
+            QVERIFY2(!dock->isVisible(), qPrintable(dock->objectName()));
+        }
+        // Measure Mode takes the user to the floor plan, panels included.
+        QAction *measure = window->actionCollection()->action(QStringLiteral("measure_mode"));
+        QVERIFY(measure);
+        measure->setChecked(true);
+        QCOMPARE(tabs->currentIndex(), 1);
+        for (auto *dock : docks) {
+            QVERIFY2(dock->isVisible(), qPrintable(dock->objectName()));
+        }
+
+        // No What's This texts exist, so the command is not offered.
+        QAction *whatsThis = window->actionCollection()->action(KStandardAction::name(KStandardAction::WhatsThis));
+        QVERIFY(!whatsThis || !whatsThis->isVisible());
+
+        // Leave on another page: KMainWindow saves the panels as hidden, but
+        // after a restart they must come back on the survey page.
+        tabs->setCurrentIndex(2);
+        for (auto *dock : docks) {
+            QVERIFY(!dock->isVisible());
+        }
+        window->close();
+        QTRY_VERIFY(window.isNull());
+
+        QPointer<MainWindow> restarted = new MainWindow;
+        restarted->show();
+        QVERIFY(QTest::qWaitForWindowExposed(restarted));
+        auto *restartedTabs = restarted->findChild<QTabWidget *>();
+        QCOMPARE(restartedTabs->currentIndex(), 0);
+        restartedTabs->setCurrentIndex(1);
+        for (auto *dock : restarted->findChildren<QDockWidget *>()) {
+            QVERIFY2(dock->isVisible(), qPrintable(dock->objectName()));
+        }
+        restarted->close();
+        QTRY_VERIFY(restarted.isNull());
     }
 
     void visitAllPages()

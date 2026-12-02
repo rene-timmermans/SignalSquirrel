@@ -92,6 +92,11 @@ including the menus, dialogs and the handbook, uses the new language. Your open 
 
 ## What's new
 
+**0.3.1** SignalSquirrel starts on the Networks tab, which shows something straight away, even without a
+floor plan; loading a floor plan, opening a survey or switching on Measure Mode takes you to Site Survey. The
+Heatmap and Measurement Points panels no longer stay away after closing on another tab, and What's This? is
+gone from the Help menu.
+
 **0.3.0** Fully available in Dutch, with a language choice under Settings > Language that the whole window
 follows. A handbook of its own (F1) in English and Dutch, in a separate window with search, table of contents
 and the Contents, Previous and Next buttons. A closed panel comes back through the View menu. Report Bug and

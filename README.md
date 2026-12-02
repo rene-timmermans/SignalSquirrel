@@ -94,6 +94,11 @@ gewoon weer open.
 
 ## Wat er nieuw is
 
+**0.3.1** SignalSquirrel start op het tabblad Netwerken, dat ook zonder plattegrond meteen iets laat zien;
+bij het laden van een plattegrond, het openen van een survey of het aanzetten van de meetmodus ga je vanzelf
+naar Sitesurvey. De panelen Heatmap en Meetpunten blijven niet meer weg na het afsluiten op een ander
+tabblad, en Wat is dit? is uit het menu Help.
+
 **0.3.0** Volledig in het Nederlands, met een taalkeuze onder Instellingen > Taal die alles in het venster
 meeneemt. Een eigen handleiding (F1) in het Nederlands en het Engels, in een los venster met zoeken,
 inhoudsopgave en de knoppen Inhoud, Vorige en Volgende. Een gesloten paneel haal je terug via het menu

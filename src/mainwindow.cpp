@@ -125,8 +125,10 @@ MainWindow::MainWindow(QWidget *parent)
 
     m_tabs = new QTabWidget(central);
     m_tabs->setDocumentMode(true);
-    m_tabs->addTab(createSurveyPage(), QIcon::fromTheme(u"map-flat"_s), i18nc("@title:tab", "Site Survey"));
+    // Networks first: it is useful straight away, without a floor plan.
     m_tabs->addTab(createNetworksPage(), QIcon::fromTheme(u"network-wireless"_s), i18nc("@title:tab", "Networks"));
+    m_surveyPage = createSurveyPage();
+    m_tabs->addTab(m_surveyPage, QIcon::fromTheme(u"map-flat"_s), i18nc("@title:tab", "Site Survey"));
     m_tabs->addTab(createChannelsPage(), QIcon::fromTheme(u"office-chart-area"_s), i18nc("@title:tab", "Channels"));
     m_tabs->addTab(createRoamingPage(), QIcon::fromTheme(u"network-wireless-hotspot"_s), i18nc("@title:tab", "Roaming"));
     m_tabs->addTab(createDiagnosticsPage(), QIcon::fromTheme(u"tools-report-bug"_s), i18nc("@title:tab", "Diagnostics"));
@@ -198,6 +200,8 @@ MainWindow::MainWindow(QWidget *parent)
 
     setupGUI(Default);
     setupHelpMenu();
+    // setupGUI() restores the docks; hide them unless the survey page is shown.
+    updateSurveyDocks();
     updateCaption();
     populateInterfaces();
 
@@ -240,6 +244,11 @@ void MainWindow::setupActions()
     ac->addAction(u"measure_mode"_s, m_measureAction);
     ac->setDefaultShortcut(m_measureAction, QKeySequence(Qt::Key_M));
     connect(m_measureAction, &KToggleAction::toggled, m_view, &FloorPlanView::setMeasureMode);
+    connect(m_measureAction, &KToggleAction::toggled, this, [this](bool on) {
+        if (on) {
+            showSurveyPage();
+        }
+    });
 
     m_scanAction = ac->addAction(u"scan_now"_s, m_scanner, &Scanner::requestScan);
     m_scanAction->setText(i18nc("@action", "&Scan Now"));
@@ -337,9 +346,9 @@ void MainWindow::setupActions()
 void MainWindow::setupHelpMenu()
 {
     KActionCollection *ac = actionCollection();
-    // Not part of this application: no KDE bug tracker, no donations, and the
-    // language is chosen in Settings > Language.
-    for (const auto name : {KStandardAction::ReportBug, KStandardAction::Donate, KStandardAction::SwitchApplicationLanguage}) {
+    // Not part of this application: no KDE bug tracker, no donations, no
+    // What's This texts, and the language is chosen in Settings > Language.
+    for (const auto name : {KStandardAction::ReportBug, KStandardAction::Donate, KStandardAction::WhatsThis, KStandardAction::SwitchApplicationLanguage}) {
         if (QAction *action = ac->action(KStandardAction::name(name))) {
             action->setVisible(false);
             action->setEnabled(false);
@@ -474,7 +483,7 @@ QWidget *MainWindow::createNetworksPage()
             return;
         }
         m_heatmapPanel->selectBssid(bssid);
-        m_tabs->setCurrentIndex(0);
+        showSurveyPage();
     });
     layout->addWidget(m_networkView);
     return page;
@@ -741,23 +750,56 @@ void MainWindow::createDocks()
     pointsDock->setWidget(splitter);
     addDockWidget(Qt::RightDockWidgetArea, pointsDock);
 
-    // The survey docks are only useful next to the floor plan; give the other
-    // pages the full width and restore whatever the user had open on return.
-    connect(m_tabs, &QTabWidget::currentChanged, this, [this, heatDock, pointsDock](int index) {
-        if (index == 0) {
-            for (auto *dock : std::as_const(m_hiddenDocks)) {
-                dock->show();
+    connect(m_tabs, &QTabWidget::currentChanged, this, &MainWindow::updateSurveyDocks);
+}
+
+// The survey docks are only useful next to the floor plan; give the other
+// pages the full width and restore whatever the user had open on return.
+//
+// KMainWindow saves the dock layout as it is at that moment, including docks
+// hidden here, so the docks hidden for another page are remembered separately.
+// Without that, a panel closed this way would stay closed after a restart.
+void MainWindow::updateSurveyDocks()
+{
+    KConfigGroup group = KSharedConfig::openConfig()->group(u"SurveyPanels"_s);
+    if (!m_surveyDocksRestored) {
+        m_surveyDocksRestored = true;
+        // Up to 0.3.0 this was not remembered and a panel hidden for another
+        // page was saved as closed; bring both back once.
+        const bool known = group.hasKey("HiddenForOtherPage");
+        const QStringList names = group.readEntry("HiddenForOtherPage", QStringList());
+        for (auto *dock : {m_heatmapDock, m_pointsDock}) {
+            if ((!known || names.contains(dock->objectName())) && dock->isHidden()) {
+                m_hiddenDocks << dock;
             }
-            m_hiddenDocks.clear();
-            return;
         }
-        for (auto *dock : {heatDock, pointsDock}) {
-            if (dock->isVisible() && !dock->isFloating()) {
+    }
+
+    if (m_tabs->currentWidget() == m_surveyPage) {
+        for (auto *dock : std::as_const(m_hiddenDocks)) {
+            dock->show();
+        }
+        m_hiddenDocks.clear();
+    } else {
+        for (auto *dock : {m_heatmapDock, m_pointsDock}) {
+            // isHidden(), not isVisible(): this also runs before the window is shown.
+            if (!dock->isHidden() && !dock->isFloating()) {
                 m_hiddenDocks << dock;
                 dock->hide();
             }
         }
-    });
+    }
+
+    QStringList names;
+    for (const auto *dock : std::as_const(m_hiddenDocks)) {
+        names << dock->objectName();
+    }
+    group.writeEntry("HiddenForOtherPage", names);
+}
+
+void MainWindow::showSurveyPage()
+{
+    m_tabs->setCurrentWidget(m_surveyPage);
 }
 
 // ---------------------------------------------------------------------------
@@ -869,6 +911,7 @@ bool MainWindow::openFile(const QString &path)
     m_selectedPoint = -1;
     updateCaption();
     updatePointDetails();
+    showSurveyPage();
     return true;
 }
 
@@ -938,6 +981,7 @@ void MainWindow::loadFloorPlan()
     if (m_survey->name().isEmpty()) {
         m_survey->setName(QFileInfo(path).completeBaseName());
     }
+    showSurveyPage();
     m_measureAction->setChecked(true);
 }
 

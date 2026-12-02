@@ -58,6 +58,8 @@ private:
     QWidget *createDiagnosticsPage();
     QWidget *createChannelsPage();
     void createDocks();
+    void updateSurveyDocks();
+    void showSurveyPage();
 
     void populateInterfaces();
     void selectInterface(const WifiInterface &iface);
@@ -116,6 +118,7 @@ private:
     int m_selectedPoint = -1;
     QTimer m_autoScanTimer;
     QList<QDockWidget *> m_hiddenDocks;
+    bool m_surveyDocksRestored = false;
     QDockWidget *m_heatmapDock = nullptr;
     QDockWidget *m_pointsDock = nullptr;
     QPointer<HandbookWindow> m_handbook;
@@ -123,6 +126,7 @@ private:
     // Widgets
     KMessageWidget *m_message;
     QTabWidget *m_tabs;
+    QWidget *m_surveyPage = nullptr;
     QStackedWidget *m_surveyStack;
     FloorPlanView *m_view;
     QTreeView *m_networkView;
