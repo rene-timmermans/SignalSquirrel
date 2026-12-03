@@ -79,7 +79,8 @@ bool DeviceScanner::start(const QString &interfaceName, QString *error)
     }
     const QNetworkInterface iface = QNetworkInterface::interfaceFromName(interfaceName);
     QNetworkAddressEntry entry;
-    for (const auto &e : iface.addressEntries()) {
+    const QList<QNetworkAddressEntry> entries = iface.addressEntries();
+    for (const auto &e : entries) {
         if (e.ip().protocol() == QAbstractSocket::IPv4Protocol && !e.ip().isLoopback()) {
             entry = e;
             break;
@@ -236,7 +237,8 @@ void DeviceScanner::sendMdns()
         const QHostAddress group(u"224.0.0.251"_s);
 
         QList<MdnsQuestion> services{{u"_services._dns-sd._udp.local"_s, TypePtr}};
-        for (const auto &type : knownServiceTypes()) {
+        const QStringList types = knownServiceTypes();
+        for (const auto &type : types) {
             services.append({type + u".local"_s, TypePtr});
         }
         m_multicast->writeDatagram(mdnsQuery(services), group, MdnsPort);

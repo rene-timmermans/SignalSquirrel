@@ -179,7 +179,8 @@ QString serviceType(const QStringList &labels)
 
 void appendName(QByteArray &out, const QString &name)
 {
-    for (const QString &label : name.split(u'.', Qt::SkipEmptyParts)) {
+    const QStringList labels = name.split(u'.', Qt::SkipEmptyParts);
+    for (const QString &label : labels) {
         const QByteArray bytes = label.toUtf8().left(63);
         out += char(bytes.size());
         out += bytes;
