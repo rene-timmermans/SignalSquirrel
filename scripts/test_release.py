@@ -282,6 +282,22 @@ class ReleaseGateTest(unittest.TestCase):
     def test_draft_never_tags_stale_main_build(self):
         self.assertIn('Main advanced', self.run_draft(stale=True))
 
+    def test_steam_confirmation_requires_actual_installer_checksum(self):
+        import runpy
+        from unittest.mock import patch
+        package = self.dist / 'steamos/steamos.pkg'
+        package.write_text('different installer with an unrelated executable')
+        output = self.root / 'user-receipt'
+        args = ['record-user.py', '--desktop', 'steamos', '--for-release', '0.4.0',
+                '--candidate-report', str(self.dist / 'steamos/report.json'),
+                '--candidate-package', str(package), '--statement', 'Actual user statement',
+                '--output', str(output)]
+        with patch('sys.argv', args), patch('subprocess.check_output') as commands:
+            with self.assertRaisesRegex(SystemExit, 'Installer file checksum differs'):
+                runpy.run_path(str(release.ROOT / 'scripts/acceptance/record-user.py'), run_name='__main__')
+            commands.assert_not_called()
+        self.assertFalse(output.exists())
+
     def test_release_bundle_contains_only_verified_candidates(self):
         import argparse
         output = self.root / 'ready'

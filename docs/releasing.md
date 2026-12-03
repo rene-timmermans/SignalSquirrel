@@ -106,12 +106,14 @@ Wi-Fi scan and measurement save/reopen, record the actual result:
 ```sh
 python3 scripts/acceptance/record-user.py --desktop steamos \
   --for-release 0.4.1 --candidate-report dist/candidate-001/steamos/report.json \
+  --candidate-package /path/to/signalsquirrel-steamos-0.4.1-1-x86_64.pkg.tar.zst \
   --statement 'Actual result reported by the tester' \
   --check menu_launch --check wifi_scan --check survey_roundtrip \
   --output desktop-evidence/steamos
 ```
 
-This records the real local package version, executable checksum, OS and hardware,
+This verifies the actual downloaded installer checksum and records the real local
+package version, executable checksum, OS and hardware,
 and rejects a different installed candidate. General permission to work
 independently is never a substitute for a test result. The optional comprehensive
 `scripts/desktop-check.py` remains available for additional field testing.
