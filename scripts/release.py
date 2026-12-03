@@ -118,7 +118,7 @@ def check_tests(path):
 
 def check_test_log(path):
     # This optional test scans the developer's LAN and is intentionally disabled
-    # in containers. Actual Wi-Fi operation has its own mandatory desktop gate.
+    # in containers. Actual Wi-Fi operation is part of the Steam Deck confirmation.
     optional = {'DeviceDiscoveryTest::liveScan()'}
     skipped = re.findall(r'^SKIP\s+:\s+(\S+)', path.read_text(), re.MULTILINE)
     unexpected = set(skipped) - optional
