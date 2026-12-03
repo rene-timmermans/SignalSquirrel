@@ -1,7 +1,9 @@
 name: Package compatibility
 on:
   push:
-    branches: ['**']
+    # Feature branches are tested by pull_request. Running both events in the
+    # same concurrency group leaves cancelled checks on the PR head commit.
+    branches: [main]
   pull_request:
   workflow_dispatch:
 permissions:
