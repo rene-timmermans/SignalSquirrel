@@ -42,15 +42,21 @@ if existing.returncode == 0:
     data = json.loads(existing.stdout)
     if not data['isDraft']:
         raise SystemExit('Refusing to overwrite an already public release')
-    tagged = release.capture('git', 'rev-parse', tag + '^{commit}')
-    if tagged != commit:
-        raise SystemExit('Existing draft tag points at another candidate; review before replacing it')
+    target = release.capture('git', 'rev-parse', data['targetCommitish'] + '^{commit}')
+    if target != commit:
+        raise SystemExit('Existing draft points at another candidate; review before replacing it')
 else:
     # Distinguish a missing release from authentication/network failures.
     data = json.loads(subprocess.check_output(['gh', 'api', '--paginate',
                                               'repos/{owner}/{repo}/releases']))
     if any(item['tag_name'] == tag for item in data):
         raise SystemExit('Release lookup failed for an existing release')
+# A draft may have a pending tag only. Create the actual immutable candidate
+# reference explicitly so the accepted-release workflow can check it out.
+if tagged.returncode != 0:
+    subprocess.run(['gh', 'api', 'repos/{owner}/{repo}/git/refs', '--method', 'POST',
+                    '-f', 'ref=refs/tags/' + tag, '-f', 'sha=' + commit], check=True)
+if existing.returncode != 0:
     subprocess.run(['gh', 'release', 'create', tag, '--target', commit, '--draft',
                     '--title', 'SignalSquirrel ' + first['version'], '--notes',
                     'Candidate installers: automated checks passed. Awaiting final Steam Deck confirmation. '

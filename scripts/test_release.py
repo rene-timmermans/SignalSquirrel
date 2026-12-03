@@ -282,6 +282,33 @@ class ReleaseGateTest(unittest.TestCase):
     def test_draft_never_tags_stale_main_build(self):
         self.assertIn('Main advanced', self.run_draft(stale=True))
 
+    def test_draft_creates_real_tag_without_publishing(self):
+        import io
+        import json
+        import runpy
+        import subprocess
+        from unittest.mock import patch
+        run = dict(head_sha='a' * 40, head_branch='main', event='push',
+                   conclusion='success', path='.github/workflows/packages.yml')
+        responses = [json.dumps(run).encode(), 'a' * 40, b'[]']
+        def command_result(command, **kwargs):
+            missing = command[:3] in (['git', 'rev-parse', '--verify'], ['gh', 'release', 'view'])
+            return subprocess.CompletedProcess(command, 1 if missing else 0, stdout='', stderr='')
+        with patch('sys.argv', ['draft.py', '--dist', str(self.dist), '--run-id', '123']), \
+                patch.object(release, 'capture', return_value='a' * 40), \
+                patch('subprocess.check_output', side_effect=responses), \
+                patch('subprocess.run', side_effect=command_result) as calls, \
+                patch('sys.stdout', new=io.StringIO()):
+            runpy.run_path(str(release.ROOT / 'scripts/acceptance/draft.py'), run_name='__main__')
+        commands = [call.args[0] for call in calls.call_args_list]
+        tag_creation = next(command for command in commands if 'repos/{owner}/{repo}/git/refs' in command)
+        self.assertIn('ref=refs/tags/v0.4.0', tag_creation)
+        self.assertIn('sha=' + 'a' * 40, tag_creation)
+        creation = next(command for command in commands if command[:3] == ['gh', 'release', 'create'])
+        self.assertIn('--draft', creation)
+        self.assertFalse(any('--draft=false' in command for command in commands))
+        self.assertTrue((self.dist / 'draft-assets/candidate.json').exists())
+
     def test_steam_confirmation_requires_actual_installer_checksum(self):
         import runpy
         from unittest.mock import patch
