@@ -34,6 +34,7 @@ BuildRequires:  appstream
 Requires:       NetworkManager
 Requires:       hicolor-icon-theme
 Requires:       shared-mime-info
+Requires:       desktop-file-utils
 Requires:       hwdata
 Recommends:     breeze-icon-theme
 Recommends:     plasma-breeze

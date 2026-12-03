@@ -8,7 +8,7 @@ url="https://github.com/rene-timmermans/SignalSquirrel"
 license=('GPL-3.0-or-later')
 depends=('qt6-base' 'kcoreaddons' 'ki18n' 'kxmlgui' 'kconfigwidgets' 'kwidgetsaddons'
          'kiconthemes' 'kcrash' 'networkmanager-qt' 'libnl' 'networkmanager'
-         'gcc-libs' 'glibc' 'hicolor-icon-theme' 'shared-mime-info' 'hwdata')
+         'gcc-libs' 'glibc' 'hicolor-icon-theme' 'shared-mime-info' 'desktop-file-utils' 'hwdata')
 makedepends=('cmake' 'extra-cmake-modules' 'ninja' 'gettext')
 optdepends=('breeze: native Plasma style and icons')
 # The repository is private, so the source tarball is made locally with
@@ -37,7 +37,7 @@ package() {
     for dep in "${depends[@]}"; do
         name=${dep%%[\<\>\=]*}
         case "$name" in
-            networkmanager|hicolor-icon-theme|shared-mime-info|hwdata) versioned+=("$dep"); continue ;;
+            networkmanager|hicolor-icon-theme|shared-mime-info|desktop-file-utils|hwdata) versioned+=("$dep"); continue ;;
         esac
         installed=$(pacman -Q "$name")
         versioned+=("$name>=${installed#* }")

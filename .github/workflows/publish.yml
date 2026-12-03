@@ -47,7 +47,7 @@ jobs:
           path: candidates
           run-id: ${{ inputs.build_run_id }}
           github-token: ${{ github.token }}
-      - name: Verify all package and desktop evidence
+      - name: Verify native, automatic GUI/upgrade and user evidence
         env:
           GH_TOKEN: ${{ github.token }}
           RELEASE_TAG: ${{ inputs.tag }}

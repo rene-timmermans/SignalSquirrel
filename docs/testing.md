@@ -31,7 +31,8 @@ The internal `signalsquirrel --check-installation` probe exercises the installed
 assets, translations, pages, handbook and survey save/reopen. It runs with temporary settings.
 The container gate requires all named tests and rejects skipped required tests
 (the opt-in LAN discovery probe is exempt). Desktop, Wi-Fi and
-upgrade acceptance remain separate mandatory evidence for every advertised platform.
+upgrade acceptance follow the agreed coverage policy in `releasing.md`: automated X11/upgrade
+checks for Debian, Ubuntu and Fedora, the confirmed Arch baseline and exact-candidate Steam Deck confirmation.
 
 ## Fuzz targets
 

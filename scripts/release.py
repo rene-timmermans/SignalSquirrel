@@ -29,6 +29,9 @@ REQUIRED_TESTS = ('ieparsertest', 'nl80211parsetest', 'surveytest', 'roamingtest
                   'devicediscoverytest', 'guismoketest', 'languagetest_nl_en_US',
                   'languagetest_en_US_nl_NL', 'languagetest_system_nl_NL',
                   'languagetest_system_en_US', 'languagetest_nl_C', 'translationstest', 'handbooktest')
+GUI_CHECKS = ('mime_registration', 'desktop_entry_launch', 'survey_save',
+              'file_association_launch', 'survey_reopen', 'unprivileged')
+USER_STEAMOS_CHECKS = ('menu_launch', 'wifi_scan', 'survey_roundtrip')
 REQUIRED_QUALITY = ('toolcheck', 'gcc-werror', 'clang-werror', 'unittests', 'asan-build',
                     'asan-unittests', 'clang-format', 'clang-tidy', 'clazy', 'cppcheck')
 
@@ -166,6 +169,9 @@ def build(args):
                       '-e', f'VERSION={version}', '-e', 'CMAKE_BUILD_PARALLEL_LEVEL=2']
             try:
                 print(f'{target}: prepare frozen runtime baseline', flush=True)
+                if target in matrix.get('acceptance', {}).get('automated_gui_targets', []):
+                    run([sys.executable, str(release / 'scripts/acceptance/fetch-previous.py'),
+                         '--target', target, '--output', str(folder)], folder / 'previous-download.log')
                 # Pull explicitly; report the immutable image ID actually used.
                 run(['podman', 'pull', config['image']], folder / 'pull.log')
                 base = json.loads(capture('podman', 'image', 'inspect', config['image']))[0]['Id']
@@ -207,6 +213,8 @@ def build(args):
                     subprocess.run(['podman', 'rmi', snapshot], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
         report['files'] = {p.name: digest(p) for p in folder.iterdir() if p.is_file() and p.name != 'report.json'}
         write_json(folder / 'report.json', report)
+        if report['status'] == 'passed':
+            print('CANDIDATE_METADATA ' + json.dumps({k: report[k] for k in ('target', 'version', 'commit', 'package', 'package_sha256', 'installed_version', 'binary_sha256')}), flush=True)
     if failures:
         raise ValueError('release blocked; failed builds: ' + ', '.join(failures))
     print('Candidates built. Release still requires desktop acceptance and verify.', flush=True)
@@ -222,7 +230,7 @@ def bound_files(folder, mapping):
             raise ValueError(f'{folder / name}: checksum mismatch')
 
 
-def verify(dist, evidence):
+def verify_ci(dist):
     matrix = read_json(MATRIX)
     reports = {}
     identity = None
@@ -272,41 +280,76 @@ def verify(dist, evidence):
                 raise ValueError('missing source quality unit-test evidence')
         check_tests(quality_folder / f'{kind}-tests.xml')
         check_test_log(quality_folder / f'{kind}-tests.log')
-    for desktop, target in matrix['desktops'].items():
-        folder = evidence / desktop
-        acceptance = read_json(folder / 'acceptance.json')
-        if acceptance['schema'] != 1 or acceptance['desktop'] != desktop or acceptance['target'] != target:
-            raise ValueError(f'{desktop}: incorrect acceptance platform')
+    for target in matrix['acceptance']['automated_gui_targets']:
         report = reports[target]
-        if acceptance['package_sha256'] != report['package_sha256']:
-            raise ValueError(f'{desktop}: desktop tested a different package')
-        if acceptance['installed_version'] != report['installed_version'] or acceptance['binary_sha256'] != report['binary_sha256']:
-            raise ValueError(f'{desktop}: installed executable or package version differs')
-        if any(acceptance['checks'].get(check) is not True for check in DESKTOP_CHECKS):
-            raise ValueError(f'{desktop}: incomplete desktop/wifi/upgrade acceptance')
-        if not acceptance.get('previous_version') or acceptance['previous_version'] == acceptance['installed_version']:
-            raise ValueError(f'{desktop}: missing upgrade from a previous version')
-        expected = matrix['targets'].get(desktop, {'os_id': desktop, 'version_prefix': ''})
-        if acceptance['os_release'].get('ID') != expected['os_id']:
-            raise ValueError(f'{desktop}: wrong operating system')
-        prefix = expected['version_prefix']
-        if prefix and not acceptance['os_release'].get('VERSION_ID', '').startswith(prefix):
-            raise ValueError(f'{desktop}: unsupported OS version')
-        minimum = expected.get('min_version')
-        if minimum and tuple(map(int, acceptance['os_release']['VERSION_ID'].split('.'))) < tuple(map(int, minimum.split('.'))):
-            raise ValueError(f'{desktop}: OS is older than the supported baseline')
-        if acceptance.get('architecture') != matrix['architecture']:
-            raise ValueError(f'{desktop}: wrong architecture')
-        if desktop in ('manjaro', 'steamos') and acceptance.get('update_channel') != 'stable':
-            raise ValueError(f'{desktop}: wrong update channel')
-        if desktop == 'steamos' and acceptance.get('hardware') not in ('Jupiter', 'Galileo'):
-            raise ValueError('SteamOS acceptance requires a Steam Deck')
-        if not acceptance.get('operator') or not acceptance.get('timestamp'):
-            raise ValueError(f'{desktop}: missing acceptance provenance')
-        bound_files(folder, acceptance['files'])
-        for required in ('installation.log', 'wifi.log', 'upgrade.log', 'versions.log'):
-            if required not in acceptance['files']:
-                raise ValueError(f'{desktop}: missing {required}')
+        folder = dist / target
+        for name in ('gui-acceptance.json', 'gui-evidence.tar.gz', 'previous-installer.json', 'previous-version.txt'):
+            if name not in report['files']:
+                raise ValueError(f'{target}: missing automated GUI/upgrade evidence: {name}')
+        gui = read_json(folder / 'gui-acceptance.json')
+        if gui['schema'] != 1 or gui['status'] != 'passed' or gui['target'] != target or gui['mode'] != 'podman-x11-upgrade':
+            raise ValueError(f'{target}: invalid automated GUI evidence')
+        if gui['binary_sha256'] != report['binary_sha256'] or gui['installed_version'] != report['installed_version']:
+            raise ValueError(f'{target}: GUI tested a different executable or version')
+        if not gui['previous_version'] or gui['previous_version'] == gui['installed_version']:
+            raise ValueError(f'{target}: missing real upgrade from a previous version')
+        if gui['previous_installer'] != read_json(folder / 'previous-installer.json'):
+            raise ValueError(f'{target}: previous installer metadata mismatch')
+        if gui['previous_installer']['tag'] != matrix['acceptance']['previous_release_tag']:
+            raise ValueError(f'{target}: wrong previous release')
+        previous = gui['previous_installer']
+        if digest(folder / previous['asset']) != previous['sha256']:
+            raise ValueError(f'{target}: previous installer checksum mismatch')
+        for phase in ('clean', 'previous', 'upgrade'):
+            observed = gui['phases'][phase]
+            if observed['mode'] != 'container-x11' or observed['uid'] <= 0:
+                raise ValueError(f'{target}: GUI must run on X11 as a normal user')
+            if any(observed['checks'].get(check) is not True for check in GUI_CHECKS):
+                raise ValueError(f'{target}: incomplete automated GUI observations')
+            if phase != 'previous' and observed['binary_sha256'] != report['binary_sha256']:
+                raise ValueError(f'{target}: GUI phase tested a different executable')
+        if any(gui['languages'].get(language) is not True for language in ('en_US', 'nl')):
+            raise ValueError(f'{target}: missing installed GUI language probe')
+    return reports
+
+
+def verify(dist, evidence):
+    reports = verify_ci(dist)
+    matrix = read_json(MATRIX)
+    for desktop in ('arch', 'steamos'):
+        receipt = read_json(evidence / desktop / 'acceptance.json')
+        if receipt['schema'] != 2 or receipt['desktop'] != desktop or receipt.get('confirmed') is not True:
+            raise ValueError(f'{desktop}: missing user confirmation')
+        if receipt.get('for_release') != reports['arch']['version']:
+            raise ValueError(f'{desktop}: confirmation is for another release')
+        if not receipt.get('statement') or not receipt.get('operator') or not receipt.get('timestamp'):
+            raise ValueError(f'{desktop}: missing confirmation provenance')
+        if desktop == 'arch':
+            # The user explicitly accepted their existing Arch functional test.
+            # This does not claim that they installed the exact new binary.
+            if receipt.get('mode') != 'user-functional-baseline' or receipt.get('exact_installer_tested') is not False:
+                raise ValueError('Arch confirmation must describe its actual functional scope')
+            continue
+        report = reports['steamos']
+        if receipt.get('mode') != 'user-exact-installer' or receipt.get('exact_installer_tested') is not True:
+            raise ValueError('SteamOS requires confirmation of the exact candidate installer')
+        if receipt['package_sha256'] != report['package_sha256']:
+            raise ValueError('SteamOS confirmation tested a different package')
+        if receipt['binary_sha256'] != report['binary_sha256'] or receipt['installed_version'] != report['installed_version']:
+            raise ValueError('SteamOS installed executable or package version differs')
+        if any(receipt['checks'].get(check) is not True for check in USER_STEAMOS_CHECKS):
+            raise ValueError('SteamOS: incomplete startup, Wi-Fi or survey confirmation')
+        config = matrix['targets']['steamos']
+        system = receipt['os_release']
+        if system.get('ID') != config['os_id']:
+            raise ValueError('SteamOS confirmation is for the wrong operating system')
+        version = system.get('VERSION_ID', '')
+        if not version.startswith(config['version_prefix']):
+            raise ValueError('SteamOS: unsupported OS version')
+        if tuple(map(int, version.split('.'))) < tuple(map(int, config['min_version'].split('.'))):
+            raise ValueError('SteamOS: OS is older than the supported baseline')
+        if receipt.get('architecture') != matrix['architecture'] or receipt.get('hardware') not in ('Jupiter', 'Galileo'):
+            raise ValueError('SteamOS confirmation requires an x86_64 Steam Deck')
     return reports
 
 
@@ -334,7 +377,8 @@ def prepare(args):
             if path.is_file():
                 z.write(path, 'desktop/' + str(path.relative_to(evidence)))
     write_json(output / 'release.json', dict(version=first['version'], commit=first['commit'],
-               source_sha256=first['source_sha256'], targets=list(reports)))
+               source_sha256=first['source_sha256'], targets=list(reports),
+               acceptance_policy=read_json(MATRIX)['acceptance']))
     (output / 'SHA256SUMS').write_text(''.join(f'{digest(p)}  {p.name}\n' for p in sorted(output.iterdir()) if p.is_file()))
     print(f'Verified release bundle: {output}')
 
@@ -345,21 +389,25 @@ def main():
     b = commands.add_parser('build')
     b.add_argument('--dist', default=str(ROOT / 'dist'))
     b.add_argument('targets', nargs='*')
-    for name in ('verify', 'prepare'):
+    for name in ('verify-ci', 'verify', 'prepare'):
         p = commands.add_parser(name)
         p.add_argument('--dist', required=True)
-        p.add_argument('--evidence', required=True)
+        if name != 'verify-ci':
+            p.add_argument('--evidence', required=True)
         if name == 'prepare':
             p.add_argument('--output', required=True)
     args = parser.parse_args()
     try:
         if args.command == 'build':
             build(args)
+        elif args.command == 'verify-ci':
+            reports = verify_ci(Path(args.dist))
+            print(f'CI gate passed: {len(reports)} native builds; 3 automated X11/upgrade acceptances')
         elif args.command == 'prepare':
             prepare(args)
         else:
             reports = verify(Path(args.dist), Path(args.evidence))
-            print(f'Release gate passed: {len(reports)} builds, 7 desktops')
+            print(f'Release gate passed: {len(reports)} native builds, 3 automatic GUI checks, Arch/SteamOS user confirmations')
     except (ValueError, KeyError, OSError, subprocess.CalledProcessError, ET.ParseError) as exc:
         print(f'RELEASE BLOCKED: {exc}', file=sys.stderr)
         return 1

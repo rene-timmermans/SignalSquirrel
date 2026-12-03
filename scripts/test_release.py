@@ -46,21 +46,40 @@ class ReleaseGateTest(unittest.TestCase):
                        steps={name: 'passed' for name in release.REQUIRED_QUALITY},
                        files={p.name: release.digest(p) for p in quality_folder.iterdir()})
         release.write_json(quality_folder / 'quality.json', quality)
-        for desktop, target in self.matrix['desktops'].items():
+        for target in self.matrix['acceptance']['automated_gui_targets']:
+            folder = self.dist / target
+            previous = dict(tag='v0.4.0', asset='previous.pkg', sha256='')
+            (folder / 'previous.pkg').write_text('actual previous installer')
+            previous['sha256'] = release.digest(folder / 'previous.pkg')
+            release.write_json(folder / 'previous-installer.json', previous)
+            (folder / 'previous-version.txt').write_text('signalsquirrel 0.3.1-1')
+            (folder / 'gui-evidence.tar.gz').write_text('GUI evidence')
+            gui = dict(schema=1, status='passed', target=target, mode='podman-x11-upgrade',
+                       binary_sha256='binaryhash', installed_version='signalsquirrel 0.4.0-2',
+                       previous_version='signalsquirrel 0.3.1-1', previous_installer=previous,
+                       phases={phase: dict(mode='container-x11', uid=12345, binary_sha256='binaryhash',
+                                           checks={key: True for key in release.GUI_CHECKS})
+                               for phase in ('clean', 'previous', 'upgrade')},
+                       languages={'en_US': True, 'nl': True})
+            release.write_json(folder / 'gui-acceptance.json', gui)
+            report = release.read_json(folder / 'report.json')
+            for name in ('previous.pkg', 'previous-installer.json', 'previous-version.txt',
+                         'gui-evidence.tar.gz', 'gui-acceptance.json'):
+                report['files'][name] = release.digest(folder / name)
+            release.write_json(folder / 'report.json', report)
+        for desktop in ('arch', 'steamos'):
             folder = self.evidence / desktop
             folder.mkdir(parents=True)
-            files = ('installation.log', 'wifi.log', 'upgrade.log', 'versions.log')
-            for name in files:
-                (folder / name).write_text(name)
-            config = self.matrix['targets'].get(desktop, {'os_id': desktop, 'version_prefix': ''})
-            acceptance = dict(schema=1, desktop=desktop, target=target,
-                              package_sha256=release.digest(self.dist / target / (target + '.pkg')),
-                              installed_version='signalsquirrel 0.4.0-2', previous_version='signalsquirrel 0.3.1-1',
-                              binary_sha256='binaryhash', architecture='x86_64', operator='tester', timestamp='now',
-                              update_channel='stable', hardware='Jupiter',
-                              os_release={'ID': config['os_id'], 'VERSION_ID': config.get('min_version', config['version_prefix'] + '1')},
-                              checks={key: True for key in release.DESKTOP_CHECKS},
-                              files={name: release.digest(folder / name) for name in files})
+            config = self.matrix['targets'][desktop]
+            acceptance = dict(schema=2, desktop=desktop, confirmed=True, for_release='0.4.0',
+                              statement='User reports successful test', operator='tester', timestamp='now',
+                              mode='user-functional-baseline' if desktop == 'arch' else 'user-exact-installer',
+                              exact_installer_tested=desktop == 'steamos',
+                              package_sha256=release.digest(self.dist / desktop / (desktop + '.pkg')),
+                              installed_version='signalsquirrel 0.4.0-2', binary_sha256='binaryhash',
+                              architecture='x86_64', hardware='Jupiter',
+                              os_release={'ID': config['os_id'], 'VERSION_ID': config.get('min_version', 'rolling')},
+                              checks={key: True for key in release.USER_STEAMOS_CHECKS})
             release.write_json(folder / 'acceptance.json', acceptance)
 
     def verify(self):
@@ -137,19 +156,33 @@ class ReleaseGateTest(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, 'executable'):
             self.verify()
 
-    def test_container_does_not_replace_desktop_acceptance(self):
-        (self.evidence / 'endeavouros/acceptance.json').unlink()
+    def edit_gui(self, target, key, value):
+        folder = self.dist / target
+        path = folder / 'gui-acceptance.json'
+        data = release.read_json(path)
+        data[key] = value
+        release.write_json(path, data)
+        report = release.read_json(folder / 'report.json')
+        report['files'][path.name] = release.digest(path)
+        release.write_json(folder / 'report.json', report)
+
+    def test_container_does_not_replace_steam_deck_confirmation(self):
+        (self.evidence / 'steamos/acceptance.json').unlink()
         with self.assertRaises(OSError):
             self.verify()
 
+    def test_arch_confirmation_cannot_claim_exact_installer(self):
+        self.edit_acceptance('arch', 'exact_installer_tested', True)
+        with self.assertRaisesRegex(ValueError, 'actual functional scope'):
+            self.verify()
+
     def test_missing_wifi_check_is_blocked(self):
-        checks = {key: True for key in release.DESKTOP_CHECKS if key != 'wifi_scan'}
-        self.edit_acceptance('arch', 'checks', checks)
+        self.edit_acceptance('steamos', 'checks', {'menu_launch': True, 'survey_roundtrip': True})
         with self.assertRaisesRegex(ValueError, 'incomplete'):
             self.verify()
 
     def test_wrong_distro_is_blocked(self):
-        self.edit_acceptance('manjaro', 'os_release', {'ID': 'arch'})
+        self.edit_acceptance('steamos', 'os_release', {'ID': 'arch'})
         with self.assertRaisesRegex(ValueError, 'operating system'):
             self.verify()
 
@@ -163,20 +196,39 @@ class ReleaseGateTest(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, 'older than'):
             self.verify()
 
-    def test_wrong_update_channel_is_blocked(self):
-        self.edit_acceptance('manjaro', 'update_channel', 'unstable')
-        with self.assertRaisesRegex(ValueError, 'update channel'):
-            self.verify()
-
     def test_upgrade_must_change_package_version(self):
-        self.edit_acceptance('debian', 'previous_version', 'signalsquirrel 0.4.0-2')
+        self.edit_gui('debian', 'previous_version', 'signalsquirrel 0.4.0-2')
         with self.assertRaisesRegex(ValueError, 'upgrade'):
             self.verify()
 
-    def test_missing_evidence_is_blocked(self):
-        (self.evidence / 'ubuntu/wifi.log').unlink()
+    def test_missing_gui_evidence_is_blocked(self):
+        (self.dist / 'ubuntu/gui-evidence.tar.gz').unlink()
         with self.assertRaises(OSError):
             self.verify()
+
+    def test_missing_language_probe_is_blocked(self):
+        self.edit_gui('fedora', 'languages', {'en_US': True})
+        with self.assertRaisesRegex(ValueError, 'language probe'):
+            self.verify()
+
+    def test_gui_must_run_unprivileged(self):
+        data = release.read_json(self.dist / 'debian/gui-acceptance.json')['phases']
+        data['upgrade']['uid'] = 0
+        self.edit_gui('debian', 'phases', data)
+        with self.assertRaisesRegex(ValueError, 'normal user'):
+            self.verify()
+
+    def test_partial_gui_observations_are_blocked(self):
+        data = release.read_json(self.dist / 'ubuntu/gui-acceptance.json')['phases']
+        data['upgrade']['checks']['survey_reopen'] = False
+        self.edit_gui('ubuntu', 'phases', data)
+        with self.assertRaisesRegex(ValueError, 'incomplete automated GUI'):
+            self.verify()
+
+    def test_ci_verification_does_not_require_user_receipts(self):
+        import shutil
+        shutil.rmtree(self.evidence)
+        self.assertEqual(len(release.verify_ci(self.dist)), 6)
 
     def test_no_tests_and_skipped_tests_are_blocked(self):
         path = self.root / 'tests.xml'

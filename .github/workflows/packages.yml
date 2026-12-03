@@ -32,6 +32,8 @@ jobs:
       - name: Install Podman
         run: sudo apt-get update && sudo apt-get install -y podman
       - name: Build, install and exercise candidate
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: python3 scripts/release.py build --dist dist ${{ matrix.target }}
       - name: Keep candidate and full evidence, including failures
         if: always()

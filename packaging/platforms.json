@@ -54,5 +54,30 @@
     "debian": "debian",
     "ubuntu": "ubuntu",
     "fedora": "fedora"
+  },
+  "acceptance": {
+    "automated_gui_targets": [
+      "debian",
+      "ubuntu",
+      "fedora"
+    ],
+    "user_functional_confirmation": [
+      "arch"
+    ],
+    "user_exact_installer_confirmation": [
+      "steamos"
+    ],
+    "arch_package_compatibility": [
+      "endeavouros"
+    ],
+    "native_container_validation": [
+      "manjaro"
+    ],
+    "previous_release_tag": "v0.4.0",
+    "previous_assets": {
+      "debian": "signalsquirrel_0.4.0-1.debian13_amd64.deb",
+      "ubuntu": "signalsquirrel_0.4.0-1.ubuntu26.04_amd64.deb",
+      "fedora": "signalsquirrel-0.4.0-1.fc45.x86_64.rpm"
+    }
   }
 }
