@@ -88,14 +88,24 @@ nodig heeft, installeert je pakketbeheerder automatisch mee. Daarna staat Signal
 
 | Distributie | Installeren | Verwijderen |
 |---|---|---|
-| Arch, Manjaro, EndeavourOS | `sudo pacman -U signalsquirrel-<versie>-1-x86_64.pkg.tar.zst` | `sudo pacman -R signalsquirrel` |
-| Debian 13 | `sudo apt install ./signalsquirrel_<versie>-1.debian13_amd64.deb` | `sudo apt remove signalsquirrel` |
-| Ubuntu 26.04 LTS | `sudo apt install ./signalsquirrel_<versie>-1.ubuntu26.04_amd64.deb` | `sudo apt remove signalsquirrel` |
-| Fedora 45 | `sudo dnf install ./signalsquirrel-<versie>-1.fc45.x86_64.rpm` | `sudo dnf remove signalsquirrel` |
+| Arch, EndeavourOS (bijgewerkt) | `sudo pacman -U signalsquirrel-<versie>-<pakketversie>-x86_64.pkg.tar.zst` | `sudo pacman -R signalsquirrel` |
+| Manjaro stable (bijgewerkt) | `sudo pacman -U signalsquirrel-manjaro-<versie>-<pakketversie>-x86_64.pkg.tar.zst` | `sudo pacman -R signalsquirrel` |
+| SteamOS 3.9.5+ (3.9) stable, Steam Deck desktopmodus | `sudo pacman -U signalsquirrel-steamos-<versie>-<pakketversie>-x86_64.pkg.tar.zst` | `sudo pacman -R signalsquirrel` |
+| Debian 13 | `sudo apt install ./signalsquirrel_<versie>-<pakketversie>.debian13_amd64.deb` | `sudo apt remove signalsquirrel` |
+| Ubuntu 26.04 LTS | `sudo apt install ./signalsquirrel_<versie>-<pakketversie>.ubuntu26.04_amd64.deb` | `sudo apt remove signalsquirrel` |
+| Fedora 45 | `sudo dnf install ./signalsquirrel-<versie>-<pakketversie>.fc45.x86_64.rpm` | `sudo dnf remove signalsquirrel` |
 
-Je hebt een wifiadapter en NetworkManager nodig, en KDE Frameworks 6.11 of nieuwer; daarom werkt
-SignalSquirrel niet op oudere versies zoals Ubuntu 24.04. Elk pakket wordt voor een release in een schone
-omgeving van die distributie gebouwd, geïnstalleerd en getest. De controlesommen staan in `SHA256SUMS`.
+Gebruik het pakket voor jouw distributie en versie; gebruik op Manjaro of SteamOS niet het Arch-pakket.
+Ontbreekt het passende pakket bij een release, dan is die combinatie voor die release niet vrijgegeven.
+SteamOS vereist een beschrijfbaar systeem; een SteamOS-update kan lokaal geïnstalleerde pakketten verwijderen.
+
+Je hebt een wifiadapter en NetworkManager nodig, en KDE Frameworks 6.11 of nieuwer. Oudere versies zoals
+Ubuntu 24.04 vallen buiten de ondersteuningsmatrix. Nieuwe releases moeten de
+[platform- en releasecontroles](docs/releasing.md) doorstaan: installatie en uitvoering van het uiteindelijke
+pakket, plus desktop-, upgrade- en wificontroles per geadverteerd platform. De controlesommen en
+bijbehorende testresultaten worden met de release meegeleverd. Bestaande releases worden daardoor niet
+achteraf gecertificeerd; het oorspronkelijke Arch-pakket 0.4.0-1 vereist Qt 6.12 en is niet geschikt voor
+SteamOS met Qt 6.11. Gebruik daarvoor de afzonderlijke SteamOS-build.
 
 ## Taal
 

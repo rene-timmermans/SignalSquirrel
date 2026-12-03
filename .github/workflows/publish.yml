@@ -1,0 +1,94 @@
+name: Publish accepted release
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Existing version tag and draft release holding desktop-acceptance.zip
+        required: true
+      build_run_id:
+        description: Successful Package compatibility run for exactly this tag commit
+        required: true
+permissions:
+  actions: read
+  contents: write
+jobs:
+  publish:
+    runs-on: ubuntu-24.04
+    environment: release
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.tag }}
+          fetch-depth: 0
+      - name: Verify build provenance and draft state
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BUILD_RUN_ID: ${{ inputs.build_run_id }}
+          RELEASE_TAG: ${{ inputs.tag }}
+        run: |
+          python3 - <<'PY'
+          import json, os, re, subprocess
+          tag = os.environ['RELEASE_TAG']
+          run_id = os.environ['BUILD_RUN_ID']
+          if not re.fullmatch(r'v\d+\.\d+\.\d+', tag) or not run_id.isdigit():
+              raise SystemExit('Invalid tag or run id')
+          repo = os.environ['GITHUB_REPOSITORY']
+          run = json.loads(subprocess.check_output(['gh', 'api', f'repos/{repo}/actions/runs/{run_id}']))
+          commit = subprocess.check_output(['git', 'rev-parse', 'HEAD'], text=True).strip()
+          if run['head_sha'] != commit or run['conclusion'] != 'success' or run['event'] not in ('push', 'workflow_dispatch') or run['path'] != '.github/workflows/packages.yml':
+              raise SystemExit('Build is not a successful trusted compatibility run for this tag')
+          release = json.loads(subprocess.check_output(['gh', 'release', 'view', tag, '--json', 'isDraft']))
+          if not release['isDraft']:
+              raise SystemExit('Refusing to overwrite an already published release')
+          PY
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: candidate-*
+          path: candidates
+          run-id: ${{ inputs.build_run_id }}
+          github-token: ${{ github.token }}
+      - name: Verify all package and desktop evidence
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_TAG: ${{ inputs.tag }}
+        run: |
+          mkdir dist acceptance-download
+          for target in arch manjaro steamos debian ubuntu fedora quality; do
+            mv "candidates/candidate-$target" "dist/$target"
+          done
+          gh release download "$RELEASE_TAG" --pattern desktop-acceptance.zip --dir acceptance-download
+          python3 - <<'PY'
+          import pathlib, zipfile
+          dest = pathlib.Path('desktop-evidence').resolve()
+          with zipfile.ZipFile('acceptance-download/desktop-acceptance.zip') as archive:
+              if sum(i.file_size for i in archive.infolist()) > 100 * 1024 * 1024:
+                  raise SystemExit('Desktop evidence archive exceeds 100 MiB')
+              for name in archive.namelist():
+                  if not (dest / name).resolve().is_relative_to(dest):
+                      raise SystemExit('Unsafe evidence archive path')
+              archive.extractall(dest)
+          PY
+          python3 scripts/release.py prepare --dist dist --evidence desktop-evidence --output ready
+          python3 - <<'PY'
+          import json, os, subprocess
+          manifest = json.load(open('ready/release.json'))
+          commit = subprocess.check_output(['git', 'rev-parse', 'HEAD'], text=True).strip()
+          if manifest['commit'] != commit or os.environ['RELEASE_TAG'] != 'v' + manifest['version']:
+              raise SystemExit('Release bundle does not match tag')
+          PY
+      - name: Publish only the verified bundle
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_TAG: ${{ inputs.tag }}
+        run: |
+          python3 - <<'PY'
+          import json, os, pathlib, subprocess
+          tag = os.environ['RELEASE_TAG']
+          # Remove earlier draft candidates so an untested file cannot survive promotion.
+          release = json.loads(subprocess.check_output(['gh', 'release', 'view', tag, '--json', 'assets']))
+          for asset in release['assets']:
+              subprocess.run(['gh', 'release', 'delete-asset', tag, asset['name'], '--yes'], check=True)
+          files = sorted(str(p) for p in pathlib.Path('ready').iterdir() if p.is_file())
+          subprocess.run(['gh', 'release', 'upload', tag, *files], check=True)
+          subprocess.run(['gh', 'release', 'edit', tag, '--draft=false'], check=True)
+          PY

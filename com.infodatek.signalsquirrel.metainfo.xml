@@ -22,6 +22,16 @@
   </categories>
   <launchable type="desktop-id">com.infodatek.signalsquirrel.desktop</launchable>
   <releases>
+    <release version="0.4.1" date="2026-12-02">
+      <description>
+        <p>Native package compatibility and installation checks.</p>
+        <ul>
+          <li>Separate packages for Arch Linux, Manjaro stable and SteamOS</li>
+          <li>Runtime dependencies match the libraries used to build the application</li>
+          <li>Installed-package checks for translations, resources, pages and survey files</li>
+        </ul>
+      </description>
+    </release>
     <release version="0.4.0" date="2026-12-02">
       <description>
         <p>Connection analysis and the devices on your network.</p>

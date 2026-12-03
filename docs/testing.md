@@ -14,6 +14,25 @@
 | Fuzzing | libFuzzer + ASan + UBSan | `scripts/fuzz.sh [seconds] [workers]` | before a release, long runs |
 | Integration | virtme-ng VM, KASAN/KFENCE/UBSAN/lockdep kernel, mac80211_hwsim, hostapd, wpa_supplicant | `itests/run.sh` | before a release |
 
+## Mandatory source-quality evidence
+
+`scripts/quality.sh` requires GCC, Clang, clang-format, clang-tidy, clazy and cppcheck.
+Missing tools and nonzero exits fail. Unfiltered diagnostics are saved in
+`build-quality/` (override `QUALITY_OUTPUT_DIR`); parallelism defaults to two jobs
+and is configurable with `QUALITY_JOBS`. CI runs the same script and retains a
+checksum-bound report. Its commit and source must match all release candidates.
+No static analysis result substitutes for an installed-package startup test.
+
+## Package compatibility
+
+See [releasing.md](releasing.md) for the executable platform matrix and release gate. Run
+`python3 scripts/test_release.py` to check rejection of incomplete or stale release evidence.
+The internal `signalsquirrel --check-installation` probe exercises the installed executable,
+assets, translations, pages, handbook and survey save/reopen. It runs with temporary settings.
+The container gate requires all named tests and rejects skipped required tests
+(the opt-in LAN discovery probe is exempt). Desktop, Wi-Fi and
+upgrade acceptance remain separate mandatory evidence for every advertised platform.
+
 ## Fuzz targets
 
 Ordered by exposure:

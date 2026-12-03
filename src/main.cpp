@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+#include "installationcheck.h"
 #include "language.h"
 #include "mainwindow.h"
 #include "signalsquirrel_version.h"
@@ -13,11 +14,30 @@
 #include <QCommandLineParser>
 #include <QDir>
 #include <QIcon>
+#include <QTemporaryDir>
 
 using namespace Qt::StringLiterals;
 
 int main(int argc, char **argv)
 {
+    // The installed-package probe uses the real executable and its resources,
+    // with temporary settings and synthetic measurements only.
+    bool checkInstallation = false;
+    for (int i = 1; i < argc; ++i) {
+        checkInstallation |= QByteArray(argv[i]) == "--check-installation";
+    }
+    QTemporaryDir checkConfig;
+    if (checkInstallation) {
+        if (!checkConfig.isValid()) {
+            return 1;
+        }
+        qputenv("XDG_CONFIG_HOME", checkConfig.path().toLocal8Bit());
+        qputenv("SSQ_DEVICE_SCAN", "manual");
+        const QString checkLanguage = qEnvironmentVariable("SSQ_CHECK_LANGUAGE");
+        if (checkLanguage == QStringLiteral("nl") || checkLanguage == QStringLiteral("en_US")) {
+            Language::setCurrent(checkLanguage);
+        }
+    }
     // The language choice must be in the environment before KDE Frameworks and
     // Qt load their catalogs, which happens while QApplication is constructed.
     Language::apply();
@@ -47,10 +67,17 @@ int main(int argc, char **argv)
     KCrash::initialize();
 
     QCommandLineParser parser;
+    QCommandLineOption installationOption(QStringLiteral("check-installation"));
+    installationOption.setFlags(QCommandLineOption::HiddenFromHelp);
+    parser.addOption(installationOption);
     parser.addPositionalArgument(u"survey"_s, i18n("Survey file to open"), u"[survey.ssq]"_s);
     about.setupCommandLine(&parser);
     parser.process(app);
     about.processCommandLine(&parser);
+
+    if (parser.isSet(installationOption)) {
+        return checkInstalledApplication(app);
+    }
 
     auto *window = new MainWindow;
     window->show();

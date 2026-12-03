@@ -1,6 +1,6 @@
 # Maintainer: René Timmermans <rene.timmermans@gmail.com>
 pkgname=signalsquirrel
-pkgver=0.4.0
+pkgver=0.4.1
 pkgrel=1
 pkgdesc="Wi-Fi site survey, heatmaps and 802.11k/v/r roaming diagnostics for KDE Plasma"
 arch=('x86_64')
@@ -8,7 +8,7 @@ url="https://github.com/rene-timmermans/SignalSquirrel"
 license=('GPL-3.0-or-later')
 depends=('qt6-base' 'kcoreaddons' 'ki18n' 'kxmlgui' 'kconfigwidgets' 'kwidgetsaddons'
          'kiconthemes' 'kcrash' 'networkmanager-qt' 'libnl' 'networkmanager'
-         'gcc-libs' 'glibc' 'hicolor-icon-theme' 'hwdata')
+         'gcc-libs' 'glibc' 'hicolor-icon-theme' 'shared-mime-info' 'hwdata')
 makedepends=('cmake' 'extra-cmake-modules' 'ninja' 'gettext')
 optdepends=('breeze: native Plasma style and icons')
 # The repository is private, so the source tarball is made locally with
@@ -29,6 +29,20 @@ check() {
 }
 
 package() {
+    # Arch packages do not generate shlibs dependencies. Record the library
+    # package versions used to link this binary, including Qt and libc.
+    # An older host must reject the package before replacing a working app.
+    local dep name installed
+    local -a versioned=()
+    for dep in "${depends[@]}"; do
+        name=${dep%%[\<\>\=]*}
+        case "$name" in
+            networkmanager|hicolor-icon-theme|shared-mime-info|hwdata) versioned+=("$dep"); continue ;;
+        esac
+        installed=$(pacman -Q "$name")
+        versioned+=("$name>=${installed#* }")
+    done
+    depends=("${versioned[@]}")
     DESTDIR="$pkgdir" cmake --install build
     install -Dm644 "$pkgname-$pkgver/README.md" "$pkgdir/usr/share/doc/$pkgname/README.md"
     install -Dm644 "$pkgname-$pkgver/CHANGELOG.md" "$pkgdir/usr/share/doc/$pkgname/CHANGELOG.md"

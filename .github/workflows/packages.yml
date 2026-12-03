@@ -1,0 +1,69 @@
+name: Package compatibility
+on:
+  push:
+    # Feature branches are tested by pull_request. Running both events in the
+    # same concurrency group leaves cancelled checks on the PR head commit.
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: packages-${{ github.head_ref || github.ref_name }}
+  cancel-in-progress: true
+jobs:
+  release-gate-tests:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 scripts/test_release.py
+      - run: bash -n scripts/package.sh scripts/container-package.sh
+  package:
+    needs: release-gate-tests
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        target: [arch, manjaro, steamos, debian, ubuntu, fedora]
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install Podman
+        run: sudo apt-get update && sudo apt-get install -y podman
+      - name: Build, install and exercise candidate
+        run: python3 scripts/release.py build --dist dist ${{ matrix.target }}
+      - name: Keep candidate and full evidence, including failures
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: candidate-${{ matrix.target }}
+          path: dist/${{ matrix.target }}/
+          if-no-files-found: error
+          retention-days: 30
+  source-quality:
+    needs: release-gate-tests
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install Podman
+        run: sudo apt-get update && sudo apt-get install -y podman
+      - name: Mandatory compiler, sanitizer and static analysis checks
+        run: |
+          mkdir -p dist/quality
+          podman run --rm -v "$PWD:/source" -w /source \
+            -e QUALITY_OUTPUT_DIR=/source/dist/quality -e QUALITY_JOBS=2 \
+            docker.io/library/archlinux:latest bash -euo pipefail -c '
+              bash scripts/container-package.sh prepare arch arch > dist/quality/prepare.log 2>&1
+              pacman -S --noconfirm --needed base-devel cmake ninja extra-cmake-modules gettext git clang clazy cppcheck \
+                qt6-base libnl networkmanager-qt kxmlgui kconfigwidgets kiconthemes kcrash ki18n > dist/quality/dependencies.log 2>&1
+              bash scripts/quality.sh'
+      - name: Keep source quality evidence even on failure
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: candidate-quality
+          path: dist/quality/
+          if-no-files-found: error
+          retention-days: 30

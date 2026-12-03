@@ -45,7 +45,8 @@ bool dutch()
 // Catalogs of other packages may be missing in minimal build containers.
 bool haveFrameworksCatalog()
 {
-    return !QStandardPaths::locate(QStandardPaths::GenericDataLocation, u"locale/nl/LC_MESSAGES/kxmlgui6.mo"_s).isEmpty();
+    return !QStandardPaths::locate(QStandardPaths::GenericDataLocation, u"locale/nl/LC_MESSAGES/kxmlgui6.mo"_s).isEmpty()
+        || !QStandardPaths::locate(QStandardPaths::GenericDataLocation, u"locale-langpack/nl/LC_MESSAGES/kxmlgui6.mo"_s).isEmpty();
 }
 
 // gettext translates nothing in the C locale. A bare build container may not

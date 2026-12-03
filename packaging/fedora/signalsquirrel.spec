@@ -1,5 +1,5 @@
 Name:           signalsquirrel
-Version:        0.4.0
+Version:        0.4.1
 Release:        1%{?dist}
 Summary:        Wi-Fi site survey, heatmaps and 802.11k/v/r roaming diagnostics
 License:        GPL-3.0-or-later
@@ -33,6 +33,7 @@ BuildRequires:  appstream
 
 Requires:       NetworkManager
 Requires:       hicolor-icon-theme
+Requires:       shared-mime-info
 Requires:       hwdata
 Recommends:     breeze-icon-theme
 Recommends:     plasma-breeze
@@ -57,7 +58,8 @@ and 802.11r roaming behaviour. Built with KDE Frameworks 6.
 desktop-file-validate %{buildroot}%{_datadir}/applications/com.infodatek.signalsquirrel.desktop
 appstreamcli validate --no-net %{buildroot}%{_metainfodir}/com.infodatek.signalsquirrel.metainfo.xml
 export QT_QPA_PLATFORM=offscreen
-%ctest
+%ctest --output-junit /tmp/%{name}-%{version}-tests.xml
+cp "%{__cmake_builddir}/Testing/Temporary/LastTest.log" /tmp/%{name}-%{version}-tests.log
 
 %files -f %{name}.lang
 %license LICENSE
@@ -69,6 +71,8 @@ export QT_QPA_PLATFORM=offscreen
 %{_datadir}/icons/hicolor/*/apps/com.infodatek.signalsquirrel.png
 
 %changelog
+* Wed Dec 02 2026 René Timmermans <rene.timmermans@gmail.com> - 0.4.1-1
+- Native platform compatibility checks and installed-package validation
 * Wed Dec 02 2026 René Timmermans <rene.timmermans@gmail.com> - 0.4.0-1
 - Analysis and Devices tabs
 * Wed Dec 02 2026 René Timmermans <rene.timmermans@gmail.com> - 0.3.1-1

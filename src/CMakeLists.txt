@@ -54,6 +54,9 @@ target_link_libraries(signalsquirrel_ui PUBLIC
     KF6::IconThemes
 )
 # The user manual, one HTML file per language.
+# Qt's static-resource helper inherits this include path and can compile before
+# the library's automoc step creates it. Keep warnings-as-errors builds reliable.
+file(MAKE_DIRECTORY "${CMAKE_CURRENT_BINARY_DIR}/signalsquirrel_ui_autogen/include")
 qt_add_resources(signalsquirrel_ui handbook
     PREFIX /handbook
     BASE handbook
@@ -64,6 +67,7 @@ qt_add_resources(signalsquirrel_ui handbook
 
 add_executable(signalsquirrel
     main.cpp
+    installationcheck.cpp
     signalsquirrel.qrc
 )
 target_compile_definitions(signalsquirrel PRIVATE TRANSLATION_DOMAIN="signalsquirrel")
