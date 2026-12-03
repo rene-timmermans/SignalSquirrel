@@ -48,13 +48,14 @@ gui_acceptance() {
     done
     [[ -S /tmp/.X11-unix/X91 ]]
     bash /release/scripts/acceptance/run-x11.sh clean /release/fuzz/seeds/fuzz_survey/full.ssq
-    # Keep dependencies installed but establish the real previous application
-    # before upgrading. No old package is rebuilt or relabelled for this test.
+    # Establish the real published previous application with a native downgrade,
+    # keeping its dependencies and desktop registration installed. Erase followed
+    # by immediate reinstall adds an unrelated MIME-cache timestamp race on RPM.
+    # No previous package is rebuilt, relabelled or manually repaired here.
     case "$family" in
-    deb) dpkg --remove signalsquirrel ;;
-    rpm) rpm -e signalsquirrel ;;
+    deb) install_candidate "/work/$previous" ;;
+    rpm) dnf -y downgrade "/work/$previous" ;;
     esac
-    install_candidate "/work/$previous"
     app_version > /tmp/ssq-gui/previous-version.txt
     [[ $(app_version) != "$expected" ]]
     bash /release/scripts/acceptance/run-x11.sh previous /release/fuzz/seeds/fuzz_survey/full.ssq
