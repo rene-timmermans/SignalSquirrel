@@ -250,6 +250,38 @@ class ReleaseGateTest(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, 'required QtTest'):
             release.check_test_log(path)
 
+    def run_draft(self, *, public=False, tagged=None, stale=False):
+        import json
+        import runpy
+        import subprocess
+        from unittest.mock import patch
+        run = dict(head_sha='a' * 40, head_branch='main', event='push',
+                   conclusion='success', path='.github/workflows/packages.yml')
+        responses = [json.dumps(run).encode(), ('b' if stale else 'a') * 40]
+        commands = [subprocess.CompletedProcess([], 1 if tagged is None else 0,
+                                                stdout=(tagged or ''), stderr=''),
+                    subprocess.CompletedProcess([], 0, stdout=json.dumps({'isDraft': not public}), stderr='')]
+        with patch('sys.argv', ['draft.py', '--dist', str(self.dist), '--run-id', '123']), \
+                patch.object(release, 'capture', return_value='a' * 40), \
+                patch('subprocess.check_output', side_effect=responses), \
+                patch('subprocess.run', side_effect=commands) as calls:
+            with self.assertRaises(SystemExit) as stopped:
+                runpy.run_path(str(release.ROOT / 'scripts/acceptance/draft.py'), run_name='__main__')
+            # No failed safety check may create, upload or publish anything.
+            for call in calls.call_args_list:
+                command = call.args[0]
+                self.assertFalse(any(action in command for action in ('create', 'upload', 'edit')))
+            return str(stopped.exception)
+
+    def test_draft_never_overwrites_public_release(self):
+        self.assertIn('already public', self.run_draft(public=True))
+
+    def test_draft_never_reuses_wrong_version_tag(self):
+        self.assertIn('another commit', self.run_draft(tagged='b' * 40))
+
+    def test_draft_never_tags_stale_main_build(self):
+        self.assertIn('Main advanced', self.run_draft(stale=True))
+
     def test_release_bundle_contains_only_verified_candidates(self):
         import argparse
         output = self.root / 'ready'

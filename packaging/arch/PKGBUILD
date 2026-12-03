@@ -11,8 +11,8 @@ depends=('qt6-base' 'kcoreaddons' 'ki18n' 'kxmlgui' 'kconfigwidgets' 'kwidgetsad
          'gcc-libs' 'glibc' 'hicolor-icon-theme' 'shared-mime-info' 'desktop-file-utils' 'hwdata')
 makedepends=('cmake' 'extra-cmake-modules' 'ninja' 'gettext')
 optdepends=('breeze: native Plasma style and icons')
-# The repository is private, so the source tarball is made locally with
-# scripts/package.sh (git archive) and placed next to this PKGBUILD.
+# scripts/release.py creates a deterministic source archive and places it
+# next to this PKGBUILD for native builds.
 source=("$pkgname-$pkgver.tar.gz")
 sha256sums=('SKIP')
 

@@ -135,7 +135,7 @@ build)
     arch)
         pacman -S --noconfirm --needed base-devel cmake extra-cmake-modules ninja gettext \
             qt6-base kcoreaddons ki18n kxmlgui kconfigwidgets kwidgetsaddons kiconthemes \
-            kcrash networkmanager-qt libnl networkmanager hwdata
+            kcrash networkmanager-qt libnl networkmanager hwdata desktop-file-utils
         if [[ $target == steamos ]]; then
             while read -r name baseline; do
                 installed=$(pacman -Q "$name")

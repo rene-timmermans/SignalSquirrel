@@ -22,6 +22,19 @@ commit = release.capture('git', 'rev-parse', 'HEAD')
 if first['commit'] != commit:
     raise SystemExit('Candidate source differs from the checked-out trusted commit')
 tag = 'v' + first['version']
+run = json.loads(subprocess.check_output(['gh', 'api',
+                 f'repos/{{owner}}/{{repo}}/actions/runs/{a.run_id}']))
+if (run['head_sha'] != commit or run['head_branch'] != 'main' or run['event'] != 'push'
+        or run['conclusion'] != 'success' or run['path'] != '.github/workflows/packages.yml'):
+    raise SystemExit('Not a successful trusted main-branch compatibility run')
+latest = subprocess.check_output(['gh', 'api', 'repos/{owner}/{repo}/commits/main', '--jq', '.sha'],
+                                 text=True).strip()
+if latest != commit:
+    raise SystemExit('Main advanced since this build; wait for its current candidates')
+tagged = subprocess.run(['git', 'rev-parse', '--verify', tag + '^{commit}'],
+                        capture_output=True, text=True)
+if tagged.returncode == 0 and tagged.stdout.strip() != commit:
+    raise SystemExit('Existing version tag points at another commit; review before replacing it')
 # Query before creating or modifying anything. An existing public release is final.
 existing = subprocess.run(['gh', 'release', 'view', tag, '--json', 'isDraft,targetCommitish'],
                           capture_output=True, text=True)
