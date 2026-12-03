@@ -15,6 +15,7 @@ import subprocess
 import sys
 import tarfile
 import tempfile
+import time
 import uuid
 import xml.etree.ElementTree as ET
 import zipfile
@@ -54,11 +55,23 @@ def capture(*args):
 
 def run(command, log):
     print(f'  {log.name}', flush=True)
+    started = time.monotonic()
     with log.open('w') as stream:
-        result = subprocess.run(command, stdout=stream, stderr=subprocess.STDOUT)
-    if result.returncode:
+        with subprocess.Popen(command, stdout=stream, stderr=subprocess.STDOUT) as process:
+            while True:
+                try:
+                    code = process.wait(timeout=30)
+                    break
+                except subprocess.TimeoutExpired:
+                    with log.open('rb') as current:
+                        current.seek(0, 2)
+                        current.seek(max(0, current.tell() - 4096))
+                        lines = current.read().decode(errors='replace').splitlines()
+                    last = lines[-1][-240:] if lines else '(no output yet)'
+                    print(f'  {log.name} [{int(time.monotonic() - started)}s]: {last}', flush=True)
+    if code:
         print('\n'.join(log.read_text(errors='replace').splitlines()[-35:]), flush=True)
-        raise RuntimeError(f'{log.name}: command failed ({result.returncode})')
+        raise RuntimeError(f'{log.name}: command failed ({code})')
 
 
 def archive_sources():
