@@ -102,7 +102,8 @@ SteamOS vereist een beschrijfbaar systeem; een SteamOS-update kan lokaal geïnst
 Je hebt een wifiadapter en NetworkManager nodig, en KDE Frameworks 6.11 of nieuwer. Oudere versies zoals
 Ubuntu 24.04 vallen buiten de ondersteuningsmatrix. Nieuwe releases moeten de
 [platform- en releasecontroles](docs/releasing.md) doorstaan: installatie en uitvoering van het uiteindelijke
-pakket, plus desktop-, upgrade- en wificontroles per geadverteerd platform. De controlesommen en
+pakket, plus automatische X11- en upgradecontroles op Debian, Ubuntu en Fedora.
+Arch gebruikt de bevestigde praktijktest; SteamOS vereist een bevestiging van de uiteindelijke installer. De controlesommen en
 bijbehorende testresultaten worden met de release meegeleverd. Bestaande releases worden daardoor niet
 achteraf gecertificeerd; het oorspronkelijke Arch-pakket 0.4.0-1 vereist Qt 6.12 en is niet geschikt voor
 SteamOS met Qt 6.11. Gebruik daarvoor de afzonderlijke SteamOS-build.

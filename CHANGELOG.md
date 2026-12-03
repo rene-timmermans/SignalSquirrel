@@ -5,7 +5,7 @@
 - Separate native package builds for Arch, Manjaro stable and SteamOS 3.9.
 - Arch runtime dependency versions follow the libraries used to build the executable.
 - Test installed package resources, rendering, translations and survey save/reopen.
-- Block publication without all platform builds, desktop/Wi-Fi/upgrade acceptance and matching checksums.
+- Block publication without all native platform builds, automatic Debian/Ubuntu/Fedora GUI and upgrade acceptance, Arch/SteamOS user confirmations and matching checksums.
 - Preserve immutable image IDs, package versions, test logs and source provenance.
 - Require GCC/Clang, sanitizers, clang-format, clang-tidy, clazy and cppcheck; preserve exit codes and full logs.
 

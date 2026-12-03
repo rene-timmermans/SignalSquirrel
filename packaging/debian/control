@@ -25,7 +25,7 @@ Rules-Requires-Root: no
 
 Package: signalsquirrel
 Architecture: any
-Depends: ${shlibs:Depends}, ${misc:Depends}, network-manager, shared-mime-info, hicolor-icon-theme
+Depends: ${shlibs:Depends}, ${misc:Depends}, network-manager, shared-mime-info, hicolor-icon-theme, desktop-file-utils
 Recommends: breeze, breeze-icon-theme, ieee-data
 Description: Wi-Fi site survey, heatmaps and 802.11k/v/r roaming diagnostics
  SignalSquirrel measures Wi-Fi coverage on a floor plan, renders heatmaps,

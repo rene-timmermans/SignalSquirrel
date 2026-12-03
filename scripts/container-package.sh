@@ -18,6 +18,65 @@ versions() {
     esac
 }
 
+app_version() {
+    case "$family" in
+    deb) dpkg-query -W -f='${Package} ${Version}\n' signalsquirrel ;;
+    rpm) rpm -q --qf '%{NAME} %{VERSION}-%{RELEASE}\n' signalsquirrel ;;
+    esac
+}
+
+install_candidate() {
+    case "$family" in
+    deb) DEBIAN_FRONTEND=noninteractive apt-get install -y --allow-downgrades --no-install-recommends "$1" ;;
+    rpm) dnf -y install "$1" ;;
+    esac
+}
+
+gui_acceptance() {
+    local previous expected installed server language
+    previous=$(python3 -c 'import json; print(json.load(open("/work/previous-installer.json"))["asset"])')
+    expected=$(app_version)
+    id -u ssq-test >/dev/null 2>&1 || useradd -m -u 12345 ssq-test
+    install -d -o ssq-test -g ssq-test /tmp/ssq-gui
+    Xvfb :91 -screen 0 1280x800x24 -nolisten tcp -ac > /tmp/ssq-gui/xvfb.log 2>&1 &
+    server=$!
+    trap 'kill "$server" 2>/dev/null || true' RETURN
+    for i in {1..100}; do
+        [[ -S /tmp/.X11-unix/X91 ]] && break
+        kill -0 "$server"
+        sleep .1
+    done
+    [[ -S /tmp/.X11-unix/X91 ]]
+    bash /release/scripts/acceptance/run-x11.sh clean /release/fuzz/seeds/fuzz_survey/full.ssq
+    # Establish the real published previous application with a native downgrade,
+    # keeping its dependencies and desktop registration installed. Erase followed
+    # by immediate reinstall adds an unrelated MIME-cache timestamp race on RPM.
+    # No previous package is rebuilt, relabelled or manually repaired here.
+    case "$family" in
+    deb) install_candidate "/work/$previous" ;;
+    rpm) dnf -y downgrade "/work/$previous" ;;
+    esac
+    app_version > /tmp/ssq-gui/previous-version.txt
+    [[ $(app_version) != "$expected" ]]
+    bash /release/scripts/acceptance/run-x11.sh previous /release/fuzz/seeds/fuzz_survey/full.ssq
+    install_candidate "/work/$PACKAGE"
+    installed=$(app_version)
+    [[ $installed == "$expected" ]]
+    sha256sum --check /work/installed-binary.sha256
+    bash /release/scripts/acceptance/run-x11.sh upgrade '/tmp/ssq-gui/previous/SSQ previous saved.ssq'
+    for language in en_US nl; do
+        runuser -u ssq-test -- env DISPLAY=:91 QT_QPA_PLATFORM=xcb \
+            XDG_RUNTIME_DIR=/tmp/ssq-gui/runtime SSQ_CHECK_LANGUAGE="$language" \
+            SSQ_DEVICE_SCAN=manual dbus-run-session -- timeout 30 /usr/bin/signalsquirrel \
+            --check-installation > "/tmp/ssq-gui/language-$language.log" 2>&1
+        grep -Fq 'Installation check passed:' "/tmp/ssq-gui/language-$language.log"
+    done
+    python3 /release/scripts/acceptance/summarize.py --target "$target" --root /tmp/ssq-gui --work /work
+    tar -C /tmp/ssq-gui --exclude=./runtime -czf /work/gui-evidence.tar.gz .
+    kill "$server"
+    trap - RETURN
+}
+
 case "$phase" in
 prepare)
     case "$family" in
@@ -56,6 +115,8 @@ prepare)
         if [[ $target == ubuntu ]]; then
             DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends language-pack-kde-nl
         fi
+        DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
+            xvfb xdotool dbus-daemon dbus-x11 python3 libglib2.0-bin util-linux
         ;;
     rpm)
         # Fedora's container image limits installed language payloads to English.
@@ -64,6 +125,7 @@ prepare)
         sed -i '/^[[:space:]]*override_install_langs[[:space:]]*=/d' /etc/dnf/dnf.conf
         dnf -y makecache
         dnf -y install glibc-langpack-en glibc-langpack-nl dejavu-sans-fonts
+        dnf -y install xorg-x11-server-Xvfb xdotool dbus-daemon dbus-tools python3 glib2 util-linux shadow-utils
         ;;
     esac
     versions
@@ -74,7 +136,7 @@ build)
     arch)
         pacman -S --noconfirm --needed base-devel cmake extra-cmake-modules ninja gettext \
             qt6-base kcoreaddons ki18n kxmlgui kconfigwidgets kwidgetsaddons kiconthemes \
-            kcrash networkmanager-qt libnl networkmanager hwdata
+            kcrash networkmanager-qt libnl networkmanager hwdata desktop-file-utils
         if [[ $target == steamos ]]; then
             while read -r name baseline; do
                 installed=$(pacman -Q "$name")
@@ -166,6 +228,9 @@ smoke)
     timeout 5 /usr/bin/signalsquirrel > /work/startup.log 2>&1 || rc=$?
     cat /work/startup.log
     [[ $rc == 124 ]]
+    case "$target" in
+    debian|ubuntu|fedora) gui_acceptance ;;
+    esac
     ;;
 *) echo "unknown phase: $phase" >&2; exit 2 ;;
 esac

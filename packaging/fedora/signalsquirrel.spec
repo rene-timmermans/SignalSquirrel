@@ -4,7 +4,7 @@ Release:        1%{?dist}
 Summary:        Wi-Fi site survey, heatmaps and 802.11k/v/r roaming diagnostics
 License:        GPL-3.0-or-later
 URL:            https://github.com/rene-timmermans/SignalSquirrel
-# Made locally with scripts/package.sh (git archive); the repository is private.
+# Deterministic source archive supplied by scripts/release.py.
 Source0:        %{name}-%{version}.tar.gz
 
 BuildRequires:  cmake
@@ -34,6 +34,7 @@ BuildRequires:  appstream
 Requires:       NetworkManager
 Requires:       hicolor-icon-theme
 Requires:       shared-mime-info
+Requires:       desktop-file-utils
 Requires:       hwdata
 Recommends:     breeze-icon-theme
 Recommends:     plasma-breeze
