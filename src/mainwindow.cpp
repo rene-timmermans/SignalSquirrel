@@ -110,6 +110,24 @@ QString withSuffix(QWidget *parent, const QString &path, const QString &suffix)
     }
     return full;
 }
+// Sorts by the numeric value in Qt::UserRole when a column has one, so that
+// channel 36 follows channel 6 and -45 dBm follows -100 dBm.
+class SortableItem : public QTreeWidgetItem
+{
+public:
+    using QTreeWidgetItem::QTreeWidgetItem;
+
+    bool operator<(const QTreeWidgetItem &other) const override
+    {
+        const int column = treeWidget() ? treeWidget()->sortColumn() : 0;
+        const QVariant a = data(column, Qt::UserRole);
+        const QVariant b = other.data(column, Qt::UserRole);
+        if (a.isValid() && b.isValid()) {
+            return a.toDouble() < b.toDouble();
+        }
+        return text(column).compare(other.text(column), Qt::CaseInsensitive) < 0;
+    }
+};
 } // namespace
 
 MainWindow::MainWindow(QWidget *parent)
@@ -495,6 +513,7 @@ QWidget *MainWindow::createNetworksPage()
 
     m_networkProxy->setSourceModel(m_networkModel);
     m_networkProxy->setFilterCaseSensitivity(Qt::CaseInsensitive);
+    m_networkProxy->setSortCaseSensitivity(Qt::CaseInsensitive);
     m_networkProxy->setFilterKeyColumn(-1);
     m_networkProxy->setSortRole(NetworkModel::SortRole);
     connect(m_networkFilter, &QLineEdit::textChanged, m_networkProxy, &QSortFilterProxyModel::setFilterFixedString);
@@ -877,8 +896,7 @@ void MainWindow::populateInterfaces()
     }
 
     // Keep the interface in use when it is still there, else the remembered one.
-    const QString remembered =
-        previous.name.isEmpty() ? KSharedConfig::openConfig()->group(u"General"_s).readEntry("Interface", QString()) : previous.name;
+    const QString remembered = previous.name.isEmpty() ? KSharedConfig::openConfig()->group(u"General"_s).readEntry("Interface", QString()) : previous.name;
     int index = 0;
     for (int i = 0; i < m_interfaces.size(); ++i) {
         if (m_interfaces[i].name == remembered) {
@@ -1037,10 +1055,11 @@ void MainWindow::loadFloorPlan()
         return;
     }
     if (!m_survey->points().isEmpty()
-        && KMessageBox::warningContinueCancel(
-               this,
-               i18n("The survey already has %1 measurement points. Their positions will not match a different floor plan.", m_survey->points().size()),
-               i18nc("@title:window", "Replace Floor Plan"))
+        && KMessageBox::warningContinueCancel(this,
+                                              i18np("The survey already has %1 measurement point. Its position will not match a different floor plan.",
+                                                    "The survey already has %1 measurement points. Their positions will not match a different floor plan.",
+                                                    m_survey->points().size()),
+                                              i18nc("@title:window", "Replace Floor Plan"))
             != KMessageBox::Continue) {
         return;
     }
@@ -1123,8 +1142,9 @@ void MainWindow::updatePointDetails()
     }
     QList<QTreeWidgetItem *> items;
     for (const auto &s : p->samples) {
-        auto *item = new QTreeWidgetItem(
-            {s.ssid.isEmpty() ? i18n("(hidden)") : s.ssid, s.bssid, QString::number(channelFromFrequency(s.freqMhz)), dbmString(s.signalDbm)});
+        auto *item =
+            new SortableItem({s.ssid.isEmpty() ? i18n("(hidden)") : s.ssid, s.bssid, QString::number(channelFromFrequency(s.freqMhz)), dbmString(s.signalDbm)});
+        item->setData(2, Qt::UserRole, channelFromFrequency(s.freqMhz));
         item->setData(3, Qt::UserRole, s.signalDbm);
         if (s.bssid == p->linkBssid) {
             QFont f = item->font(0);
@@ -1438,14 +1458,25 @@ void MainWindow::exportHeatmap()
         const auto metric = m_heatmapPanel->settings().metric;
         QFont f = font();
         f.setPointSizeF(std::max(9.0, image.width() / 120.0));
-        const QSize legendSize(std::min(420, image.width() / 3), QFontMetrics(f).height() + 22);
+        const QFontMetrics fm(f);
+        const QSize legendSize(std::min(420, image.width() / 3), fm.height() + 22);
         const QImage legend = Heatmap::legend(metric, legendSize, f, QColor(0x23, 0x26, 0x29));
-        const QRect box(image.width() - legendSize.width() - 28, image.height() - legendSize.height() - 28, legendSize.width() + 16, legendSize.height() + 16);
+        // The caption says what the colours mean (metric, network, band), so the
+        // exported image can be read without the application.
+        const QString caption = fm.elidedText(m_heatmapPanel->caption(), Qt::ElideRight, legendSize.width());
+        const int captionHeight = fm.height() + 4;
+        const QRect box(image.width() - legendSize.width() - 28,
+                        image.height() - legendSize.height() - captionHeight - 28,
+                        legendSize.width() + 16,
+                        legendSize.height() + captionHeight + 16);
         p.setRenderHint(QPainter::Antialiasing);
         p.setPen(Qt::NoPen);
         p.setBrush(QColor(255, 255, 255, 230));
         p.drawRoundedRect(box, 6, 6);
-        p.drawImage(QRect(box.topLeft() + QPoint(8, 8), legendSize), legend);
+        p.setFont(f);
+        p.setPen(QColor(0x23, 0x26, 0x29));
+        p.drawText(QRect(box.left() + 8, box.top() + 8, legendSize.width(), fm.height()), Qt::AlignLeft | Qt::AlignVCenter, caption);
+        p.drawImage(QRect(box.topLeft() + QPoint(8, 8 + captionHeight), legendSize), legend);
     }
     if (!image.save(path)) {
         KMessageBox::error(this, i18n("Could not write %1.", path));

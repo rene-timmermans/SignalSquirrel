@@ -108,6 +108,11 @@ void SignalChart::paintEvent(QPaintEvent *)
         p.drawText(QRectF(lx, plot.bottom() + 2, w, fm.height()), Qt::AlignHCenter | Qt::AlignTop, label);
     }
 
+    // Data stays inside the plot: a sample timestamped slightly in the future
+    // or a clamped value must not paint over the axis labels.
+    p.save();
+    p.setClipRect(plot);
+
     // Roam markers
     const auto &roams = m_monitor->roams();
     for (const auto &r : roams) {
@@ -147,6 +152,7 @@ void SignalChart::paintEvent(QPaintEvent *)
     p.setPen(QPen(pal.color(QPalette::Highlight), 2, Qt::SolidLine, Qt::RoundCap, Qt::RoundJoin));
     p.setBrush(Qt::NoBrush);
     p.drawPath(path);
+    p.restore();
 
     QColor frame = pal.color(QPalette::Text);
     frame.setAlphaF(0.3f);

@@ -197,7 +197,7 @@ QList<Finding> Diagnostics::analyse(const QHash<QString, BssInfo> &catalogue,
             if (weak > 0) {
                 out << Finding{weak * 5 > seen ? Finding::Error : Finding::Warning,
                                ssid,
-                               i18n("Weak coverage at %1 of %2 measurement points", weak, seen),
+                               i18np("Weak coverage at %2 of %1 measurement point", "Weak coverage at %2 of %1 measurement points", seen, weak),
                                notHeard > 0 ? i18np("The strongest access point is below %2 dBm there. At %1 point the network was not received at all.",
                                                     "The strongest access point is below %2 dBm there. At %1 points the network was not received at all.",
                                                     notHeard,

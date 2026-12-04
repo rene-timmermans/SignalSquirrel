@@ -163,8 +163,11 @@ QImage Heatmap::legend(Metric metric, const QSize &size, const QFont &font, cons
     for (int i = 0; i < stops.size(); ++i) {
         const double x = bar.width() * (stops[i].value - stops.first().value) / (stops.last().value - stops.first().value);
         QString label = QString::number(qRound(stops[i].value));
-        if (!isSignalMetric(metric) && i == stops.size() - 1) {
-            label += u"+"_s;
+        if (i == stops.size() - 1) {
+            // The last label carries the unit, so a legend on its own (also in an
+            // exported image) is unambiguous.
+            label = isSignalMetric(metric) ? i18nc("@label legend unit", "%1 dBm", qRound(stops[i].value))
+                                           : i18ncp("@label legend unit, at least this many access points", "%1+ AP", "%1+ APs", qRound(stops[i].value));
         }
         const int w = QFontMetrics(font).horizontalAdvance(label);
         const double tx = std::clamp(x - w / 2.0, 0.0, std::max(0.0, double(size.width() - w)));

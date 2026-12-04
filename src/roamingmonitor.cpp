@@ -313,8 +313,8 @@ void RoamingMonitor::handleMlmeEvent(const MlmeEvent &event)
     case MlmeEvent::Disconnect: {
         // A late frame from an AP the client already left, or a disconnect while
         // not connected, is not about the current connection.
-        const bool known = event.bssid.isEmpty() || event.bssid == m_currentBssid || event.bssid == m_attemptTarget
-            || (m_attemptStartMs != 0 && event.bssid == m_attemptFrom);
+        const bool known =
+            event.bssid.isEmpty() || event.bssid == m_currentBssid || event.bssid == m_attemptTarget || (m_attemptStartMs != 0 && event.bssid == m_attemptFrom);
         if (!known || (m_currentBssid.isEmpty() && m_attemptStartMs == 0)) {
             break;
         }
