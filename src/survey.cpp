@@ -12,6 +12,8 @@
 #include <QSaveFile>
 #include <QSet>
 
+#include <algorithm>
+
 using namespace Qt::StringLiterals;
 
 namespace
@@ -108,6 +110,13 @@ void Survey::setScale(double pixelsPerMetre)
 const QList<MeasurementPoint> &Survey::points() const
 {
     return m_points;
+}
+
+int Survey::usableSampleCount(const QList<BssInfo> &scan)
+{
+    return int(std::count_if(scan.cbegin(), scan.cend(), [](const BssInfo &bss) {
+        return bss.seenMsAgo <= MaxSampleAgeMs && !std::isnan(bss.signalDbm);
+    }));
 }
 
 int Survey::addPoint(const QPointF &pos, const QList<BssInfo> &scan, const StationInfo &link)

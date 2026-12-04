@@ -163,6 +163,16 @@ private Q_SLOTS:
         QCOMPARE(survey.catalogue().value(QStringLiteral("b")).centerFreqMhz, 5210);
     }
 
+    void onlyRecentResultsAreUsable()
+    {
+        BssInfo recent = makeBss(QStringLiteral("a"), QStringLiteral("s"), -50);
+        BssInfo old = makeBss(QStringLiteral("b"), QStringLiteral("s"), -50);
+        old.seenMsAgo = 30000;
+        BssInfo noSignal = makeBss(QStringLiteral("c"), QStringLiteral("s"), NAN);
+        QCOMPARE(Survey::usableSampleCount({recent, old, noSignal}), 1);
+        QCOMPARE(Survey::usableSampleCount({old, noSignal}), 0);
+    }
+
     void nullSignalsSurvive()
     {
         Survey survey;

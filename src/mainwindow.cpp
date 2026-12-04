@@ -91,11 +91,12 @@ QIcon severityIcon(Finding::Severity s)
     return {};
 }
 
-// Appends the extension when the user typed none. The dialog checked the name
-// without it for an existing file, so ask here when the full name exists.
+// Appends the extension when the name does not end in it ("survey v1.2" has
+// a dot, but no .ssq). The dialog checked the name without the extension for
+// an existing file, so ask here when the full name exists.
 QString withSuffix(QWidget *parent, const QString &path, const QString &suffix)
 {
-    if (path.isEmpty() || !QFileInfo(path).suffix().isEmpty()) {
+    if (path.isEmpty() || path.endsWith(u'.' + suffix, Qt::CaseInsensitive)) {
         return path;
     }
     QString full = path + u'.' + suffix;
@@ -1206,6 +1207,14 @@ void MainWindow::onScanFinished(const QList<BssInfo> &results, bool fresh)
     if (m_measurementPending && m_measurementNeedsNewScan) {
         m_measurementNeedsNewScan = false;
         m_scanner->requestScan();
+    } else if (m_measurementPending && !fresh && Survey::usableSampleCount(results) == 0) {
+        // The scan did not finish and the cached results are too old to
+        // describe this spot: an empty point would look like a dead zone.
+        m_measurementPending = false;
+        refreshPointList();
+        statusBar()->clearMessage();
+        showMessage(i18n("The scan did not complete in time and no recent results were available, so no measurement was recorded. Try again."),
+                    KMessageWidget::Warning);
     } else if (m_measurementPending) {
         m_measurementPending = false;
         const StationInfo link = Nl80211::station(m_scanner->interface().ifindex);
