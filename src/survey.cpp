@@ -5,6 +5,7 @@
 
 #include <QBuffer>
 #include <QFile>
+#include <QImageReader>
 #include <QJsonArray>
 #include <QJsonDocument>
 #include <QJsonObject>
@@ -33,6 +34,11 @@ double numberOrNan(const QJsonValue &v)
 constexpr double MinSignalDbm = -150;
 constexpr double MaxSignalDbm = 30;
 constexpr double MaxCoordinate = 1e6;
+// A floor plan is held several times (survey, view, heatmap, export); a file
+// must not be able to make that run into gigabytes.
+constexpr qint64 MaxFloorPlanPixels = 50'000'000;
+// Point ids above this are reassigned, so m_nextId cannot overflow.
+constexpr int MaxPointId = 1 << 30;
 
 // A signal in dBm, NaN when missing or not plausible.
 double signalOrNan(const QJsonValue &v)
@@ -314,17 +320,27 @@ bool Survey::loadFromData(const QByteArray &data, QString *error)
         return false;
     }
 
+    QImage plan;
+    QByteArray planData = QByteArray::fromBase64(root[u"floorPlan"_s].toString().toLatin1());
+    if (!planData.isEmpty()) {
+        QBuffer buffer(&planData);
+        QImageReader reader(&buffer, "PNG");
+        const QSize size = reader.size();
+        if (size.isValid() && qint64(size.width()) * size.height() > MaxFloorPlanPixels) {
+            if (error) {
+                *error = i18n("The floor plan in this survey is too large (%1 × %2 pixels).", size.width(), size.height());
+            }
+            return false;
+        }
+        plan = reader.read().convertToFormat(QImage::Format_ARGB32_Premultiplied);
+    }
+
     m_name = root[u"name"_s].toString();
     m_scale = root[u"scale"_s].toDouble();
     if (!std::isfinite(m_scale) || m_scale < 0) {
         m_scale = 0;
     }
-    m_floorPlan = QImage();
-    const auto planData = QByteArray::fromBase64(root[u"floorPlan"_s].toString().toLatin1());
-    if (!planData.isEmpty()) {
-        m_floorPlan.loadFromData(planData, "PNG");
-        m_floorPlan = m_floorPlan.convertToFormat(QImage::Format_ARGB32_Premultiplied);
-    }
+    m_floorPlan = plan;
 
     m_points.clear();
     m_nextId = 1;
@@ -341,7 +357,7 @@ bool Survey::loadFromData(const QByteArray &data, QString *error)
         }
         p.pos = QPointF(x, y);
         // Ids must be unique and positive, removePoint() relies on it.
-        if (p.id <= 0 || usedIds.contains(p.id)) {
+        if (p.id <= 0 || p.id >= MaxPointId || usedIds.contains(p.id)) {
             p.id = 0;
         }
         p.time = QDateTime::fromString(o[u"time"_s].toString(), Qt::ISODateWithMs);
@@ -383,6 +399,9 @@ bool Survey::loadFromData(const QByteArray &data, QString *error)
             b.widthMhz = 20;
         }
         b.centerFreqMhz = o[u"center"_s].toInt(0);
+        if (b.centerFreqMhz < 2400 || b.centerFreqMhz > 7200) {
+            b.centerFreqMhz = 0; // unknown; also keeps the span arithmetic in range
+        }
         b.phy = o[u"phy"_s].toString();
         b.privacy = o[u"privacy"_s].toBool();
         b.rsn = o[u"rsn"_s].toBool();

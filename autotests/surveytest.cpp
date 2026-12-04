@@ -6,6 +6,7 @@
 #include <QJsonObject>
 #include <QSignalSpy>
 #include <QTemporaryDir>
+#include <QBuffer>
 #include <QTest>
 
 class SurveyTest : public QObject
@@ -126,6 +127,39 @@ private Q_SLOTS:
         QCOMPARE(b.channelUtilization, -1);
         QCOMPARE(boundedRound(1e30), 1000000);
         QCOMPARE(boundedRound(NAN), 0);
+    }
+
+    void hugeFloorPlanIsRefused()
+    {
+        // 60 megapixels; a 1 bit image keeps the test itself small.
+        QImage huge(10000, 6000, QImage::Format_Mono);
+        huge.fill(0);
+        QByteArray png;
+        QBuffer buffer(&png);
+        buffer.open(QIODevice::WriteOnly);
+        QVERIFY(huge.save(&buffer, "PNG"));
+        const QByteArray json = "{\"format\":\"signalsquirrel\",\"version\":2,\"name\":\"big\",\"floorPlan\":\"" + png.toBase64() + "\"}";
+
+        Survey survey;
+        survey.setName(QStringLiteral("before"));
+        QString error;
+        QVERIFY(!survey.loadFromData(json, &error));
+        QVERIFY(error.contains(QStringLiteral("10000")));
+        QCOMPARE(survey.name(), QStringLiteral("before"));
+    }
+
+    void extremeIdsAndCentres()
+    {
+        Survey survey;
+        QString error;
+        const QByteArray json = R"({"format":"signalsquirrel","version":2,"points":[
+            {"id":2147483647,"x":1,"y":1,"samples":[]},{"id":5,"x":2,"y":2,"samples":[]}],
+            "catalogue":[{"bssid":"a","ssid":"s","freq":2412,"center":2147483647},{"bssid":"b","ssid":"s","freq":5180,"center":5210}]})";
+        QVERIFY(survey.loadFromData(json, &error));
+        QCOMPARE(survey.points().at(0).id, 6);
+        QCOMPARE(survey.points().at(1).id, 5);
+        QCOMPARE(survey.catalogue().value(QStringLiteral("a")).centerFreqMhz, 0);
+        QCOMPARE(survey.catalogue().value(QStringLiteral("b")).centerFreqMhz, 5210);
     }
 
     void nullSignalsSurvive()
