@@ -48,9 +48,10 @@ class ReleaseGateTest(unittest.TestCase):
         release.write_json(quality_folder / 'quality.json', quality)
         for target in self.matrix['acceptance']['automated_gui_targets']:
             folder = self.dist / target
-            previous = dict(tag='v0.4.0', asset='previous.pkg', sha256='')
-            (folder / 'previous.pkg').write_text('actual previous installer')
-            previous['sha256'] = release.digest(folder / 'previous.pkg')
+            asset = self.matrix['acceptance']['previous_assets'][target]
+            previous = dict(tag=self.matrix['acceptance']['previous_release_tag'], asset=asset, sha256='')
+            (folder / asset).write_text('actual previous installer')
+            previous['sha256'] = release.digest(folder / asset)
             release.write_json(folder / 'previous-installer.json', previous)
             (folder / 'previous-version.txt').write_text('signalsquirrel 0.3.1-1')
             (folder / 'gui-evidence.tar.gz').write_text('GUI evidence')
@@ -63,7 +64,7 @@ class ReleaseGateTest(unittest.TestCase):
                        languages={'en_US': True, 'nl': True})
             release.write_json(folder / 'gui-acceptance.json', gui)
             report = release.read_json(folder / 'report.json')
-            for name in ('previous.pkg', 'previous-installer.json', 'previous-version.txt',
+            for name in (asset, 'previous-installer.json', 'previous-version.txt',
                          'gui-evidence.tar.gz', 'gui-acceptance.json'):
                 report['files'][name] = release.digest(folder / name)
             release.write_json(folder / 'report.json', report)
@@ -199,6 +200,19 @@ class ReleaseGateTest(unittest.TestCase):
     def test_upgrade_must_change_package_version(self):
         self.edit_gui('debian', 'previous_version', 'signalsquirrel 0.4.0-2')
         with self.assertRaisesRegex(ValueError, 'upgrade'):
+            self.verify()
+
+    def test_previous_installer_must_be_the_configured_asset(self):
+        folder = self.dist / 'debian'
+        (folder / 'other.deb').write_text('another installer')
+        other = dict(tag=self.matrix['acceptance']['previous_release_tag'], asset='other.deb', sha256=release.digest(folder / 'other.deb'))
+        release.write_json(folder / 'previous-installer.json', other)
+        report = release.read_json(folder / 'report.json')
+        for name in ('other.deb', 'previous-installer.json'):
+            report['files'][name] = release.digest(folder / name)
+        release.write_json(folder / 'report.json', report)
+        self.edit_gui('debian', 'previous_installer', other)
+        with self.assertRaisesRegex(ValueError, 'wrong previous installer asset'):
             self.verify()
 
     def test_missing_gui_evidence_is_blocked(self):

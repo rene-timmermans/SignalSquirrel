@@ -16,7 +16,12 @@ struct nlattr;
 // except triggerScan() which needs CAP_NET_ADMIN.
 namespace Nl80211
 {
-QList<WifiInterface> interfaces(QString *error = nullptr);
+// ssidFromScan: when the driver does not report the SSID, look it up in the
+// scan results (a full scan dump per interface, so not for frequent polling).
+QList<WifiInterface> interfaces(QString *error = nullptr, bool ssidFromScan = true);
+// SSID (and frequency, when freqMhz is given) of the associated BSS in the scan
+// results; empty when not associated.
+QString associatedSsid(int ifindex, int *freqMhz = nullptr);
 QList<BssInfo> scanDump(int ifindex, QString *error = nullptr);
 StationInfo station(int ifindex, QString *error = nullptr);
 bool triggerScan(int ifindex, QString *error = nullptr);

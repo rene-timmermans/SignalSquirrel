@@ -9,16 +9,18 @@ on:
 permissions:
   contents: read
 concurrency:
-  group: packages-${{ github.head_ref || github.ref_name }}
+  # The event is part of the group: a fork PR from a branch called main must
+  # not cancel the push run on main, which the release draft waits for.
+  group: packages-${{ github.event_name }}-${{ github.head_ref || github.ref_name }}
   cancel-in-progress: true
 jobs:
   release-gate-tests:
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
       - run: python3 scripts/test_release.py
-      - run: bash -n scripts/package.sh scripts/container-package.sh
+      - run: for f in scripts/package.sh scripts/container-package.sh; do bash -n "$f"; done
   package:
     needs: release-gate-tests
     runs-on: ubuntu-24.04
@@ -28,7 +30,7 @@ jobs:
       matrix:
         target: [arch, manjaro, steamos, debian, ubuntu, fedora]
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
       - name: Install Podman
         run: sudo apt-get update && sudo apt-get install -y podman
       - name: Build, install and exercise candidate
@@ -37,7 +39,7 @@ jobs:
         run: python3 scripts/release.py build --dist dist ${{ matrix.target }}
       - name: Keep candidate and full evidence, including failures
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: candidate-${{ matrix.target }}
           path: dist/${{ matrix.target }}/
@@ -48,7 +50,7 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
       - name: Install Podman
         run: sudo apt-get update && sudo apt-get install -y podman
       - name: Mandatory compiler, sanitizer and static analysis checks
@@ -63,7 +65,7 @@ jobs:
               bash scripts/quality.sh'
       - name: Keep source quality evidence even on failure
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: candidate-quality
           path: dist/quality/

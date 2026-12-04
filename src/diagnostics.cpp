@@ -22,6 +22,7 @@ void checkSsid(const QString &ssid, const QList<BssInfo> &bsses, QList<Finding> 
     QSet<int> domains;
     QSet<QString> securities;
     bool enterprise = false;
+    bool secured = false;
 
     for (const auto &b : bsses) {
         rrm += b.rrm;
@@ -38,6 +39,7 @@ void checkSsid(const QString &ssid, const QList<BssInfo> &bsses, QList<Finding> 
             domains.insert(b.mobilityDomain);
         }
         securities.insert(b.securityLabel());
+        secured |= b.rsn || b.wpa1;
         if (b.securityLabel().contains(u"Enterprise"_s)) {
             enterprise = true;
         }
@@ -104,13 +106,14 @@ void checkSsid(const QString &ssid, const QList<BssInfo> &bsses, QList<Finding> 
         for (int d : std::as_const(domains)) {
             ids << mobilityDomainText(d);
         }
+        ids.sort();
         out << Finding{Finding::Warning,
                        ssid,
                        i18n("Multiple mobility domains (%1)", ids.join(u", "_s)),
                        i18n("Fast Transition only works between access points in the same mobility domain. Roams across domains "
                             "fall back to a full authentication.")};
     }
-    if (ft == 0 && multi && (bsses.first().rsn || bsses.first().wpa1)) {
+    if (ft == 0 && multi && secured) {
         out << Finding{enterprise ? Finding::Warning : Finding::Info,
                        ssid,
                        i18n("802.11r (Fast Transition) not enabled"),
@@ -128,11 +131,12 @@ void checkSsid(const QString &ssid, const QList<BssInfo> &bsses, QList<Finding> 
     }
 
     if (securities.size() > 1) {
+        QStringList labels(securities.cbegin(), securities.cend());
+        labels.sort();
         out << Finding{Finding::Warning,
                        ssid,
                        i18n("Mixed security settings"),
-                       i18n("Access points advertise different security: %1. Clients may refuse to roam between them.",
-                            QStringList(securities.cbegin(), securities.cend()).join(u"; "_s))};
+                       i18n("Access points advertise different security: %1. Clients may refuse to roam between them.", labels.join(u"; "_s))};
     }
 }
 } // namespace
@@ -164,14 +168,21 @@ QList<Finding> Diagnostics::analyse(const QHash<QString, BssInfo> &catalogue,
             s.ssid = ssid;
             int seen = 0;
             int weak = 0;
+            int notHeard = 0;
             int noCandidate = 0;
             for (const auto &p : points) {
+                if (p.samples.isEmpty()) {
+                    continue; // the scan found nothing at all: no information about this spot
+                }
+                ++seen;
                 s.metric = Heatmap::Metric::StrongestSignal;
                 const double best = Heatmap::valueAt(p, s);
                 if (std::isnan(best)) {
+                    // The network was not received here: the weakest coverage there is.
+                    ++weak;
+                    ++notHeard;
                     continue;
                 }
-                ++seen;
                 if (best < coverageThresholdDbm) {
                     ++weak;
                 }
@@ -187,7 +198,11 @@ QList<Finding> Diagnostics::analyse(const QHash<QString, BssInfo> &catalogue,
                 out << Finding{weak * 5 > seen ? Finding::Error : Finding::Warning,
                                ssid,
                                i18n("Weak coverage at %1 of %2 measurement points", weak, seen),
-                               i18n("The strongest access point is below %1 dBm there.", boundedRound(coverageThresholdDbm))};
+                               notHeard > 0 ? i18np("The strongest access point is below %2 dBm there. At %1 point the network was not received at all.",
+                                                    "The strongest access point is below %2 dBm there. At %1 points the network was not received at all.",
+                                                    notHeard,
+                                                    boundedRound(coverageThresholdDbm))
+                                            : i18n("The strongest access point is below %1 dBm there.", boundedRound(coverageThresholdDbm))};
             } else {
                 out << Finding{Finding::Ok, ssid, i18n("Coverage above %1 dBm at all %2 measurement points", boundedRound(coverageThresholdDbm), seen), {}};
             }
@@ -233,7 +248,7 @@ QList<Finding> Diagnostics::analyse(const QHash<QString, BssInfo> &catalogue,
                                 r.methodLabel())};
         }
         // Ping-pong (SSQ-001): this roam reverses the previous successful one within 30 s.
-        if (previous && !r.fromBssid.isEmpty() && previous->fromBssid == r.toBssid && previous->toBssid == r.fromBssid) {
+        if (previous && !r.fromBssid.isEmpty() && !r.toBssid.isEmpty() && previous->fromBssid == r.toBssid && previous->toBssid == r.fromBssid) {
             const qint64 gap =
                 (r.monotonicMs != 0 && previous->monotonicMs != 0) ? r.monotonicMs - previous->monotonicMs : r.timestampMs - previous->timestampMs;
             const QString pair = std::min(r.fromBssid, r.toBssid) + QLatin1Char('|') + std::max(r.fromBssid, r.toBssid);

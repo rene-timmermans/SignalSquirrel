@@ -89,14 +89,23 @@ QIcon severityIcon(Finding::Severity s)
     return {};
 }
 
-QString csvField(const QString &s)
+// Appends the extension when the user typed none. The dialog checked the name
+// without it for an existing file, so ask here when the full name exists.
+QString withSuffix(QWidget *parent, const QString &path, const QString &suffix)
 {
-    if (s.contains(QLatin1Char(',')) || s.contains(QLatin1Char('"')) || s.contains(QLatin1Char('\n'))) {
-        QString escaped = s;
-        escaped.replace(u"\""_s, u"\"\""_s);
-        return u"\"%1\""_s.arg(escaped);
+    if (path.isEmpty() || !QFileInfo(path).suffix().isEmpty()) {
+        return path;
     }
-    return s;
+    QString full = path + u'.' + suffix;
+    if (QFileInfo::exists(full)
+        && KMessageBox::warningContinueCancel(parent,
+                                              i18n("%1 already exists. Do you want to replace it?", full),
+                                              i18nc("@title:window", "Replace File"),
+                                              KStandardGuiItem::overwrite())
+            != KMessageBox::Continue) {
+        return {};
+    }
+    return full;
 }
 } // namespace
 
@@ -397,8 +406,6 @@ void MainWindow::changeLanguage(const QString &code)
     if (answer != KMessageBox::PrimaryAction || !queryClose()) {
         return;
     }
-    // queryClose() saved or discarded the changes; do not ask a second time.
-    m_survey->setModified(false);
     QProcess process;
     process.setProgram(QCoreApplication::applicationFilePath());
     if (!m_currentPath.isEmpty()) {
@@ -409,6 +416,8 @@ void MainWindow::changeLanguage(const QString &code)
         showMessage(i18n("Could not restart SignalSquirrel. The new language is used the next time it starts."), KMessageWidget::Warning);
         return;
     }
+    // queryClose() saved or discarded the changes; do not ask a second time.
+    m_survey->setModified(false);
     close();
 }
 
@@ -907,7 +916,7 @@ void MainWindow::newSurvey()
     }
     m_currentPath.clear();
     m_survey->clear();
-    m_selectedPoint = -1;
+    resetSurveyState();
     updateCaption();
 }
 
@@ -930,9 +939,8 @@ bool MainWindow::openFile(const QString &path)
         return false;
     }
     m_currentPath = path;
-    m_selectedPoint = -1;
+    resetSurveyState();
     updateCaption();
-    updatePointDetails();
     showSurveyPage();
     return true;
 }
@@ -948,11 +956,9 @@ bool MainWindow::saveSurvey()
 bool MainWindow::saveSurveyAs()
 {
     QString path = QFileDialog::getSaveFileName(this, i18nc("@title:window", "Save Survey"), m_currentPath, SurveyFilter());
+    path = withSuffix(this, path, u"ssq"_s);
     if (path.isEmpty()) {
         return false;
-    }
-    if (QFileInfo(path).suffix().isEmpty()) {
-        path += u".ssq"_s;
     }
     return saveTo(path);
 }
@@ -1000,6 +1006,7 @@ void MainWindow::loadFloorPlan()
         return;
     }
     m_survey->setFloorPlan(image);
+    resetSurveyState();
     if (m_survey->name().isEmpty()) {
         m_survey->setName(QFileInfo(path).completeBaseName());
     }
@@ -1020,9 +1027,21 @@ void MainWindow::startMeasurement(const QPointF &pos)
     m_pendingPos = pos;
     refreshPointList();
     statusBar()->showMessage(i18n("Measuring, stay at this spot…"));
-    if (!m_scanner->isScanning()) {
+    m_measurementNeedsNewScan = m_scanner->isScanning();
+    if (!m_measurementNeedsNewScan) {
         m_scanner->requestScan();
     }
+}
+
+void MainWindow::resetSurveyState()
+{
+    m_measurementPending = false;
+    m_measurementNeedsNewScan = false;
+    m_selectedPoint = -1;
+    m_deletePointAction->setEnabled(false);
+    m_view->setSelectedPoint(-1);
+    refreshPointList();
+    updatePointDetails();
 }
 
 void MainWindow::deletePoint(int id)
@@ -1146,7 +1165,10 @@ void MainWindow::onScanFinished(const QList<BssInfo> &results, bool fresh)
     updateAnalysis();
     m_statusScan->setText(i18ncp("@info:status", "%1 access point", "%1 access points", results.size()));
 
-    if (m_measurementPending) {
+    if (m_measurementPending && m_measurementNeedsNewScan) {
+        m_measurementNeedsNewScan = false;
+        m_scanner->requestScan();
+    } else if (m_measurementPending) {
         m_measurementPending = false;
         const StationInfo link = Nl80211::station(m_scanner->interface().ifindex);
         const int id = m_survey->addPoint(m_pendingPos, results, link);
@@ -1166,6 +1188,7 @@ void MainWindow::onScanFailed(const QString &message)
     m_statusScan->setText(i18nc("@info:status", "Scan failed"));
     if (m_measurementPending) {
         m_measurementPending = false;
+        m_measurementNeedsNewScan = false;
         refreshPointList();
     }
     showMessage(message, KMessageWidget::Error);
@@ -1357,11 +1380,9 @@ void MainWindow::exportHeatmap()
         return;
     }
     QString path = QFileDialog::getSaveFileName(this, i18nc("@title:window", "Export Heatmap"), QString(), i18n("PNG Image (*.png)"));
+    path = withSuffix(this, path, u"png"_s);
     if (path.isEmpty()) {
         return;
-    }
-    if (QFileInfo(path).suffix().isEmpty()) {
-        path += u".png"_s;
     }
     QImage image = m_view->renderComposite();
     {
@@ -1386,11 +1407,9 @@ void MainWindow::exportHeatmap()
 void MainWindow::exportPointsCsv()
 {
     QString path = QFileDialog::getSaveFileName(this, i18nc("@title:window", "Export Measurements"), QString(), i18n("CSV File (*.csv)"));
+    path = withSuffix(this, path, u"csv"_s);
     if (path.isEmpty()) {
         return;
-    }
-    if (QFileInfo(path).suffix().isEmpty()) {
-        path += u".csv"_s;
     }
     QSaveFile file(path);
     if (!file.open(QIODevice::WriteOnly | QIODevice::Text)) {
@@ -1402,7 +1421,7 @@ void MainWindow::exportPointsCsv()
     for (const auto &p : m_survey->points()) {
         for (const auto &s : p.samples) {
             out << p.id << ',' << boundedRound(p.pos.x()) << ',' << boundedRound(p.pos.y()) << ',' << p.time.toString(Qt::ISODate) << ',' << csvField(s.ssid)
-                << ',' << s.bssid << ',' << s.freqMhz << ',' << channelFromFrequency(s.freqMhz) << ',' << s.signalDbm << ','
+                << ',' << csvField(s.bssid) << ',' << s.freqMhz << ',' << channelFromFrequency(s.freqMhz) << ',' << s.signalDbm << ','
                 << (s.bssid == p.linkBssid ? "yes" : "no") << '\n';
         }
     }
@@ -1415,11 +1434,9 @@ void MainWindow::exportPointsCsv()
 void MainWindow::exportRoamingCsv()
 {
     QString path = QFileDialog::getSaveFileName(this, i18nc("@title:window", "Export Roaming Log"), QString(), i18n("CSV File (*.csv)"));
+    path = withSuffix(this, path, u"csv"_s);
     if (path.isEmpty()) {
         return;
-    }
-    if (QFileInfo(path).suffix().isEmpty()) {
-        path += u".csv"_s;
     }
     QSaveFile file(path);
     if (!file.open(QIODevice::WriteOnly | QIODevice::Text)) {
@@ -1429,7 +1446,7 @@ void MainWindow::exportRoamingCsv()
     QTextStream out(&file);
     out << "time,from_bssid,to_bssid,auth_algorithm,duration_ms,authorized_ms,signal_before_dbm,signal_after_dbm,success,hard_roam,status,reason,note\n";
     for (const auto &r : m_roaming->roams()) {
-        out << QDateTime::fromMSecsSinceEpoch(r.timestampMs).toString(Qt::ISODateWithMs) << ',' << r.fromBssid << ',' << r.toBssid << ','
+        out << QDateTime::fromMSecsSinceEpoch(r.timestampMs).toString(Qt::ISODateWithMs) << ',' << csvField(r.fromBssid) << ',' << csvField(r.toBssid) << ','
             << csvField(r.methodLabel()) << ',' << r.durationMs << ',' << r.authorizedMs << ','
             << (std::isnan(r.fromSignalDbm) ? QString() : QString::number(r.fromSignalDbm)) << ','
             << (std::isnan(r.toSignalDbm) ? QString() : QString::number(r.toSignalDbm)) << ',' << (r.success ? "yes" : "no") << ','

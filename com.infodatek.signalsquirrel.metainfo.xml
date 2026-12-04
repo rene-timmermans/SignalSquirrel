@@ -22,6 +22,18 @@
   </categories>
   <launchable type="desktop-id">com.infodatek.signalsquirrel.desktop</launchable>
   <releases>
+    <release version="0.4.2" date="2026-12-04">
+      <description>
+        <p>Fixes from a code review.</p>
+        <ul>
+          <li>CSV exports can no longer contain spreadsheet formulas from network names</li>
+          <li>Network names with control characters and hidden networks are handled correctly</li>
+          <li>Wi-Fi 7 access points on 320 MHz channels are shown with their real width</li>
+          <li>Coverage diagnostics count spots where the network is not received</li>
+          <li>Save and export ask before replacing a file</li>
+        </ul>
+      </description>
+    </release>
     <release version="0.4.1" date="2026-12-02">
       <description>
         <p>Native package compatibility and installation checks.</p>

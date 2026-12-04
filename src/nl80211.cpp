@@ -278,7 +278,7 @@ std::optional<WifiInterface> Nl80211::Parse::interfaceAttrs(nlattr **tb)
     iface.wiphy = int(attrInt<quint32>(tb[NL80211_ATTR_WIPHY]).value_or(quint32(-1)));
     iface.iftype = int(attrInt<quint32>(tb[NL80211_ATTR_IFTYPE]).value_or(0));
     iface.mac = attrMac(tb[NL80211_ATTR_MAC]);
-    iface.ssid = QString::fromUtf8(attrBytes(tb[NL80211_ATTR_SSID]));
+    iface.ssid = ssidFromBytes(attrBytes(tb[NL80211_ATTR_SSID]));
     iface.freqMhz = int(attrInt<quint32>(tb[NL80211_ATTR_WIPHY_FREQ]).value_or(0));
     return iface;
 }
@@ -353,7 +353,7 @@ void Nl80211::Parse::stationAttrs(nlattr **tb, StationInfo &result)
     result.connectedSeconds = attrInt<quint32>(sta[NL80211_STA_INFO_CONNECTED_TIME]).value_or(0);
 }
 
-QList<WifiInterface> Nl80211::interfaces(QString *error)
+QList<WifiInterface> Nl80211::interfaces(QString *error, bool ssidFromScan)
 {
     GenlSocket sock;
     QList<WifiInterface> result;
@@ -370,21 +370,25 @@ QList<WifiInterface> Nl80211::interfaces(QString *error)
     // Not every driver reports the SSID of the current connection here (SSQ-006);
     // take it from the associated BSS in the scan results, as "iw dev <if> link" does.
     for (auto &iface : result) {
-        if (!iface.ssid.isEmpty()) {
-            continue;
-        }
-        const auto bsses = scanDump(iface.ifindex);
-        for (const auto &bss : bsses) {
-            if (bss.associated) {
-                iface.ssid = bss.ssid;
-                if (iface.freqMhz == 0) {
-                    iface.freqMhz = bss.freqMhz;
-                }
-                break;
-            }
+        if (ssidFromScan && iface.ssid.isEmpty()) {
+            iface.ssid = associatedSsid(iface.ifindex, iface.freqMhz == 0 ? &iface.freqMhz : nullptr);
         }
     }
     return result;
+}
+
+QString Nl80211::associatedSsid(int ifindex, int *freqMhz)
+{
+    const auto bsses = scanDump(ifindex);
+    for (const auto &bss : bsses) {
+        if (bss.associated) {
+            if (freqMhz) {
+                *freqMhz = bss.freqMhz;
+            }
+            return bss.ssid;
+        }
+    }
+    return {};
 }
 
 QList<BssInfo> Nl80211::scanDump(int ifindex, QString *error)

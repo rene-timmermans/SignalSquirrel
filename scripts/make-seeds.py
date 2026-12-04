@@ -28,6 +28,9 @@ full = ie(0, b"Seed") + ie(11, [3, 0, 40, 0, 0]) + rsn([2, 4, 8, 9]) + ie(54, [0
 write("fuzz_ieparser", "full", b"\x01" + full)
 write("fuzz_ieparser", "open24", b"\x00" + ie(0, b"x"))
 write("fuzz_ieparser", "enterprise6", b"\x02" + rsn([1, 3, 5, 12, 13]))
+# Wi-Fi 7, 320 MHz: EHT Operation with information present, CCFS0 47, CCFS1 31
+write("fuzz_ieparser", "eht320", b"\x02" + ie(255, [35] + [0] * 20) + ie(255, [108] + [0] * 8)
+      + ie(255, [106, 1, 0, 0, 0, 0, 4, 47, 31]))
 
 # --- nl80211: cmd byte + attributes
 def nla(t, payload):

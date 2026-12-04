@@ -297,6 +297,8 @@ def verify_ci(dist):
             raise ValueError(f'{target}: previous installer metadata mismatch')
         if gui['previous_installer']['tag'] != matrix['acceptance']['previous_release_tag']:
             raise ValueError(f'{target}: wrong previous release')
+        if gui['previous_installer']['asset'] != matrix['acceptance']['previous_assets'][target]:
+            raise ValueError(f'{target}: wrong previous installer asset')
         previous = gui['previous_installer']
         if digest(folder / previous['asset']) != previous['sha256']:
             raise ValueError(f'{target}: previous installer checksum mismatch')

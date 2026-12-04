@@ -1,5 +1,37 @@
 # Changelog
 
+## 0.4.2 (2026-12-04)
+
+### Security
+
+- CSV export: values starting with `=`, `+`, `-`, `@`, tab or CR are prefixed with `'`
+  so spreadsheets do not evaluate them; BSSIDs are escaped as well.
+- SSIDs: control, bidi and line separator characters are replaced; an SSID of only
+  zero bytes (hidden network) counts as empty.
+- Surveys: floor plans above 50 megapixels are refused, point ids and centre
+  frequencies are bounded.
+
+### Fixed
+
+- A pending measurement no longer lands in a new or opened survey; a click during a
+  running scan measures with the next scan.
+- Coverage diagnostics count points where the network is not received.
+- The analysis no longer takes other hidden networks for the current one, and no
+  longer reports a 20 MHz connection from basic rates.
+- 320 MHz channels are read from the EHT Operation element.
+- Save and export ask before replacing a file when the extension is added.
+- Selection reset after New/Open, unsaved changes kept when a language restart
+  fails, channel ranking order, spans without a channel number, BSSID combo label,
+  deterministic diagnostics, no ping-pong with an unknown access point, legend
+  label position, one security classification for label and score.
+- The roaming monitor looks up the SSID once per access point instead of every
+  500 ms, and its event list is capped.
+
+### Release tooling
+
+- Actions pinned to commit SHAs; publication requires a build and tag on main;
+  safer asset replacement; separate concurrency groups per event.
+
 ## 0.4.1 (2026-12-02)
 
 - Separate native package builds for Arch, Manjaro stable and SteamOS 3.9.

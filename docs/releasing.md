@@ -81,7 +81,7 @@ survey with a space in its filename, use Save As through real keyboard events,
 and reopen the result through GIO. They check that the floor plan and measurement
 samples survive. The application exits normally between phases.
 
-Each test first checks the clean candidate, installs the actual published v0.4.0
+Each test first checks the clean candidate, installs the actual published previous release (`previous_release_tag`)
 package (verified against its GitHub asset digest), saves a measurement, then
 upgrades using the native package manager. The upgraded candidate must reopen the
 old measurement with the same profile, match the candidate executable checksum,
@@ -98,15 +98,15 @@ that actual statement with `scripts/acceptance/record-user.py --desktop arch`,
 `--for-release`, `--statement`, and `--output`. This is a functional baseline
 confirmation, explicitly **not** a claim that the exact new Arch binary was tested.
 
-SteamOS requires the user's confirmation of the **final 0.4.1 candidate** on the
-current Steam Deck. The earlier 0.4.0-1.1 confirmation cannot satisfy that gate.
+SteamOS requires the user's confirmation of the **final candidate** of the release on the
+current Steam Deck. A confirmation of an earlier release cannot satisfy that gate.
 After installing the draft's SteamOS candidate and checking menu startup, a real
 Wi-Fi scan and measurement save/reopen, record the actual result:
 
 ```sh
 python3 scripts/acceptance/record-user.py --desktop steamos \
-  --for-release 0.4.1 --candidate-report dist/candidate-001/steamos/report.json \
-  --candidate-package /path/to/signalsquirrel-steamos-0.4.1-1-x86_64.pkg.tar.zst \
+  --for-release 0.4.2 --candidate-report dist/candidate-001/steamos/report.json \
+  --candidate-package /path/to/signalsquirrel-steamos-0.4.2-1-x86_64.pkg.tar.zst \
   --statement 'Actual result reported by the tester' \
   --check menu_launch --check wifi_scan --check survey_roundtrip \
   --output desktop-evidence/steamos
@@ -116,7 +116,9 @@ This verifies the actual downloaded installer checksum and records the real loca
 package version, executable checksum, OS and hardware,
 and rejects a different installed candidate. General permission to work
 independently is never a substitute for a test result. The optional comprehensive
-`scripts/desktop-check.py` remains available for additional field testing.
+`scripts/desktop-check.py` remains available for additional field testing; its
+`acceptance.json` (schema 1) is a field report, not release evidence, and the
+publication gate rejects it. Record user acceptance with `record-user.py`.
 No finite test matrix guarantees every adapter, driver or network configuration.
 
 ## Publication gate

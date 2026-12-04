@@ -114,6 +114,11 @@ including the menus, dialogs and the handbook, uses the new language. Your open 
 
 ## What's new
 
+**0.4.2** Fixes from a code review. A CSV export can no longer contain spreadsheet formulas from
+network names, network names with unusual characters and hidden networks are handled correctly, Wi-Fi 7
+on 320 MHz is shown with its real width, and the coverage diagnosis also counts the spots where the
+network is not received at all. Save and export ask before replacing an existing file.
+
 **0.4.0** Two new tabs. Analysis gives your current connection a score from 0 to 100, with partial scores
 for signal, speed, channel and security and in plain language what is good and what could be better.
 Devices shows who else is on your network: phones, computers, printers, TVs and more, with name, IP

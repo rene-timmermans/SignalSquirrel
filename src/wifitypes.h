@@ -25,6 +25,20 @@ enum class Band {
     Band6
 };
 
+// What the AKM suites of a BSS amount to. One classification for the label
+// and the security score, so the two cannot disagree.
+struct SecurityKind {
+    bool open = false;
+    bool wep = false;
+    bool wpa1Only = false;
+    bool psk = false;
+    bool sae = false;
+    bool eap = false; // 802.1X, including FILS
+    bool eapStrong = false; // SHA-256 or SHA-384 based 802.1X
+    bool suiteB = false;
+    bool owe = false;
+};
+
 struct BssInfo {
     QString bssid;
     QString ssid;
@@ -64,6 +78,7 @@ struct BssInfo {
     }
     Band band() const;
     QString bandName() const;
+    SecurityKind securityKind() const;
     QString securityLabel() const;
 };
 
@@ -137,6 +152,19 @@ QString mobilityDomainText(int mobilityDomain);
 // qRound() for values that may come from files: NaN becomes 0 and the result is
 // clamped, so the conversion to int is always defined (SSQ-003).
 int boundedRound(double value);
+
+// SSID bytes as text. All zero bytes (how hidden networks pad the SSID) give an
+// empty SSID; see cleanSsid() for the characters that are replaced.
+QString ssidFromBytes(const QByteArray &bytes);
+// Control, format (bidi) and line separator characters become U+FFFD, so an
+// SSID cannot reorder, break or hide the text it is shown in. Zero width
+// joiners stay, emoji sequences use them.
+QString cleanSsid(const QString &ssid);
+
+// One CSV field. Quoted when it contains a separator, quote or line break; a
+// value starting with = + - @ tab or CR gets a ' in front so spreadsheets do
+// not evaluate it as a formula.
+QString csvField(const QString &value);
 
 // Milliseconds on a clock that never jumps (CLOCK_MONOTONIC), for durations.
 qint64 monotonicMs();

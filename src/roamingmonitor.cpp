@@ -12,6 +12,7 @@ namespace
 {
 constexpr int PollIntervalMs = 500;
 constexpr int MaxSamples = 4 * 3600 * (1000 / PollIntervalMs); // four hours
+constexpr int MaxEvents = 20000; // far more than four hours of normal roaming
 constexpr int StickyDurationMs = 10000;
 constexpr int StickyRepeatMs = 60000;
 constexpr int ScanValidityMs = 60000;
@@ -50,6 +51,8 @@ void RoamingMonitor::setInterface(const WifiInterface &iface)
 {
     m_iface = iface;
     m_currentBssid.clear();
+    m_ssidBssid.clear();
+    m_ssidFreqMhz = 0;
     m_attemptStartMs = 0;
     if (m_iface.ifindex > 0 && m_pollingEnabled) {
         m_pollTimer.start();
@@ -126,15 +129,28 @@ void RoamingMonitor::clear()
 
 void RoamingMonitor::poll()
 {
-    // Refresh SSID from the interface (cheap and keeps the status bar accurate).
-    const auto ifaces = Nl80211::interfaces();
+    // Refresh SSID and frequency from the interface (keeps the status bar accurate).
+    const StationInfo station = Nl80211::station(m_iface.ifindex);
+    const auto ifaces = Nl80211::interfaces(nullptr, false);
     for (const auto &i : ifaces) {
-        if (i.ifindex == m_iface.ifindex) {
-            m_iface.ssid = i.ssid;
-            m_iface.freqMhz = i.freqMhz;
+        if (i.ifindex != m_iface.ifindex) {
+            continue;
         }
+        const bool connected = station.valid && !station.bssid.isEmpty();
+        if (!i.ssid.isEmpty()) {
+            m_iface.ssid = i.ssid;
+        } else if (!connected) {
+            m_iface.ssid.clear();
+            m_ssidBssid.clear();
+        } else if (station.bssid != m_ssidBssid) {
+            // The driver does not report the SSID (SSQ-006): look it up once per BSS.
+            m_ssidFreqMhz = 0;
+            m_iface.ssid = Nl80211::associatedSsid(m_iface.ifindex, &m_ssidFreqMhz);
+            m_ssidBssid = station.bssid;
+        }
+        m_iface.freqMhz = i.freqMhz != 0 ? i.freqMhz : (connected && station.bssid == m_ssidBssid ? m_ssidFreqMhz : 0);
     }
-    processStation(Nl80211::station(m_iface.ifindex), QDateTime::currentMSecsSinceEpoch(), monotonicMs());
+    processStation(station, QDateTime::currentMSecsSinceEpoch(), monotonicMs());
 }
 
 void RoamingMonitor::processStation(const StationInfo &station, qint64 wall, qint64 mono)
@@ -206,6 +222,9 @@ void RoamingMonitor::handleMlmeEvent(const MlmeEvent &event)
         return;
     }
     m_events << event;
+    if (m_events.size() > MaxEvents) {
+        m_events.remove(0, m_events.size() - MaxEvents);
+    }
     Q_EMIT eventAdded(event);
 
     // Durations and windows on the monotonic clock; the wall clock only for display (SSQ-002).

@@ -5,6 +5,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <utility>
 
 namespace ChannelPlan
 {
@@ -45,8 +46,18 @@ int alignedCenter(Band band, int channel, int widthMhz)
 Span spanOf(const BssInfo &bss)
 {
     Span s;
+    if (bss.band() == Band::Unknown) {
+        s.widthMhz = 0; // nothing to place, and nothing to overlap with
+        return s;
+    }
     s.widthMhz = std::max(20, bss.widthMhz);
-    s.centerMhz = bss.centerFreqMhz > 0 ? bss.centerFreqMhz : alignedCenter(bss.band(), bss.channel, s.widthMhz);
+    if (bss.centerFreqMhz > 0) {
+        s.centerMhz = bss.centerFreqMhz;
+    } else if (bss.channel > 0) {
+        s.centerMhz = alignedCenter(bss.band(), bss.channel, s.widthMhz);
+    } else {
+        s.centerMhz = bss.freqMhz; // between channel numbers: the frequency itself is the best guess
+    }
     if (bss.band() == Band::Band24 && s.widthMhz == 20) {
         s.widthMhz = 22; // DSSS/OFDM mask in 2.4 GHz is drawn as 22 MHz, as analyzers do
     }
@@ -180,10 +191,12 @@ QList<Candidate> rank(const QList<BssInfo> &networks, Band band, int widthMhz)
         cand.interferenceDbm = power > 0 ? std::max(-100.0, 10.0 * std::log10(power)) : -100.0;
     }
     std::stable_sort(candidates.begin(), candidates.end(), [](const Candidate &a, const Candidate &b) {
-        if (std::abs(a.interferenceDbm - b.interferenceDbm) > 0.5) {
-            return a.interferenceDbm < b.interferenceDbm;
-        }
-        return a.overlapping < b.overlapping;
+        // Differences below half a dB do not count; a rounded key keeps the
+        // ordering transitive, which a tolerance comparison is not.
+        const auto key = [](const Candidate &c) {
+            return std::pair(qRound(c.interferenceDbm * 2), c.overlapping);
+        };
+        return key(a) < key(b);
     });
     return candidates;
 }

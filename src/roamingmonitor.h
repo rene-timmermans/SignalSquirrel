@@ -93,6 +93,10 @@ private:
     bool m_pollingEnabled = true;
     StationInfo m_station;
     QString m_currentBssid;
+    // BSSID the SSID in m_iface was last looked up for, so the scan dump that
+    // some drivers need for it runs once per connection, not every poll.
+    QString m_ssidBssid;
+    int m_ssidFreqMhz = 0;
     double m_lastGoodSignal = NAN;
 
     QList<SignalSample> m_samples;

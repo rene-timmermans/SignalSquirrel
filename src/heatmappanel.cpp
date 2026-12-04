@@ -11,6 +11,8 @@
 #include <QSlider>
 #include <QVBoxLayout>
 
+#include <tuple>
+
 using namespace Qt::StringLiterals;
 
 HeatmapPanel::HeatmapPanel(const Survey *survey, QWidget *parent)
@@ -128,10 +130,14 @@ void HeatmapPanel::refreshNetworks()
     if (metric == Heatmap::Metric::BssidSignal) {
         QList<BssInfo> list = m_survey->catalogue().values();
         std::sort(list.begin(), list.end(), [](const BssInfo &a, const BssInfo &b) {
-            return a.ssid == b.ssid ? a.bssid < b.bssid : a.ssid.compare(b.ssid, Qt::CaseInsensitive) < 0;
+            const int byName = a.ssid.compare(b.ssid, Qt::CaseInsensitive);
+            if (byName != 0) {
+                return byName < 0;
+            }
+            return std::tie(a.ssid, a.bssid) < std::tie(b.ssid, b.bssid);
         });
         for (const auto &b : std::as_const(list)) {
-            m_network->addItem(u"%1 — %2 (ch %3)"_s.arg(b.ssid.isEmpty() ? i18n("(hidden)") : b.ssid, b.bssid).arg(b.channel), b.bssid);
+            m_network->addItem(u"%1 — %2 (ch %3)"_s.arg(b.ssid.isEmpty() ? i18n("(hidden)") : b.ssid, b.bssid, QString::number(b.channel)), b.bssid);
         }
     } else {
         m_network->addItem(i18nc("@item:inlistbox", "All networks"), QString());

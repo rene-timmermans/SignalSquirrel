@@ -61,6 +61,34 @@ private Q_SLOTS:
         QCOMPARE(ChannelPlan::spanOf(at(Band::Band24, 6, 20, -50)).widthMhz, 22);
     }
 
+    void spanWithoutChannelNumber()
+    {
+        // Between channel numbers: the frequency itself, not the band start.
+        BssInfo between;
+        between.freqMhz = 2475;
+        between.channel = channelFromFrequency(between.freqMhz);
+        QCOMPARE(between.channel, 0);
+        QCOMPARE(ChannelPlan::spanOf(between).centerMhz, 2475);
+        // An unknown band covers nothing, so such BSSes never overlap.
+        BssInfo unknown;
+        unknown.freqMhz = 1000;
+        QCOMPARE(ChannelPlan::spanOf(unknown).widthMhz, 0);
+    }
+
+    void rankingIsTransitive()
+    {
+        // Interference of -80, -79.6 and -79.2 dBm: pairwise within 0.5 dB, but
+        // the first and last are not. The order must still be consistent.
+        QList<BssInfo> nets;
+        for (const double dbm : {-80.0, -79.6, -79.2, -60.0, -85.0}) {
+            nets << at(Band::Band5, 36, 20, dbm);
+        }
+        const auto ranked = ChannelPlan::rank(nets, Band::Band5, 20);
+        for (qsizetype i = 1; i < ranked.size(); ++i) {
+            QVERIFY(qRound(ranked.at(i - 1).interferenceDbm * 2) <= qRound(ranked.at(i).interferenceDbm * 2));
+        }
+    }
+
     void parserFindsCenters()
     {
         BssInfo ht40below;

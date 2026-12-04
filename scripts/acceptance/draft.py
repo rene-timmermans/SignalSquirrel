@@ -42,14 +42,25 @@ if existing.returncode == 0:
     data = json.loads(existing.stdout)
     if not data['isDraft']:
         raise SystemExit('Refusing to overwrite an already public release')
-    target = release.capture('git', 'rev-parse', data['targetCommitish'] + '^{commit}')
+    # The target is a commit or a branch name; branches only exist as
+    # origin/<name> in this detached checkout.
+    name = data['targetCommitish']
+    resolved = subprocess.run(['git', 'rev-parse', '--verify', name + '^{commit}'], capture_output=True, text=True)
+    if resolved.returncode != 0:
+        resolved = subprocess.run(['git', 'rev-parse', '--verify', 'origin/' + name + '^{commit}'],
+                                  capture_output=True, text=True)
+    if resolved.returncode != 0:
+        raise SystemExit('Cannot resolve the target of the existing draft: ' + name)
+    target = resolved.stdout.strip()
     if target != commit:
         raise SystemExit('Existing draft points at another candidate; review before replacing it')
 else:
     # Distinguish a missing release from authentication/network failures.
-    data = json.loads(subprocess.check_output(['gh', 'api', '--paginate',
-                                              'repos/{owner}/{repo}/releases']))
-    if any(item['tag_name'] == tag for item in data):
+    # --jq prints one tag per line; plain --paginate output is one JSON array
+    # per page, which json.loads cannot read once there are several pages.
+    tags = subprocess.check_output(['gh', 'api', '--paginate', 'repos/{owner}/{repo}/releases',
+                                    '--jq', '.[].tag_name'], text=True).split()
+    if tag in tags:
         raise SystemExit('Release lookup failed for an existing release')
 # A draft may have a pending tag only. Create the actual immutable candidate
 # reference explicitly so the accepted-release workflow can check it out.

@@ -66,18 +66,46 @@ QString BssInfo::bandName() const
     return i18nc("@item unknown band", "Unknown");
 }
 
+SecurityKind BssInfo::securityKind() const
+{
+    SecurityKind k;
+    if (!rsn && !wpa1) {
+        k.open = !privacy;
+        k.wep = privacy;
+        return k;
+    }
+    k.wpa1Only = wpa1 && !rsn;
+    for (const auto &akm : akms) {
+        if (akm == u"PSK"_s || akm == u"FT-PSK"_s || akm == u"PSK-SHA256"_s) {
+            k.psk = true;
+        } else if (akm.contains(u"SAE"_s)) {
+            k.sae = true; // SAE, FT-SAE, SAE-EXT, FT-SAE-EXT
+        } else if (akm.contains(u"SuiteB"_s)) {
+            k.eap = k.suiteB = true;
+        } else if (akm.contains(u"802.1X"_s) || akm.contains(u"FILS"_s)) {
+            k.eap = true;
+            k.eapStrong = k.eapStrong || akm.contains(u"SHA"_s);
+        } else if (akm == u"OWE"_s) {
+            k.owe = true;
+        }
+    }
+    return k;
+}
+
 QString BssInfo::securityLabel() const
 {
-    if (!rsn && !wpa1) {
-        return privacy ? u"WEP"_s : i18nc("@item security", "Open");
+    const SecurityKind k = securityKind();
+    if (k.open) {
+        return i18nc("@item security", "Open");
+    }
+    if (k.wep) {
+        return u"WEP"_s;
     }
     QStringList parts;
-    const bool sae = akms.contains(u"SAE"_s) || akms.contains(u"FT-SAE"_s) || akms.contains(u"SAE-EXT"_s);
-    const bool psk = akms.contains(u"PSK"_s) || akms.contains(u"FT-PSK"_s) || akms.contains(u"PSK-SHA256"_s);
-    const bool eap = std::any_of(akms.cbegin(), akms.cend(), [](const QString &a) {
-        return a.contains(u"802.1X"_s);
-    });
-    const bool owe = akms.contains(u"OWE"_s);
+    const bool sae = k.sae;
+    const bool psk = k.psk;
+    const bool eap = k.eap;
+    const bool owe = k.owe;
     if (owe) {
         parts << u"OWE"_s;
     }
@@ -143,6 +171,44 @@ QString mlmeEventName(MlmeEvent::Type type)
 qint64 monotonicMs()
 {
     return std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::steady_clock::now().time_since_epoch()).count();
+}
+
+QString ssidFromBytes(const QByteArray &bytes)
+{
+    if (std::all_of(bytes.cbegin(), bytes.cend(), [](char c) {
+            return c == 0;
+        })) {
+        return {};
+    }
+    return cleanSsid(QString::fromUtf8(bytes));
+}
+
+QString cleanSsid(const QString &ssid)
+{
+    QString result = ssid;
+    for (QChar &c : result) {
+        const auto category = c.category();
+        const bool joiner = c.unicode() == 0x200C || c.unicode() == 0x200D;
+        if (!joiner
+            && (category == QChar::Other_Control || category == QChar::Other_Format || category == QChar::Separator_Line
+                || category == QChar::Separator_Paragraph)) {
+            c = QChar::ReplacementCharacter;
+        }
+    }
+    return result;
+}
+
+QString csvField(const QString &value)
+{
+    QString field = value;
+    if (!field.isEmpty() && QStringView(u"=+-@\t\r").contains(field.front())) {
+        field.prepend(u'\'');
+    }
+    if (field.contains(u',') || field.contains(u'"') || field.contains(u'\n') || field.contains(u'\r')) {
+        field.replace(u'"', QStringLiteral("\"\""));
+        field = u'"' + field + u'"';
+    }
+    return field;
 }
 
 int boundedRound(double value)
