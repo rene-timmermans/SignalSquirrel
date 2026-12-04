@@ -49,7 +49,7 @@ class ReleaseGateTest(unittest.TestCase):
         for target in self.matrix['acceptance']['automated_gui_targets']:
             folder = self.dist / target
             asset = self.matrix['acceptance']['previous_assets'][target]
-            previous = dict(tag='v0.4.0', asset=asset, sha256='')
+            previous = dict(tag=self.matrix['acceptance']['previous_release_tag'], asset=asset, sha256='')
             (folder / asset).write_text('actual previous installer')
             previous['sha256'] = release.digest(folder / asset)
             release.write_json(folder / 'previous-installer.json', previous)
@@ -205,7 +205,7 @@ class ReleaseGateTest(unittest.TestCase):
     def test_previous_installer_must_be_the_configured_asset(self):
         folder = self.dist / 'debian'
         (folder / 'other.deb').write_text('another installer')
-        other = dict(tag='v0.4.0', asset='other.deb', sha256=release.digest(folder / 'other.deb'))
+        other = dict(tag=self.matrix['acceptance']['previous_release_tag'], asset='other.deb', sha256=release.digest(folder / 'other.deb'))
         release.write_json(folder / 'previous-installer.json', other)
         report = release.read_json(folder / 'report.json')
         for name in ('other.deb', 'previous-installer.json'):

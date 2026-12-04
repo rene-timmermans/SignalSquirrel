@@ -117,6 +117,12 @@ gewoon weer open.
 
 ## Wat er nieuw is
 
+**0.4.2** Verbeteringen na een codereview. Een CSV-export kan geen spreadsheetformules uit
+netwerknamen meer bevatten, netwerknamen met vreemde tekens en verborgen netwerken worden goed
+afgehandeld, wifi 7 op 320 MHz wordt met de echte breedte getoond, en de dekkingsdiagnose telt ook de
+plekken waar het netwerk helemaal niet ontvangen wordt. Opslaan en exporteren vragen voordat een
+bestaand bestand wordt vervangen.
+
 **0.4.0** Twee nieuwe tabbladen. Analyse geeft je huidige verbinding een score van 0 tot 100, met
 deelscores voor signaal, snelheid, kanaal en beveiliging en in gewone taal wat goed is en wat beter kan.
 Apparaten laat zien wie er nog meer op je netwerk zit: telefoons, computers, printers, tv's en meer, met

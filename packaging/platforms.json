@@ -73,11 +73,11 @@
     "native_container_validation": [
       "manjaro"
     ],
-    "previous_release_tag": "v0.4.0",
+    "previous_release_tag": "v0.4.1",
     "previous_assets": {
-      "debian": "signalsquirrel_0.4.0-1.debian13_amd64.deb",
-      "ubuntu": "signalsquirrel_0.4.0-1.ubuntu26.04_amd64.deb",
-      "fedora": "signalsquirrel-0.4.0-1.fc45.x86_64.rpm"
+      "debian": "signalsquirrel_0.4.1-1.debian13_amd64.deb",
+      "ubuntu": "signalsquirrel_0.4.1-1.ubuntu26.04_amd64.deb",
+      "fedora": "signalsquirrel-0.4.1-1.fc45.x86_64.rpm"
     }
   }
 }
