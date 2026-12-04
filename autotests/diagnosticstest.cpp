@@ -172,6 +172,29 @@ private Q_SLOTS:
         QVERIFY(!has(f, Finding::Ok, QStringLiteral("Coverage above")));
     }
 
+    void dualBandAccessPointIsNotSeveral()
+    {
+        // One access point on 2.4 and 5 GHz: nothing to roam to, so no
+        // roaming feature findings.
+        BssInfo a = makeBss(QStringLiteral("02:11:22:33:44:50"), QStringLiteral("Home"), -45);
+        a.rrm = a.rrmNeighborReport = a.btm = false;
+        BssInfo b = a;
+        b.bssid = QStringLiteral("02:11:22:33:44:40");
+        b.freqMhz = 2412;
+        b.channel = 1;
+        auto f = Diagnostics::analyse(catalogue({a, b}), {}, {}, {}, -67);
+        QVERIFY(!has(f, Finding::Info, QStringLiteral("not advertised")));
+        QVERIFY(!has(f, Finding::Info, QStringLiteral("802.11r (Fast Transition) not enabled")));
+
+        // A second access point in the same band is.
+        BssInfo c = a;
+        c.bssid = QStringLiteral("02:11:22:33:55:50");
+        c.freqMhz = 5200;
+        c.channel = 40;
+        f = Diagnostics::analyse(catalogue({a, b, c}), {}, {}, {}, -67);
+        QVERIFY(has(f, Finding::Info, QStringLiteral("not advertised")));
+    }
+
     void ftCheckDoesNotDependOnOrder()
     {
         BssInfo open = makeBss(QStringLiteral("a"), QStringLiteral("Mixed"), -50);

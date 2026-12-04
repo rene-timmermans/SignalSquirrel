@@ -53,6 +53,39 @@ private Q_SLOTS:
         QCOMPARE(Heatmap::valueAt(p, s), -100.0);
     }
 
+    void oneAccessPointIsCountedOnce()
+    {
+        // One dual band access point with two SSIDs per radio: four BSSIDs.
+        const QString radio5a = QStringLiteral("02:11:22:33:44:50");
+        const QString radio5b = QStringLiteral("06:11:22:33:44:50");
+        const QString radio24a = QStringLiteral("02:11:22:33:44:40");
+        const QString radio24b = QStringLiteral("06:11:22:33:44:40");
+        const auto single = point(QPointF(0, 0),
+                                  {{radio5a, QStringLiteral("Lab"), 5180, -45},
+                                   {radio5b, QStringLiteral("Guest"), 5180, -45},
+                                   {radio24a, QStringLiteral("Lab"), 2412, -40},
+                                   {radio24b, QStringLiteral("Guest"), 2412, -40}});
+        Heatmap::Settings s;
+        s.metric = Heatmap::Metric::SecondSignal;
+        QCOMPARE(Heatmap::valueAt(single, s), -100.0);
+        s.ssid = QStringLiteral("Lab");
+        QCOMPARE(Heatmap::valueAt(single, s), -100.0);
+        s.metric = Heatmap::Metric::ApOverlap;
+        QCOMPARE(Heatmap::valueAt(single, s), 1.0);
+        s.ssid.clear();
+        QCOMPARE(Heatmap::valueAt(single, s), 1.0);
+
+        // A second access point in the same band is a real candidate.
+        auto two = single;
+        two.samples << SurveySample{QStringLiteral("02:11:22:33:55:50"), QStringLiteral("Lab"), 5200, -62};
+        s.metric = Heatmap::Metric::SecondSignal;
+        QCOMPARE(Heatmap::valueAt(two, s), -100.0); // strongest is 2.4 GHz, no second 2.4 GHz radio
+        s.band = Heatmap::BandFilter::Band5;
+        QCOMPARE(Heatmap::valueAt(two, s), -62.0);
+        s.metric = Heatmap::Metric::ApOverlap;
+        QCOMPARE(Heatmap::valueAt(two, s), 2.0);
+    }
+
     void colours()
     {
         QCOMPARE(Heatmap::colorFor(-120, Heatmap::Metric::StrongestSignal), Heatmap::colorFor(-90, Heatmap::Metric::StrongestSignal));

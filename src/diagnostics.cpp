@@ -4,12 +4,28 @@
 
 #include <KLocalizedString>
 
+#include <QHash>
 #include <QSet>
 
 using namespace Qt::StringLiterals;
 
 namespace
 {
+// Several access points means several radios in one band: a single dual band
+// access point has a BSSID per band but nothing to roam to.
+bool severalAccessPoints(const QList<BssInfo> &bsses)
+{
+    QHash<Band, QSet<QString>> radios;
+    for (const auto &b : bsses) {
+        auto &set = radios[bandFromFrequency(b.freqMhz)];
+        set.insert(b.bssid.size() == 17 ? QString::number(b.freqMhz) + b.bssid.mid(3).toLower() : b.bssid);
+        if (set.size() > 1) {
+            return true;
+        }
+    }
+    return false;
+}
+
 void checkSsid(const QString &ssid, const QList<BssInfo> &bsses, QList<Finding> &out)
 {
     const int total = int(bsses.size());
@@ -54,7 +70,7 @@ void checkSsid(const QString &ssid, const QList<BssInfo> &bsses, QList<Finding> 
         }
     }
 
-    const bool multi = total > 1;
+    const bool multi = severalAccessPoints(bsses);
     auto featureCheck = [&](int count, const QString &name, const QString &missingMeaning) {
         if (count == total) {
             out << Finding{Finding::Ok, ssid, i18n("%1 advertised by all %2 access points", name, total), {}};
@@ -206,7 +222,7 @@ QList<Finding> Diagnostics::analyse(const QHash<QString, BssInfo> &catalogue,
             } else {
                 out << Finding{Finding::Ok, ssid, i18n("Coverage above %1 dBm at all %2 measurement points", boundedRound(coverageThresholdDbm), seen), {}};
             }
-            if (bySsid.value(ssid).size() > 1 && noCandidate * 2 > seen) {
+            if (severalAccessPoints(bySsid.value(ssid)) && noCandidate * 2 > seen) {
                 out << Finding{Finding::Info,
                                ssid,
                                i18n("Little roaming overlap (%1 of %2 points)", noCandidate, seen),
