@@ -13,6 +13,8 @@ namespace
 constexpr int PollIntervalMs = 500;
 constexpr int MaxSamples = 4 * 3600 * (1000 / PollIntervalMs); // four hours
 constexpr int MaxEvents = 20000; // far more than four hours of normal roaming
+// When the scan dump did not hold the associated BSS yet, try again this often.
+constexpr qint64 SsidRetryMs = 5000;
 constexpr int StickyDurationMs = 10000;
 constexpr int StickyRepeatMs = 60000;
 constexpr int ScanValidityMs = 60000;
@@ -53,6 +55,7 @@ void RoamingMonitor::setInterface(const WifiInterface &iface)
     m_currentBssid.clear();
     m_ssidBssid.clear();
     m_ssidFreqMhz = 0;
+    m_ssidLookupMs = 0;
     m_attemptStartMs = 0;
     if (m_iface.ifindex > 0 && m_pollingEnabled) {
         m_pollTimer.start();
@@ -142,11 +145,13 @@ void RoamingMonitor::poll()
         } else if (!connected) {
             m_iface.ssid.clear();
             m_ssidBssid.clear();
-        } else if (station.bssid != m_ssidBssid) {
-            // The driver does not report the SSID (SSQ-006): look it up once per BSS.
+        } else if (station.bssid != m_ssidBssid || (m_iface.ssid.isEmpty() && monotonicMs() - m_ssidLookupMs >= SsidRetryMs)) {
+            // The driver does not report the SSID (SSQ-006): look it up once per
+            // BSS, and again every few seconds while the lookup found nothing.
             m_ssidFreqMhz = 0;
             m_iface.ssid = Nl80211::associatedSsid(m_iface.ifindex, &m_ssidFreqMhz);
             m_ssidBssid = station.bssid;
+            m_ssidLookupMs = monotonicMs();
         }
         m_iface.freqMhz = i.freqMhz != 0 ? i.freqMhz : (connected && station.bssid == m_ssidBssid ? m_ssidFreqMhz : 0);
     }

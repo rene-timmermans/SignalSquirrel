@@ -97,6 +97,7 @@ private:
     // some drivers need for it runs once per connection, not every poll.
     QString m_ssidBssid;
     int m_ssidFreqMhz = 0;
+    qint64 m_ssidLookupMs = 0; // monotonic time of the last lookup
     double m_lastGoodSignal = NAN;
 
     QList<SignalSample> m_samples;
