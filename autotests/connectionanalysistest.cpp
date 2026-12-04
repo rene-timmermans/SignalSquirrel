@@ -234,6 +234,39 @@ private Q_SLOTS:
         QVERIFY(hasRemark(r, Remark::Neutral, QStringLiteral("not in the last scan")));
     }
 
+    void hiddenNetworksAreNotTheSameNetwork()
+    {
+        // Connected while the driver reports no SSID: other hidden networks
+        // (empty SSID as well) must not be taken for this network.
+        auto current = bss(QStringLiteral("02:00:00:00:00:01"), QString(), 2437, -72);
+        auto hidden5 = bss(QStringLiteral("02:00:00:00:00:02"), QString(), 5180, -50, 80);
+        auto hiddenAp = bss(QStringLiteral("02:00:00:00:01:01"), QString(), 2462, -50);
+        StationInfo st;
+        st.valid = true;
+        st.bssid = current.bssid;
+        st.signalAvgDbm = -72;
+        const Result r = analyse(st, QString(), {current, hidden5, hiddenAp});
+        QVERIFY(!hasRemark(r, Remark::Attention, QStringLiteral("also available on")));
+        QVERIFY(!hasRemark(r, Remark::Attention, QStringLiteral("of the same network")));
+    }
+
+    void legacyRatesSayNothingAboutWidth()
+    {
+        auto current = bss(QStringLiteral("02:00:00:00:00:01"), QStringLiteral("Office"), 5180, -50, 80);
+        StationInfo st;
+        st.valid = true;
+        st.bssid = current.bssid;
+        st.signalAvgDbm = -50;
+        st.rxRate = rate(LinkRate::Legacy, 6, -1, 1, 20);
+        st.txRate = rate(LinkRate::Legacy, 6, -1, 1, 20);
+        Result r = analyse(st, QStringLiteral("Office"), {current}, true);
+        QVERIFY(!hasRemark(r, Remark::Neutral, QStringLiteral("this connection <b>20 MHz</b>")));
+        // A real 20 MHz HE link on an 80 MHz access point is still reported.
+        st.rxRate = rate(LinkRate::HE, 143.4, 11, 1, 20);
+        r = analyse(st, QStringLiteral("Office"), {current});
+        QVERIFY(hasRemark(r, Remark::Neutral, QStringLiteral("this connection <b>20 MHz</b>")));
+    }
+
     void fullAnalysis()
     {
         auto current = bss(QStringLiteral("02:00:00:00:00:01"), QStringLiteral("Office"), 2437, -72);
