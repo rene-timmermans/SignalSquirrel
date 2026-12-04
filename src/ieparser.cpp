@@ -179,7 +179,7 @@ void parseInformationElements(const QByteArray &ies, BssInfo &bss)
         switch (id) {
         case EidSsid:
             if (bss.ssid.isEmpty() && len > 0) {
-                bss.ssid = QString::fromUtf8(reinterpret_cast<const char *>(body), len);
+                bss.ssid = ssidFromBytes(QByteArray(reinterpret_cast<const char *>(body), len));
             }
             break;
         case EidBssLoad:

@@ -354,7 +354,7 @@ bool Survey::loadFromData(const QByteArray &data, QString *error)
         const auto samples = o[u"samples"_s].toArray();
         for (const auto &sv : samples) {
             const auto so = sv.toObject();
-            p.samples << SurveySample{so[u"bssid"_s].toString(), so[u"ssid"_s].toString(), so[u"freq"_s].toInt(), signalOrNan(so[u"signal"_s])};
+            p.samples << SurveySample{so[u"bssid"_s].toString(), cleanSsid(so[u"ssid"_s].toString()), so[u"freq"_s].toInt(), signalOrNan(so[u"signal"_s])};
         }
         if (p.id != 0) {
             usedIds.insert(p.id);
@@ -375,7 +375,7 @@ bool Survey::loadFromData(const QByteArray &data, QString *error)
         const auto o = v.toObject();
         BssInfo b;
         b.bssid = o[u"bssid"_s].toString();
-        b.ssid = o[u"ssid"_s].toString();
+        b.ssid = cleanSsid(o[u"ssid"_s].toString());
         b.freqMhz = o[u"freq"_s].toInt();
         b.channel = channelFromFrequency(b.freqMhz);
         b.widthMhz = o[u"width"_s].toInt(20);

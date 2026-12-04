@@ -145,6 +145,44 @@ qint64 monotonicMs()
     return std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::steady_clock::now().time_since_epoch()).count();
 }
 
+QString ssidFromBytes(const QByteArray &bytes)
+{
+    if (std::all_of(bytes.cbegin(), bytes.cend(), [](char c) {
+            return c == 0;
+        })) {
+        return {};
+    }
+    return cleanSsid(QString::fromUtf8(bytes));
+}
+
+QString cleanSsid(const QString &ssid)
+{
+    QString result = ssid;
+    for (QChar &c : result) {
+        const auto category = c.category();
+        const bool joiner = c.unicode() == 0x200C || c.unicode() == 0x200D;
+        if (!joiner
+            && (category == QChar::Other_Control || category == QChar::Other_Format || category == QChar::Separator_Line
+                || category == QChar::Separator_Paragraph)) {
+            c = QChar::ReplacementCharacter;
+        }
+    }
+    return result;
+}
+
+QString csvField(const QString &value)
+{
+    QString field = value;
+    if (!field.isEmpty() && QStringView(u"=+-@\t\r").contains(field.front())) {
+        field.prepend(u'\'');
+    }
+    if (field.contains(u',') || field.contains(u'"') || field.contains(u'\n') || field.contains(u'\r')) {
+        field.replace(u'"', QStringLiteral("\"\""));
+        field = u'"' + field + u'"';
+    }
+    return field;
+}
+
 int boundedRound(double value)
 {
     if (std::isnan(value)) {

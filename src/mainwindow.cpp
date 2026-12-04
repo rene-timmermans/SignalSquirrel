@@ -89,15 +89,6 @@ QIcon severityIcon(Finding::Severity s)
     return {};
 }
 
-QString csvField(const QString &s)
-{
-    if (s.contains(QLatin1Char(',')) || s.contains(QLatin1Char('"')) || s.contains(QLatin1Char('\n'))) {
-        QString escaped = s;
-        escaped.replace(u"\""_s, u"\"\""_s);
-        return u"\"%1\""_s.arg(escaped);
-    }
-    return s;
-}
 } // namespace
 
 MainWindow::MainWindow(QWidget *parent)
@@ -1402,7 +1393,7 @@ void MainWindow::exportPointsCsv()
     for (const auto &p : m_survey->points()) {
         for (const auto &s : p.samples) {
             out << p.id << ',' << boundedRound(p.pos.x()) << ',' << boundedRound(p.pos.y()) << ',' << p.time.toString(Qt::ISODate) << ',' << csvField(s.ssid)
-                << ',' << s.bssid << ',' << s.freqMhz << ',' << channelFromFrequency(s.freqMhz) << ',' << s.signalDbm << ','
+                << ',' << csvField(s.bssid) << ',' << s.freqMhz << ',' << channelFromFrequency(s.freqMhz) << ',' << s.signalDbm << ','
                 << (s.bssid == p.linkBssid ? "yes" : "no") << '\n';
         }
     }
@@ -1429,7 +1420,7 @@ void MainWindow::exportRoamingCsv()
     QTextStream out(&file);
     out << "time,from_bssid,to_bssid,auth_algorithm,duration_ms,authorized_ms,signal_before_dbm,signal_after_dbm,success,hard_roam,status,reason,note\n";
     for (const auto &r : m_roaming->roams()) {
-        out << QDateTime::fromMSecsSinceEpoch(r.timestampMs).toString(Qt::ISODateWithMs) << ',' << r.fromBssid << ',' << r.toBssid << ','
+        out << QDateTime::fromMSecsSinceEpoch(r.timestampMs).toString(Qt::ISODateWithMs) << ',' << csvField(r.fromBssid) << ',' << csvField(r.toBssid) << ','
             << csvField(r.methodLabel()) << ',' << r.durationMs << ',' << r.authorizedMs << ','
             << (std::isnan(r.fromSignalDbm) ? QString() : QString::number(r.fromSignalDbm)) << ','
             << (std::isnan(r.toSignalDbm) ? QString() : QString::number(r.toSignalDbm)) << ',' << (r.success ? "yes" : "no") << ','

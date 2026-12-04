@@ -278,7 +278,7 @@ std::optional<WifiInterface> Nl80211::Parse::interfaceAttrs(nlattr **tb)
     iface.wiphy = int(attrInt<quint32>(tb[NL80211_ATTR_WIPHY]).value_or(quint32(-1)));
     iface.iftype = int(attrInt<quint32>(tb[NL80211_ATTR_IFTYPE]).value_or(0));
     iface.mac = attrMac(tb[NL80211_ATTR_MAC]);
-    iface.ssid = QString::fromUtf8(attrBytes(tb[NL80211_ATTR_SSID]));
+    iface.ssid = ssidFromBytes(attrBytes(tb[NL80211_ATTR_SSID]));
     iface.freqMhz = int(attrInt<quint32>(tb[NL80211_ATTR_WIPHY_FREQ]).value_or(0));
     return iface;
 }

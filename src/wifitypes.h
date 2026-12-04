@@ -138,6 +138,19 @@ QString mobilityDomainText(int mobilityDomain);
 // clamped, so the conversion to int is always defined (SSQ-003).
 int boundedRound(double value);
 
+// SSID bytes as text. All zero bytes (how hidden networks pad the SSID) give an
+// empty SSID; see cleanSsid() for the characters that are replaced.
+QString ssidFromBytes(const QByteArray &bytes);
+// Control, format (bidi) and line separator characters become U+FFFD, so an
+// SSID cannot reorder, break or hide the text it is shown in. Zero width
+// joiners stay, emoji sequences use them.
+QString cleanSsid(const QString &ssid);
+
+// One CSV field. Quoted when it contains a separator, quote or line break; a
+// value starting with = + - @ tab or CR gets a ' in front so spreadsheets do
+// not evaluate it as a formula.
+QString csvField(const QString &value);
+
 // Milliseconds on a clock that never jumps (CLOCK_MONOTONIC), for durations.
 qint64 monotonicMs();
 Band bandFromFrequency(int freqMhz);
