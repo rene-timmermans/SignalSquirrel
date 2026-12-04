@@ -76,7 +76,7 @@ SecurityKind BssInfo::securityKind() const
     }
     k.wpa1Only = wpa1 && !rsn;
     for (const auto &akm : akms) {
-        if (akm == u"PSK"_s || akm == u"FT-PSK"_s || akm == u"PSK-SHA256"_s) {
+        if (akm == u"PSK"_s || akm == u"FT-PSK"_s || akm == u"PSK-SHA256"_s || akm == u"PSK-SHA384"_s || akm == u"FT-PSK-SHA384"_s) {
             k.psk = true;
         } else if (akm.contains(u"SAE"_s)) {
             k.sae = true; // SAE, FT-SAE, SAE-EXT, FT-SAE-EXT
@@ -138,6 +138,10 @@ QString authAlgorithmName(int alg)
         return u"SAE"_s;
     case 4:
         return u"FILS"_s;
+    case 5:
+        return i18nc("@item 802.11 auth algorithm", "FILS with PFS");
+    case 6:
+        return i18nc("@item 802.11 auth algorithm", "FILS public key");
     default:
         return i18nc("@item unknown auth algorithm", "Unknown");
     }

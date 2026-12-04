@@ -241,6 +241,50 @@ private Q_SLOTS:
         parseInformationElements(ie(221, {0x00, 0x50, 0xf2, 0x01, 1, 0, 0x00, 0x50, 0xf2, 2, 1, 0, 0x00, 0x50, 0xf2, 2, 1, 0, 0x00, 0x50, 0xf2, 2}), bss);
         QVERIFY(bss.wpa1);
         QVERIFY(!bss.rsn);
+        // WPA1 uses the 00-50-F2 OUI for its AKM suites (review N7).
+        QCOMPARE(bss.akms, QStringList{QStringLiteral("PSK")});
+        QCOMPARE(bss.securityLabel(), QStringLiteral("WPA-Personal"));
+        BssInfo eap;
+        parseInformationElements(ie(221, {0x00, 0x50, 0xf2, 0x01, 1, 0, 0x00, 0x50, 0xf2, 2, 1, 0, 0x00, 0x50, 0xf2, 2, 1, 0, 0x00, 0x50, 0xf2, 1}), eap);
+        QCOMPARE(eap.securityLabel(), QStringLiteral("WPA-Enterprise"));
+    }
+
+    void sha384AkmsAndDefault()
+    {
+        BssInfo ftSha384;
+        ftSha384.mdiePresent = true;
+        parseInformationElements(rsnIe({19}), ftSha384);
+        QCOMPARE(ftSha384.akms, QStringList{QStringLiteral("FT-PSK-SHA384")});
+        QVERIFY(ftSha384.ftAkm);
+        QVERIFY(ftSha384.securityKind().psk);
+        BssInfo pskSha384;
+        parseInformationElements(rsnIe({20}), pskSha384);
+        QCOMPARE(pskSha384.securityLabel(), QStringLiteral("WPA2-Personal"));
+        // An RSN element that stops after the group cipher: 802.1X by default.
+        BssInfo truncated;
+        parseInformationElements(ie(48, {1, 0, 0x00, 0x0f, 0xac, 4}), truncated);
+        QCOMPARE(truncated.akms, QStringList{QStringLiteral("802.1X")});
+    }
+
+    void eightyPlusEightyIsNotContiguous()
+    {
+        // VHT, new signalling: CCFS0 42 (36-48), CCFS1 155 (149-161): 80+80.
+        BssInfo vht8080;
+        vht8080.freqMhz = 5180;
+        parseInformationElements(ie(191, {0}) + ie(192, {1, 42, 155}), vht8080);
+        QCOMPARE(vht8080.widthMhz, 80);
+        QCOMPARE(vht8080.centerFreqMhz, 5210);
+        // CCFS1 8 channels from CCFS0: contiguous 160 MHz around CCFS1.
+        BssInfo vht160;
+        vht160.freqMhz = 5180;
+        parseInformationElements(ie(191, {0}) + ie(192, {1, 42, 50}), vht160);
+        QCOMPARE(vht160.widthMhz, 160);
+        QCOMPARE(vht160.centerFreqMhz, 5250);
+        // 6 GHz: control 3 with segments far apart.
+        BssInfo he8080;
+        he8080.freqMhz = 6135;
+        parseInformationElements(ie(255, {35, 0}) + ie(255, {36, 0x00, 0x00, 0x02, 0x00, 0xfc, 0xff, 37, 0x03, 39, 111, 0}), he8080);
+        QCOMPARE(he8080.widthMhz, 80);
     }
 };
 
