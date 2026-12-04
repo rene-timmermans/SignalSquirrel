@@ -153,6 +153,20 @@ OperatingChannel he6GhzOperation(const quint8 *p, int len)
     // primary channel(1) control(1) ccfs0(1) ccfs1(1) min rate(1)
     return {20 << (p[off + 1] & 0x03), p[off + 2], p[off + 3]};
 }
+
+// EHT Operation element (802.11be 9.4.2.311).
+OperatingChannel ehtOperation(const quint8 *p, int len)
+{
+    // ext id(1) parameters(1) basic EHT-MCS and NSS set(4) [control(1) ccfs0(1) ccfs1(1) [disabled subchannels(2)]]
+    if (len < 9 || !(p[1] & 0x01)) {
+        return {};
+    }
+    const int code = p[6] & 0x07; // 0 = 20, 1 = 40, 2 = 80, 3 = 160, 4 = 320 MHz
+    if (code > 4) {
+        return {};
+    }
+    return {20 << code, p[7], p[8]};
+}
 } // namespace
 
 void parseInformationElements(const QByteArray &ies, BssInfo &bss)
@@ -167,6 +181,7 @@ void parseInformationElements(const QByteArray &ies, BssInfo &bss)
     int htSecondaryOffset = 0;
     OperatingChannel vhtOp;
     OperatingChannel he6Op;
+    OperatingChannel ehtOp;
 
     int pos = 0;
     while (pos + 2 <= total) {
@@ -258,6 +273,9 @@ void parseInformationElements(const QByteArray &ies, BssInfo &bss)
                     width = std::max(width, he6Op.widthMhz);
                     break;
                 case ExtEhtOperation:
+                    ehtOp = ehtOperation(body, len);
+                    width = std::max(width, ehtOp.widthMhz);
+                    break;
                 default:
                     break;
                 }
@@ -277,7 +295,11 @@ void parseInformationElements(const QByteArray &ies, BssInfo &bss)
         return ch > 0 ? base + 5 * ch : 0;
     };
     bss.centerFreqMhz = 0;
-    if (bss.band() == Band::Band6 && he6Op.widthMhz == width && width > 20) {
+    if (bss.band() == Band::Band6 && ehtOp.widthMhz == width && width > 20) {
+        bss.centerFreqMhz = centreOf(ehtOp, 5950);
+    } else if (bss.band() == Band::Band5 && ehtOp.widthMhz == width && width >= 80) {
+        bss.centerFreqMhz = centreOf(ehtOp, 5000);
+    } else if (bss.band() == Band::Band6 && he6Op.widthMhz == width && width > 20) {
         bss.centerFreqMhz = centreOf(he6Op, 5950);
     } else if (bss.band() == Band::Band5 && vhtOp.widthMhz == width && width >= 80) {
         bss.centerFreqMhz = centreOf(vhtOp, 5000);

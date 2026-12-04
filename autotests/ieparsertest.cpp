@@ -174,6 +174,25 @@ private Q_SLOTS:
         QCOMPARE(he6.widthMhz, 160);
         QCOMPARE(he6.phy, QStringLiteral("ax"));
 
+        // EHT Operation, 320 MHz in 6 GHz: primary channel 37 in the 320 MHz
+        // channel around 31 (CCFS1); CCFS0 is the primary 160 MHz centre.
+        BssInfo eht320;
+        eht320.freqMhz = 6135;
+        parseInformationElements(ie(255, {35, 0}) + ie(255, {108, 0}) + ie(255, {106, 0x01, 0, 0, 0, 0, 0x04, 47, 31}), eht320);
+        QCOMPARE(eht320.widthMhz, 320);
+        QCOMPARE(eht320.centerFreqMhz, 6105);
+        QCOMPARE(eht320.phy, QStringLiteral("be"));
+        // Without operation information the element says nothing about the width.
+        BssInfo ehtNoInfo;
+        ehtNoInfo.freqMhz = 6135;
+        parseInformationElements(ie(255, {106, 0x00, 0, 0, 0, 0, 0x04, 47, 31}), ehtNoInfo);
+        QCOMPARE(ehtNoInfo.widthMhz, 20);
+        // Truncated: ignored.
+        BssInfo ehtShort;
+        ehtShort.freqMhz = 6135;
+        parseInformationElements(ie(255, {106, 0x01, 0, 0, 0, 0, 0x04}), ehtShort);
+        QCOMPARE(ehtShort.widthMhz, 20);
+
         BssInfo eht;
         parseInformationElements(ie(255, {35}) + ie(255, {108}), eht);
         QCOMPARE(eht.phy, QStringLiteral("be"));
