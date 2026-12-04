@@ -310,7 +310,7 @@ bool ChannelGraph::event(QEvent *event)
                 lines << i18nc("@info:tooltip ssid, bssid, channel, width, signal",
                                "<b>%1</b> %2<br/>channel %3, %4 MHz, %5 dBm",
                                (b.ssid.isEmpty() ? i18n("(hidden)") : b.ssid).toHtmlEscaped(),
-                               b.bssid,
+                               b.bssid.toHtmlEscaped(),
                                b.channel,
                                b.widthMhz,
                                boundedRound(b.signalDbm));

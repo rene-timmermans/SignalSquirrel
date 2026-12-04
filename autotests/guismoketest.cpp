@@ -23,6 +23,7 @@
 #include <QTabWidget>
 #include <QTemporaryDir>
 #include <QTest>
+#include <QTextDocument>
 
 // Index of the tab with this (untranslated) title.
 int tabIndex(QTabWidget *tabs, const char *title)
@@ -193,6 +194,22 @@ private Q_SLOTS:
 
         // Do not ask to save on close.
         window.findChild<Survey *>()->setModified(false);
+    }
+
+    void networkNamesAreNotRenderedAsRichText()
+    {
+        // A name from mDNS or NetBIOS with tags: the tooltip shows the tags.
+        DeviceModel model;
+        NetworkDevice device;
+        device.address = QHostAddress(QStringLiteral("192.168.1.20"));
+        device.netbiosName = QStringLiteral("<h1>FAKE</h1>");
+        device.mdnsHost = QStringLiteral("<img src=x>");
+        model.setDevices({device});
+        const QString tip = model.data(model.index(0, DeviceModel::Name), Qt::ToolTipRole).toString();
+        QVERIFY(Qt::mightBeRichText(tip));
+        QVERIFY(tip.contains(QStringLiteral("&lt;h1&gt;FAKE&lt;/h1&gt;")));
+        QVERIFY(!tip.contains(QStringLiteral("<h1>")));
+        QVERIFY(!tip.contains(QStringLiteral("<img")));
     }
 };
 

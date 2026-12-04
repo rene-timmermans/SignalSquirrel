@@ -50,6 +50,7 @@
 #include <QStandardPaths>
 #include <QStatusBar>
 #include <QTabWidget>
+#include <QTextDocument>
 #include <QTextStream>
 #include <QTreeView>
 #include <QTreeWidget>
@@ -161,6 +162,7 @@ MainWindow::MainWindow(QWidget *parent)
     m_busy->setVisible(false);
     m_statusScan = new QLabel(this);
     m_statusLink = new QLabel(this);
+    m_statusLink->setTextFormat(Qt::PlainText); // holds the SSID, which may contain tags
     statusBar()->addWidget(m_statusLink, 1);
     statusBar()->addPermanentWidget(m_busy);
     statusBar()->addPermanentWidget(m_statusScan);
@@ -1360,7 +1362,8 @@ void MainWindow::refreshDiagnostics()
         }
         auto *item = new QTreeWidgetItem({f.title, f.scope, f.detail});
         item->setIcon(0, severityIcon(f.severity));
-        item->setToolTip(2, f.detail);
+        // Always rich text with the detail escaped: it can hold SSIDs and notes.
+        item->setToolTip(2, Qt::convertFromPlainText(f.detail));
         m_diagnostics->addTopLevelItem(item);
     }
     if (findings.isEmpty()) {
