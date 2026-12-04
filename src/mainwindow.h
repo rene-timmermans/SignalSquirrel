@@ -126,6 +126,7 @@ private:
     QPointF m_pendingPos;
     int m_selectedPoint = -1;
     QTimer m_autoScanTimer;
+    QTimer m_interfaceRefresh;
     QList<QDockWidget *> m_hiddenDocks;
     bool m_surveyDocksRestored = false;
     QDockWidget *m_heatmapDock = nullptr;

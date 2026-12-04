@@ -231,8 +231,10 @@ void DevicesView::setInterface(const QString &name)
     }
     m_interface = name;
     m_error.clear();
-    // Devices of another network would be misleading.
-    if (!m_scanner->isRunning() && m_scanner->interfaceName() != name) {
+    // Devices of another network would be misleading, also while they are
+    // still being collected.
+    if (m_scanner->interfaceName() != name) {
+        m_scanner->stop();
         m_model->setDevices({});
     }
     updateHeader();

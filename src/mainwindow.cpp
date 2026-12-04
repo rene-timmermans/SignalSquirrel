@@ -28,6 +28,7 @@
 #include <KSharedConfig>
 #include <KStandardAction>
 #include <KToggleAction>
+#include <NetworkManagerQt/Manager>
 
 #include <QApplication>
 #include <QCheckBox>
@@ -177,6 +178,17 @@ MainWindow::MainWindow(QWidget *parent)
     });
     connect(m_scanner, &Scanner::scanFinished, this, &MainWindow::onScanFinished);
     connect(m_scanner, &Scanner::scanFailed, this, &MainWindow::onScanFailed);
+    connect(m_scanner, &Scanner::scanCancelled, this, [this] {
+        m_busy->setVisible(false);
+        m_scanAction->setEnabled(true);
+        m_statusScan->clear();
+    });
+    // Adapters come and go (USB, rfkill, a driver reload): list them again.
+    m_interfaceRefresh.setSingleShot(true);
+    m_interfaceRefresh.setInterval(1000); // NetworkManager reports a device before nl80211 is ready
+    connect(&m_interfaceRefresh, &QTimer::timeout, this, &MainWindow::populateInterfaces);
+    connect(NetworkManager::notifier(), &NetworkManager::Notifier::deviceAdded, &m_interfaceRefresh, qOverload<>(&QTimer::start));
+    connect(NetworkManager::notifier(), &NetworkManager::Notifier::deviceRemoved, &m_interfaceRefresh, qOverload<>(&QTimer::start));
     connect(m_monitor, &Nl80211Monitor::mlmeEvent, m_roaming, &RoamingMonitor::handleMlmeEvent);
     connect(m_roaming, &RoamingMonitor::stationUpdated, this, &MainWindow::updateLinkStatus);
     connect(m_roaming, &RoamingMonitor::roamRecorded, this, &MainWindow::appendRoam);
@@ -836,6 +848,8 @@ void MainWindow::showSurveyPage()
 
 void MainWindow::populateInterfaces()
 {
+    const WifiInterface previous = m_scanner->interface();
+    const bool hadInterfaces = !m_interfaces.isEmpty();
     QString error;
     m_interfaces = Nl80211::interfaces(&error);
     QStringList names;
@@ -845,13 +859,25 @@ void MainWindow::populateInterfaces()
     m_interfaceAction->setItems(names);
 
     if (m_interfaces.isEmpty()) {
+        if (previous.ifindex > 0) {
+            // The adapter went away: stop using its old index.
+            m_scanner->setInterface({});
+            m_roaming->setInterface({});
+            m_devicesView->setInterface(QString());
+        }
         showMessage(error.isEmpty() ? i18n("No wireless interface in station mode was found.") : i18n("Cannot list wireless interfaces: %1", error),
                     KMessageWidget::Error);
         m_scanAction->setEnabled(false);
         return;
     }
+    if (!hadInterfaces) {
+        m_message->animatedHide(); // the "no interface" message no longer applies
+        m_scanAction->setEnabled(true);
+    }
 
-    const QString remembered = KSharedConfig::openConfig()->group(u"General"_s).readEntry("Interface", QString());
+    // Keep the interface in use when it is still there, else the remembered one.
+    const QString remembered =
+        previous.name.isEmpty() ? KSharedConfig::openConfig()->group(u"General"_s).readEntry("Interface", QString()) : previous.name;
     int index = 0;
     for (int i = 0; i < m_interfaces.size(); ++i) {
         if (m_interfaces[i].name == remembered) {
@@ -863,11 +889,21 @@ void MainWindow::populateInterfaces()
         }
     }
     m_interfaceAction->setCurrentItem(index);
-    selectInterface(m_interfaces.at(index));
+    const WifiInterface &chosen = m_interfaces.at(index);
+    if (chosen.name != previous.name || chosen.ifindex != previous.ifindex) {
+        selectInterface(chosen); // new, replugged (new index) or a different adapter
+    }
 }
 
 void MainWindow::selectInterface(const WifiInterface &iface)
 {
+    // A measurement waiting for a scan of the old interface is dropped.
+    if (m_measurementPending) {
+        m_measurementPending = false;
+        m_measurementNeedsNewScan = false;
+        refreshPointList();
+        statusBar()->clearMessage();
+    }
     m_scanner->setInterface(iface);
     m_roaming->setInterface(iface);
     m_devicesView->setInterface(iface.name);

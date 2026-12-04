@@ -30,6 +30,8 @@ Q_SIGNALS:
     void scanStarted();
     void scanFinished(const QList<BssInfo> &results, bool fresh);
     void scanFailed(const QString &message);
+    // A running scan was dropped because the interface changed.
+    void scanCancelled();
 
 private:
     void finish(bool fresh);

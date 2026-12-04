@@ -30,6 +30,8 @@ public:
     // false with *error when the interface has no IPv4 address.
     bool start(const QString &interfaceName, QString *error = nullptr);
     bool isRunning() const;
+    // Abandons a running scan; the devices found so far are dropped.
+    void stop();
 
     QList<NetworkDevice> devices() const;
     QDateTime lastScan() const;
