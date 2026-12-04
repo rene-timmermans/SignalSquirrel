@@ -150,6 +150,61 @@ private Q_SLOTS:
         QVERIFY(has(f, Finding::Info, QStringLiteral("Little roaming overlap")));
     }
 
+    void coverageCountsPointsWithoutTheNetwork()
+    {
+        const auto cat = catalogue({makeBss(QStringLiteral("02:00:00:00:00:00"), QStringLiteral("Lab"), -50)});
+        QList<MeasurementPoint> points;
+        for (int i = 1; i <= 8; ++i) {
+            points << point(i, {-50});
+        }
+        // Two spots where only another network is heard, one where the scan found nothing.
+        for (int i = 9; i <= 10; ++i) {
+            MeasurementPoint other;
+            other.id = i;
+            other.samples << SurveySample{QStringLiteral("02:00:00:00:00:99"), QStringLiteral("Other"), 2412, -40};
+            points << other;
+        }
+        MeasurementPoint empty;
+        empty.id = 11;
+        points << empty;
+        const auto f = Diagnostics::analyse(cat, points, {}, {}, -67);
+        QVERIFY(has(f, Finding::Warning, QStringLiteral("Weak coverage at 2 of 10")));
+        QVERIFY(!has(f, Finding::Ok, QStringLiteral("Coverage above")));
+    }
+
+    void ftCheckDoesNotDependOnOrder()
+    {
+        BssInfo open = makeBss(QStringLiteral("a"), QStringLiteral("Mixed"), -50);
+        open.rsn = false;
+        open.akms.clear();
+        const BssInfo secured = makeBss(QStringLiteral("b"), QStringLiteral("Mixed"), -50);
+        for (const auto &list : {QList<BssInfo>{open, secured}, QList<BssInfo>{secured, open}}) {
+            QHash<QString, BssInfo> cat;
+            for (const auto &b : list) {
+                cat.insert(b.bssid, b);
+            }
+            const auto f = Diagnostics::analyse(cat, {}, {}, {}, -67);
+            QVERIFY(has(f, Finding::Info, QStringLiteral("802.11r (Fast Transition) not enabled")));
+        }
+    }
+
+    void noPingPongWithUnknownAccessPoints()
+    {
+        auto roam = [](const QString &from, const QString &to, qint64 t) {
+            RoamRecord r;
+            r.fromBssid = from;
+            r.toBssid = to;
+            r.timestampMs = t;
+            r.monotonicMs = t;
+            r.durationMs = 20;
+            r.authAlgorithm = 2;
+            return r;
+        };
+        const auto f =
+            Diagnostics::analyse({}, {}, {roam(QString(), QStringLiteral("a"), 1000), roam(QStringLiteral("a"), QString(), 5000)}, {}, -67);
+        QVERIFY(!has(f, Finding::Warning, QStringLiteral("Ping-pong")));
+    }
+
     void roamFindings()
     {
         auto roam = [](const QString &from, const QString &to, qint64 t, qint64 duration, int alg) {
