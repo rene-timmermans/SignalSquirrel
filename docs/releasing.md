@@ -116,7 +116,9 @@ This verifies the actual downloaded installer checksum and records the real loca
 package version, executable checksum, OS and hardware,
 and rejects a different installed candidate. General permission to work
 independently is never a substitute for a test result. The optional comprehensive
-`scripts/desktop-check.py` remains available for additional field testing.
+`scripts/desktop-check.py` remains available for additional field testing; its
+`acceptance.json` (schema 1) is a field report, not release evidence, and the
+publication gate rejects it. Record user acceptance with `record-user.py`.
 No finite test matrix guarantees every adapter, driver or network configuration.
 
 ## Publication gate

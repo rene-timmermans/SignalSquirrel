@@ -11,14 +11,17 @@ on:
 permissions:
   actions: read
   contents: write
+concurrency:
+  group: release-publish
+  cancel-in-progress: false
 jobs:
   publish:
     runs-on: ubuntu-24.04
     environment: release
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
-          ref: ${{ inputs.tag }}
+          ref: refs/tags/${{ inputs.tag }}
           fetch-depth: 0
       - name: Verify build provenance and draft state
         env:
@@ -37,11 +40,15 @@ jobs:
           commit = subprocess.check_output(['git', 'rev-parse', 'HEAD'], text=True).strip()
           if run['head_sha'] != commit or run['conclusion'] != 'success' or run['event'] not in ('push', 'workflow_dispatch') or run['path'] != '.github/workflows/packages.yml':
               raise SystemExit('Build is not a successful trusted compatibility run for this tag')
+          if run['head_branch'] != 'main':
+              raise SystemExit('Build did not run on main')
+          if subprocess.run(['git', 'merge-base', '--is-ancestor', commit, 'origin/main']).returncode != 0:
+              raise SystemExit('Tag commit is not on main')
           release = json.loads(subprocess.check_output(['gh', 'release', 'view', tag, '--json', 'isDraft']))
           if not release['isDraft']:
               raise SystemExit('Refusing to overwrite an already published release')
           PY
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
         with:
           pattern: candidate-*
           path: candidates
@@ -84,11 +91,16 @@ jobs:
           python3 - <<'PY'
           import json, os, pathlib, subprocess
           tag = os.environ['RELEASE_TAG']
-          # Remove earlier draft candidates so an untested file cannot survive promotion.
+          files = sorted(pathlib.Path('ready').iterdir())
+          files = [p for p in files if p.is_file()]
+          # Upload (replacing same names) first, so a failed upload never leaves
+          # an emptied draft; then remove earlier candidates that are not part of
+          # the verified bundle, so an untested file cannot survive promotion.
+          subprocess.run(['gh', 'release', 'upload', tag, '--clobber', *map(str, files)], check=True)
+          keep = {p.name for p in files}
           release = json.loads(subprocess.check_output(['gh', 'release', 'view', tag, '--json', 'assets']))
           for asset in release['assets']:
-              subprocess.run(['gh', 'release', 'delete-asset', tag, asset['name'], '--yes'], check=True)
-          files = sorted(str(p) for p in pathlib.Path('ready').iterdir() if p.is_file())
-          subprocess.run(['gh', 'release', 'upload', tag, *files], check=True)
+              if asset['name'] not in keep:
+                  subprocess.run(['gh', 'release', 'delete-asset', tag, asset['name'], '--yes'], check=True)
           subprocess.run(['gh', 'release', 'edit', tag, '--draft=false'], check=True)
           PY
