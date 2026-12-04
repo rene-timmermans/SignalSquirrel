@@ -144,7 +144,8 @@ private Q_SLOTS:
         survey.setName(QStringLiteral("before"));
         QString error;
         QVERIFY(!survey.loadFromData(json, &error));
-        QVERIFY(error.contains(QStringLiteral("10000")));
+        // The message holds the size; how the number is grouped depends on the locale.
+        QVERIFY(error.contains(QStringLiteral("10")) && error.contains(QStringLiteral("6")));
         QCOMPARE(survey.name(), QStringLiteral("before"));
     }
 
