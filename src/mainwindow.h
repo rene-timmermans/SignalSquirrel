@@ -80,6 +80,8 @@ private:
     void startMeasurement(const QPointF &pos);
     void deletePoint(int id);
     void selectPoint(int id);
+    // After New, Open or a new floor plan: no pending measurement, no selection.
+    void resetSurveyState();
     void updatePointDetails();
     void refreshHeatmap();
     void refreshPointList();
@@ -118,6 +120,9 @@ private:
     QString m_currentPath;
 
     bool m_measurementPending = false;
+    // The click came while a scan was already running: that scan started before
+    // the user stood at the spot, so measure with the next one.
+    bool m_measurementNeedsNewScan = false;
     QPointF m_pendingPos;
     int m_selectedPoint = -1;
     QTimer m_autoScanTimer;
