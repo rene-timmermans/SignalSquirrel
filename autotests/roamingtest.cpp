@@ -159,13 +159,92 @@ private Q_SLOTS:
         QVERIFY(monitor->roams().first().hardRoam);
     }
 
-    void localLeaveWithoutFollowUpTimesOutAsHard()
+    void localLeaveWithoutFollowUpIsNoRoam()
     {
+        // Wi-Fi switched off: a local leave and nothing after it. Not a failed roam.
         leave(MlmeEvent::Deauthenticate, T0 + 1000, 3, false);
+        station(QString(), NAN, T0 + 17000);
+        QVERIFY(monitor->roams().isEmpty());
+        // Connecting later is a new connection, not a roam from A.
+        sendEvent(MlmeEvent::Authenticate, B, T0 + 60000, 0, 0);
+        sendEvent(MlmeEvent::Connect, B, T0 + 60050, 0);
+        QVERIFY(monitor->roams().isEmpty());
+    }
+
+    void failedReconnectAttemptIsAFailedRoam()
+    {
+        leave(MlmeEvent::Deauthenticate, T0 + 1000, 4, false);
+        sendEvent(MlmeEvent::Authenticate, B, T0 + 1500, 17, 0);
         station(QString(), NAN, T0 + 17000);
         QCOMPARE(monitor->roams().size(), 1);
         QVERIFY(!monitor->roams().first().success);
         QVERIFY(monitor->roams().first().hardRoam);
+        QCOMPARE(monitor->roams().first().statusCode, 17);
+    }
+
+    void firstConnectionIsNotARoam()
+    {
+        // Started while disconnected.
+        monitor = std::make_unique<RoamingMonitor>();
+        monitor->setPollingEnabled(false);
+        WifiInterface iface;
+        iface.ifindex = 3;
+        monitor->setInterface(iface);
+        station(QString(), NAN, T0);
+        sendEvent(MlmeEvent::Authenticate, A, T0 + 1000, 0, 0);
+        sendEvent(MlmeEvent::Associate, A, T0 + 1010, 0);
+        sendEvent(MlmeEvent::Connect, A, T0 + 1020, 0);
+        station(A, -60, T0 + 1500);
+        QVERIFY(monitor->roams().isEmpty());
+        // A real roam afterwards is still recorded.
+        sendEvent(MlmeEvent::Authenticate, B, T0 + 5000, 0, 2);
+        sendEvent(MlmeEvent::Connect, B, T0 + 5020, 0);
+        QCOMPARE(monitor->roams().size(), 1);
+        QCOMPARE(monitor->roams().first().fromBssid, A);
+    }
+
+    void pollingAndLateEventCountOnce()
+    {
+        station(B, -55, T0 + 500);
+        sendEvent(MlmeEvent::Roam, B, T0 + 600, 0);
+        sendEvent(MlmeEvent::Connect, B, T0 + 610, 0);
+        QCOMPARE(monitor->roams().size(), 1);
+    }
+
+    void lateDeauthFromOldApIsIgnored()
+    {
+        sendEvent(MlmeEvent::Authenticate, B, T0 + 1000, 0, 2);
+        sendEvent(MlmeEvent::Connect, B, T0 + 1020, 0);
+        leave(MlmeEvent::Deauthenticate, T0 + 1500, 2, true); // from A, which we left
+        station(B, -50, T0 + 17000);
+        QCOMPARE(monitor->roams().size(), 1);
+        QVERIFY(monitor->roams().first().success);
+    }
+
+    void reauthenticationToTheSameAp()
+    {
+        leave(MlmeEvent::Deauthenticate, T0 + 1000, 2, true);
+        sendEvent(MlmeEvent::Authenticate, A, T0 + 1200, 0, 0);
+        sendEvent(MlmeEvent::Connect, A, T0 + 1300, 0);
+        QCOMPARE(monitor->roams().size(), 1);
+        const RoamRecord r = monitor->roams().first();
+        QCOMPARE(r.authAlgorithm, 0);
+        QVERIFY(r.hardRoam);
+        QCOMPARE(r.toBssid, A);
+    }
+
+    void noStaleFlagsAfterAFailedAttempt()
+    {
+        leave(MlmeEvent::Deauthenticate, T0 + 1000, 2, true);
+        sendEvent(MlmeEvent::Authenticate, B, T0 + 1100, 0, 0);
+        sendEvent(MlmeEvent::Connect, B, T0 + 1200, 17);
+        QCOMPARE(monitor->roams().size(), 1);
+        // Later an offloaded roam that polling detects: not hard, no old reason.
+        station(A, -60, T0 + 30000);
+        station(B, -55, T0 + 30500);
+        QCOMPARE(monitor->roams().size(), 2);
+        QVERIFY(!monitor->roams().last().hardRoam);
+        QCOMPARE(monitor->roams().last().reasonCode, -1);
     }
 
     // SSQ-002: NTP steps the wall clock back by 30 s during a roam.

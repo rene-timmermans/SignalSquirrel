@@ -56,7 +56,11 @@ void RoamingMonitor::setInterface(const WifiInterface &iface)
     m_ssidBssid.clear();
     m_ssidFreqMhz = 0;
     m_ssidLookupMs = 0;
-    m_attemptStartMs = 0;
+    resetAttempt();
+    m_lastGoodSignal = NAN;
+    m_weakSinceMs = 0;
+    m_pendingSignalIndex = -1;
+    m_pendingSignalBssid.clear();
     if (m_iface.ifindex > 0 && m_pollingEnabled) {
         m_pollTimer.start();
         poll();
@@ -76,6 +80,8 @@ void RoamingMonitor::setPollingEnabled(bool enabled)
     m_pollingEnabled = enabled;
     if (!enabled) {
         m_pollTimer.stop();
+    } else if (m_iface.ifindex > 0 && !m_pollTimer.isActive()) {
+        m_pollTimer.start();
     }
 }
 
@@ -181,10 +187,11 @@ void RoamingMonitor::processStation(const StationInfo &station, qint64 wall, qin
             m_attemptFrom = m_currentBssid;
             m_attemptFromSignal = m_lastGoodSignal;
             m_attemptAuthAlg = -1;
-            completeRoam(m_station.bssid, now, wall, 0);
-            m_roams.last().durationMs = -1;
-            m_roams.last().note = i18n("Detected by polling; no MLME events were reported by the driver.");
-            Q_EMIT roamUpdated(int(m_roams.size()) - 1);
+            if (completeRoam(m_station.bssid, now, wall, 0)) {
+                m_roams.last().durationMs = -1;
+                m_roams.last().note = i18n("Detected by polling; no MLME events were reported by the driver.");
+                Q_EMIT roamUpdated(int(m_roams.size()) - 1);
+            }
         }
         m_lastGoodSignal = m_station.signalDbm;
     }
@@ -198,7 +205,22 @@ void RoamingMonitor::processStation(const StationInfo &station, qint64 wall, qin
         m_samples.remove(0, m_samples.size() - MaxSamples);
     }
 
-    if (m_attemptStartMs != 0 && now - m_attemptStartMs > AttemptTimeoutMs) {
+    if (m_attemptStartMs != 0 && now - m_attemptStartMs > AttemptTimeoutMs && !m_attemptProgress) {
+        // Only a disconnect, no attempt to connect again: Wi-Fi switched off,
+        // suspend or out of range. That is no roam.
+        const bool reconnected = m_station.valid && !m_station.bssid.isEmpty();
+        if (reconnected && m_station.bssid != m_attemptFrom) {
+            // Connected elsewhere without MLME events (offloaded): a roam after all.
+            if (completeRoam(m_station.bssid, now, wall, 0)) {
+                m_roams.last().durationMs = -1;
+                m_roams.last().note = i18n("Detected by polling; no MLME events were reported by the driver.");
+                Q_EMIT roamUpdated(int(m_roams.size()) - 1);
+            }
+        } else {
+            m_currentBssid = reconnected ? m_station.bssid : QString();
+            resetAttempt();
+        }
+    } else if (m_attemptStartMs != 0 && now - m_attemptStartMs > AttemptTimeoutMs) {
         // Attempt never finished: report as failed.
         RoamRecord r;
         r.timestampMs = m_attemptStartWallMs;
@@ -210,9 +232,15 @@ void RoamingMonitor::processStation(const StationInfo &station, qint64 wall, qin
         r.success = false;
         r.hardRoam = m_attemptAfterDisconnect || m_attemptLocalLeave; // nothing followed the local leave
         r.reasonCode = m_attemptReason;
+        if (m_attemptStatus > 0) {
+            r.statusCode = m_attemptStatus;
+        }
         r.note = i18n("No successful (re)association within %1 seconds.", AttemptTimeoutMs / 1000);
         m_roams << r;
-        m_attemptStartMs = 0;
+        resetAttempt();
+        if (!m_station.valid) {
+            m_currentBssid.clear(); // the next connection is a new one, not a roam
+        }
         Q_EMIT roamRecorded(int(m_roams.size()) - 1);
     }
 
@@ -249,16 +277,24 @@ void RoamingMonitor::handleMlmeEvent(const MlmeEvent &event)
         m_attemptLocalLeave = false;
         m_attemptLeaveMs = 0;
         m_attemptReason = event.reasonCode;
+        m_attemptProgress = false;
+        m_attemptStatus = -1;
     };
 
     switch (event.type) {
     case MlmeEvent::Authenticate:
-        if (event.bssid != m_currentBssid || m_currentBssid.isEmpty()) {
+        // Within an attempt also to the current AP: after a deauth by the AP the
+        // client authenticates to the same AP again.
+        if (m_attemptStartMs != 0 || event.bssid != m_currentBssid || m_currentBssid.isEmpty()) {
             noteAttemptProgress(now);
             beginAttempt(false);
             m_attemptTarget = event.bssid;
+            m_attemptProgress = true;
             if (event.authAlgorithm >= 0) {
                 m_attemptAuthAlg = event.authAlgorithm;
+            }
+            if (event.statusCode > 0 && m_attemptStatus < 0) {
+                m_attemptStatus = event.statusCode;
             }
         }
         break;
@@ -267,11 +303,21 @@ void RoamingMonitor::handleMlmeEvent(const MlmeEvent &event)
         if (m_attemptStartMs == 0 && event.bssid != m_currentBssid) {
             beginAttempt(false);
         }
-        m_attemptTarget = event.bssid;
+        if (m_attemptStartMs != 0) {
+            m_attemptTarget = event.bssid;
+            m_attemptProgress = true;
+        }
         break;
     case MlmeEvent::Deauthenticate:
     case MlmeEvent::Disassociate:
     case MlmeEvent::Disconnect: {
+        // A late frame from an AP the client already left, or a disconnect while
+        // not connected, is not about the current connection.
+        const bool known = event.bssid.isEmpty() || event.bssid == m_currentBssid || event.bssid == m_attemptTarget
+            || (m_attemptStartMs != 0 && event.bssid == m_attemptFrom);
+        if (!known || (m_currentBssid.isEmpty() && m_attemptStartMs == 0)) {
+            break;
+        }
         const bool localLeave = !event.byAp && isLeavingReason(event.reasonCode);
         if (m_attemptStartMs == 0) {
             // A local leave is only a hard roam if nothing follows quickly (noteAttemptProgress).
@@ -289,8 +335,10 @@ void RoamingMonitor::handleMlmeEvent(const MlmeEvent &event)
     case MlmeEvent::Connect:
         noteAttemptProgress(now);
         if (event.statusCode == 0) {
-            if (m_currentBssid.isEmpty() && m_attemptStartMs == 0) {
-                m_currentBssid = event.bssid; // initial connection
+            if (m_attemptStartMs == 0 && (m_currentBssid.isEmpty() || event.bssid == m_currentBssid)) {
+                // The initial connection, or a late event for a roam that
+                // polling has already recorded.
+                m_currentBssid = event.bssid;
             } else {
                 if (m_attemptStartMs == 0) {
                     beginAttempt(false);
@@ -310,13 +358,17 @@ void RoamingMonitor::handleMlmeEvent(const MlmeEvent &event)
             r.hardRoam = m_attemptAfterDisconnect;
             r.statusCode = event.statusCode;
             r.note = event.timedOut ? i18n("Timed out") : i18n("Association rejected with status %1", event.statusCode);
+            r.reasonCode = m_attemptReason;
             m_roams << r;
-            m_attemptStartMs = 0;
+            resetAttempt();
             Q_EMIT roamRecorded(int(m_roams.size()) - 1);
         }
         break;
     case MlmeEvent::Roam:
         noteAttemptProgress(now);
+        if (m_attemptStartMs == 0 && event.bssid == m_currentBssid) {
+            break; // polling saw this roam first and recorded it
+        }
         if (m_attemptStartMs == 0) {
             beginAttempt(false);
         }
@@ -336,8 +388,16 @@ void RoamingMonitor::handleMlmeEvent(const MlmeEvent &event)
     }
 }
 
-void RoamingMonitor::completeRoam(const QString &toBssid, qint64 now, qint64 wall, int statusCode)
+bool RoamingMonitor::completeRoam(const QString &toBssid, qint64 now, qint64 wall, int statusCode)
 {
+    if (m_attemptFrom.isEmpty()) {
+        // Nothing to roam from: the first connection after start or after a
+        // disconnect. Not a roam.
+        m_currentBssid = toBssid;
+        resetAttempt();
+        m_weakSinceMs = 0;
+        return false;
+    }
     RoamRecord r;
     r.timestampMs = m_attemptStartMs ? m_attemptStartWallMs : wall;
     r.monotonicMs = m_attemptStartMs ? m_attemptStartMs : now;
@@ -350,13 +410,11 @@ void RoamingMonitor::completeRoam(const QString &toBssid, qint64 now, qint64 wal
     r.statusCode = statusCode;
     r.hardRoam = m_attemptAfterDisconnect;
     r.reasonCode = m_attemptReason;
-    if (r.fromBssid.isEmpty() || r.fromBssid == r.toBssid) {
+    if (r.fromBssid == r.toBssid) {
         r.note = i18n("Reconnected to the same access point.");
     }
     m_currentBssid = toBssid;
-    m_attemptStartMs = 0;
-    m_attemptAfterDisconnect = false;
-    m_attemptLocalLeave = false;
+    resetAttempt();
     m_weakSinceMs = 0;
 
     m_roams << r;
@@ -366,6 +424,23 @@ void RoamingMonitor::completeRoam(const QString &toBssid, qint64 now, qint64 wal
     m_pendingSignalIndex = index;
     m_pendingSignalBssid = toBssid;
     Q_EMIT roamRecorded(index);
+    return true;
+}
+
+void RoamingMonitor::resetAttempt()
+{
+    m_attemptStartMs = 0;
+    m_attemptStartWallMs = 0;
+    m_attemptTarget.clear();
+    m_attemptAuthAlg = -1;
+    m_attemptAfterDisconnect = false;
+    m_attemptLocalLeave = false;
+    m_attemptLeaveMs = 0;
+    m_attemptReason = -1;
+    m_attemptFrom.clear();
+    m_attemptFromSignal = NAN;
+    m_attemptProgress = false;
+    m_attemptStatus = -1;
 }
 
 void RoamingMonitor::noteAttemptProgress(qint64 now)
