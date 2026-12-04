@@ -82,7 +82,10 @@ private Q_SLOTS:
         QCOMPARE(t.first(), QHostAddress(QStringLiteral("172.16.4.0")));
         QCOMPARE(t.last(), QHostAddress(QStringLiteral("172.16.7.255")));
         QVERIFY(probeTargets(QHostAddress(QStringLiteral("::1")), 64).isEmpty());
-        QVERIFY(probeTargets(QHostAddress(QStringLiteral("10.0.0.1")), 31).isEmpty());
+        // /31 point to point: the other end is the only peer. /32 has none.
+        QCOMPARE(probeTargets(QHostAddress(QStringLiteral("10.0.0.1")), 31), QList<QHostAddress>({QHostAddress(QStringLiteral("10.0.0.0"))}));
+        QCOMPARE(probeTargets(QHostAddress(QStringLiteral("10.0.0.2")), 31), QList<QHostAddress>({QHostAddress(QStringLiteral("10.0.0.3"))}));
+        QVERIFY(probeTargets(QHostAddress(QStringLiteral("10.0.0.1")), 32).isEmpty());
     }
 
     void arpTable()
@@ -222,6 +225,21 @@ private Q_SLOTS:
         QVERIFY(!parseMdnsReply(mdnsQuery({{QStringLiteral("_ipp._tcp.local"), 12}}), none)); // a query
     }
 
+    void mdnsInstanceNames()
+    {
+        // An Avahi workstation with its MAC in brackets, and an emoji name.
+        auto instanceName = [](const QString &type, const QString &label) {
+            QByteArray p = response(1);
+            record(p, encoded(type), 12, encoded(label + u'.' + type));
+            MdnsInfo info;
+            parseMdnsReply(p, info);
+            return info.friendlyName;
+        };
+        QCOMPARE(instanceName(QStringLiteral("_workstation._tcp.local"), QStringLiteral("office-pc [02:11:22:33:44:55]")), QStringLiteral("office-pc"));
+        QCOMPARE(instanceName(QStringLiteral("_googlecast._tcp.local"), QStringLiteral("\U0001F4FA Living Room")), QStringLiteral("\U0001F4FA Living Room"));
+        QCOMPARE(instanceName(QStringLiteral("_googlecast._tcp.local"), QStringLiteral("Bad\u0007Name")), QStringLiteral("Bad?Name"));
+    }
+
     void classification_data()
     {
         QTest::addColumn<QString>("vendor");
@@ -236,6 +254,9 @@ private Q_SLOTS:
         QTest::newRow("synology") << "Synology Incorporated" << "" << "" << "" << int(DeviceKind::Nas);
         QTest::newRow("galaxy tab") << "Samsung Electronics" << "Galaxy-Tab-S9" << "" << "" << int(DeviceKind::Tablet);
         QTest::newRow("galaxy phone") << "" << "Galaxy-S24" << "" << "" << int(DeviceKind::Phone);
+        QTest::newRow("galaxy book") << "Samsung Electronics" << "Galaxy-Book4-Pro" << "" << "" << int(DeviceKind::Computer);
+        QTest::newRow("intel") << "Intel Corporate" << "" << "" << "" << int(DeviceKind::Computer);
+        QTest::newRow("intelbras is not intel") << "Intelbras" << "" << "" << "" << int(DeviceKind::Unknown);
         QTest::newRow("samsung name") << "" << "S25-van-Sam" << "" << "" << int(DeviceKind::Phone);
         QTest::newRow("samsung fe") << "" << "S20-FE-van-Alex" << "" << "" << int(DeviceKind::Phone);
         QTest::newRow("not a model") << "" << "AS250-backup" << "" << "" << int(DeviceKind::Unknown);

@@ -97,13 +97,18 @@ constexpr int MaxText = 128;
 // Text from the network: printable characters only, limited in length.
 QString cleanText(const QString &text)
 {
+    // Per code point, so an emoji (a surrogate pair) survives and a pair is
+    // never cut in half by the length limit.
     QString result;
     result.reserve(std::min<qsizetype>(text.size(), MaxText));
-    for (const QChar c : text) {
-        if (result.size() >= MaxText) {
+    const auto codePoints = text.toUcs4();
+    for (const char32_t cp : codePoints) {
+        const char32_t shown = QChar::isPrint(cp) ? cp : U'?';
+        const qsizetype units = QChar::requiresSurrogates(shown) ? 2 : 1;
+        if (result.size() + units > MaxText) {
             break;
         }
-        result += c.isPrint() ? c : u'?';
+        result += QChar::fromUcs4(shown);
     }
     return result.trimmed();
 }
@@ -231,7 +236,7 @@ QList<QHostAddress> probeTargets(const QHostAddress &address, int prefixLength, 
     QList<QHostAddress> result;
     bool ok = false;
     const quint32 ip = address.toIPv4Address(&ok);
-    if (!ok || prefixLength < 8 || prefixLength > 30 || maxHosts <= 0) {
+    if (!ok || prefixLength < 8 || prefixLength > 31 || maxHosts <= 0) {
         return result;
     }
     const quint32 mask = prefixLength == 0 ? 0 : ~quint32(0) << (32 - prefixLength);
@@ -248,7 +253,8 @@ QList<QHostAddress> probeTargets(const QHostAddress &address, int prefixLength, 
     const quint32 last = first | ~blockMask;
     for (quint64 a = first; a <= last; ++a) {
         const auto v = quint32(a);
-        if (v == network || v == broadcast || v == ip) {
+        // A /31 (RFC 3021, point to point) has no network or broadcast address.
+        if (v == ip || (prefixLength < 31 && (v == network || v == broadcast))) {
             continue;
         }
         result << QHostAddress(v);
@@ -492,7 +498,9 @@ bool parseMdnsReply(const QByteArray &packet, MdnsInfo &info)
             }
             // "Living Room._googlecast._tcp.local": the instance label.
             if (!ownerType.isEmpty() && target.size() > owner.size() && info.friendlyName.isEmpty() && ownerType != u"_device-info._tcp"_s) {
-                info.friendlyName = cleanText(target.first());
+                // Avahi names workstations "host [aa:bb:cc:dd:ee:ff]"; the MAC is not a name.
+                static const QRegularExpression macSuffix(u"\\s*\\[[0-9A-Fa-f]{2}(:[0-9A-Fa-f]{2}){5}\\]$"_s);
+                info.friendlyName = cleanText(QString(target.first()).remove(macSuffix));
             }
             break;
         }
@@ -604,6 +612,10 @@ DeviceKind classify(const NetworkDevice &d)
     if (containsAny(names, {u"iPad", u"Galaxy-Tab", u"Galaxy Tab", u"Tab-", u"Tablet"})) {
         return DeviceKind::Tablet;
     }
+    // Samsung laptops: "Galaxy-Book4", not a phone.
+    if (containsAny(names, {u"Galaxy-Book", u"Galaxy Book", u"GalaxyBook"})) {
+        return DeviceKind::Computer;
+    }
     if (containsAny(names, {u"iPhone", u"Galaxy", u"Android", u"Pixel", u"OnePlus", u"Redmi", u"Phone"})) {
         return DeviceKind::Phone;
     }
@@ -685,7 +697,7 @@ DeviceKind classify(const NetworkDevice &d)
     }
     if (containsAny(vendor,
                     {u"Raspberry Pi",
-                     u"Intel",
+                     u"Intel Corp", // not "Intelbras", which makes cameras and routers
                      u"Dell",
                      u"Lenovo",
                      u"ASUSTek",
