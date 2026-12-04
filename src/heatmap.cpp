@@ -167,7 +167,7 @@ QImage Heatmap::legend(Metric metric, const QSize &size, const QFont &font, cons
             label += u"+"_s;
         }
         const int w = QFontMetrics(font).horizontalAdvance(label);
-        const double tx = std::clamp(x - w / 2.0, 0.0, double(size.width() - w));
+        const double tx = std::clamp(x - w / 2.0, 0.0, std::max(0.0, double(size.width() - w)));
         p.drawText(QPointF(tx, size.height() - 2), label);
     }
     return image;

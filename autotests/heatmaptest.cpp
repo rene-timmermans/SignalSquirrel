@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "heatmap.h"
 
+#include <QFont>
 #include <QTest>
 
 namespace
@@ -71,6 +72,16 @@ private Q_SLOTS:
         QCOMPARE(img.size(), size);
         QVERIFY(qAlpha(img.pixel(50, 50)) > 200);
         QCOMPARE(qAlpha(img.pixel(250, 150)), 0);
+    }
+
+    void legendNarrowerThanItsLabels()
+    {
+        // Labels wider than the legend once made std::clamp's upper bound
+        // fall below the lower bound (undefined behaviour).
+        QFont font;
+        font.setPixelSize(40);
+        const QImage legend = Heatmap::legend(Heatmap::Metric::StrongestSignal, QSize(12, 60), font, Qt::black);
+        QVERIFY(!legend.isNull());
     }
 
     void renderWithoutPointsIsTransparent()
