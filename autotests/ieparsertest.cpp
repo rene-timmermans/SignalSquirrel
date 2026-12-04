@@ -139,6 +139,19 @@ private Q_SLOTS:
         BssInfo owe;
         parseInformationElements(rsnIe({18}), owe);
         QCOMPARE(owe.securityLabel(), QStringLiteral("OWE"));
+
+        // Label and score share one classification (review B15).
+        BssInfo ftSaeExt;
+        parseInformationElements(rsnIe({25}), ftSaeExt);
+        QCOMPARE(ftSaeExt.akms, QStringList{QStringLiteral("FT-SAE-EXT")});
+        QCOMPARE(ftSaeExt.securityLabel(), QStringLiteral("WPA3-Personal"));
+        QVERIFY(ftSaeExt.securityKind().sae);
+
+        BssInfo fils;
+        parseInformationElements(rsnIe({14}), fils);
+        QCOMPARE(fils.akms, QStringList{QStringLiteral("FILS-SHA256")});
+        QCOMPARE(fils.securityLabel(), QStringLiteral("WPA2/3-Enterprise"));
+        QVERIFY(fils.securityKind().eap);
     }
 
     void bssLoad()

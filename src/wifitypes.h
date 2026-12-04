@@ -25,6 +25,20 @@ enum class Band {
     Band6
 };
 
+// What the AKM suites of a BSS amount to. One classification for the label
+// and the security score, so the two cannot disagree.
+struct SecurityKind {
+    bool open = false;
+    bool wep = false;
+    bool wpa1Only = false;
+    bool psk = false;
+    bool sae = false;
+    bool eap = false; // 802.1X, including FILS
+    bool eapStrong = false; // SHA-256 or SHA-384 based 802.1X
+    bool suiteB = false;
+    bool owe = false;
+};
+
 struct BssInfo {
     QString bssid;
     QString ssid;
@@ -64,6 +78,7 @@ struct BssInfo {
     }
     Band band() const;
     QString bandName() const;
+    SecurityKind securityKind() const;
     QString securityLabel() const;
 };
 

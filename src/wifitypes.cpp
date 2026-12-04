@@ -66,18 +66,46 @@ QString BssInfo::bandName() const
     return i18nc("@item unknown band", "Unknown");
 }
 
+SecurityKind BssInfo::securityKind() const
+{
+    SecurityKind k;
+    if (!rsn && !wpa1) {
+        k.open = !privacy;
+        k.wep = privacy;
+        return k;
+    }
+    k.wpa1Only = wpa1 && !rsn;
+    for (const auto &akm : akms) {
+        if (akm == u"PSK"_s || akm == u"FT-PSK"_s || akm == u"PSK-SHA256"_s) {
+            k.psk = true;
+        } else if (akm.contains(u"SAE"_s)) {
+            k.sae = true; // SAE, FT-SAE, SAE-EXT, FT-SAE-EXT
+        } else if (akm.contains(u"SuiteB"_s)) {
+            k.eap = k.suiteB = true;
+        } else if (akm.contains(u"802.1X"_s) || akm.contains(u"FILS"_s)) {
+            k.eap = true;
+            k.eapStrong = k.eapStrong || akm.contains(u"SHA"_s);
+        } else if (akm == u"OWE"_s) {
+            k.owe = true;
+        }
+    }
+    return k;
+}
+
 QString BssInfo::securityLabel() const
 {
-    if (!rsn && !wpa1) {
-        return privacy ? u"WEP"_s : i18nc("@item security", "Open");
+    const SecurityKind k = securityKind();
+    if (k.open) {
+        return i18nc("@item security", "Open");
+    }
+    if (k.wep) {
+        return u"WEP"_s;
     }
     QStringList parts;
-    const bool sae = akms.contains(u"SAE"_s) || akms.contains(u"FT-SAE"_s) || akms.contains(u"SAE-EXT"_s);
-    const bool psk = akms.contains(u"PSK"_s) || akms.contains(u"FT-PSK"_s) || akms.contains(u"PSK-SHA256"_s);
-    const bool eap = std::any_of(akms.cbegin(), akms.cend(), [](const QString &a) {
-        return a.contains(u"802.1X"_s);
-    });
-    const bool owe = akms.contains(u"OWE"_s);
+    const bool sae = k.sae;
+    const bool psk = k.psk;
+    const bool eap = k.eap;
+    const bool owe = k.owe;
     if (owe) {
         parts << u"OWE"_s;
     }

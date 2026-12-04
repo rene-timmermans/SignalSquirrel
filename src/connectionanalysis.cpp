@@ -75,43 +75,6 @@ bool overlaps(const ChannelPlan::Span &a, const ChannelPlan::Span &b)
     return a.lowMhz() < b.highMhz() && b.lowMhz() < a.highMhz();
 }
 
-struct SecurityKind {
-    bool open = false;
-    bool wep = false;
-    bool wpa1Only = false;
-    bool psk = false;
-    bool sae = false;
-    bool eap = false;
-    bool eapStrong = false; // SHA-256 or SHA-384 based 802.1X
-    bool suiteB = false;
-    bool owe = false;
-};
-
-SecurityKind securityKind(const BssInfo &bss)
-{
-    SecurityKind k;
-    if (!bss.rsn && !bss.wpa1) {
-        k.open = !bss.privacy;
-        k.wep = bss.privacy;
-        return k;
-    }
-    k.wpa1Only = bss.wpa1 && !bss.rsn;
-    for (const auto &akm : bss.akms) {
-        if (akm == u"PSK"_s || akm == u"FT-PSK"_s || akm == u"PSK-SHA256"_s) {
-            k.psk = true;
-        } else if (akm.contains(u"SAE"_s)) {
-            k.sae = true;
-        } else if (akm.contains(u"SuiteB"_s)) {
-            k.eap = k.suiteB = true;
-        } else if (akm.contains(u"802.1X"_s)) {
-            k.eap = true;
-            k.eapStrong = k.eapStrong || akm.contains(u"SHA"_s);
-        } else if (akm == u"OWE"_s) {
-            k.owe = true;
-        }
-    }
-    return k;
-}
 } // namespace
 
 double maxRate(LinkRate::Mode mode, int widthMhz, int nss)
@@ -276,7 +239,7 @@ int channelScore(const BssInfo &current, const QList<BssInfo> &scan, int *overla
 
 int securityScore(const BssInfo &bss)
 {
-    const SecurityKind k = securityKind(bss);
+    const SecurityKind k = bss.securityKind();
     if (k.open) {
         return 0;
     }
@@ -482,7 +445,7 @@ void channelRemarks(Result &r, const BssInfo &bss, const QString &ssid, const QL
 
 void securityRemark(Result &r, const BssInfo &bss)
 {
-    const SecurityKind k = securityKind(bss);
+    const SecurityKind k = bss.securityKind();
     const QString label = bss.securityLabel();
     if (k.open) {
         r.remarks << Remark{Remark::Attention,
