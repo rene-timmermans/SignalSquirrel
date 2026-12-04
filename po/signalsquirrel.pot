@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: signalsquirrel\n"
 "Report-Msgid-Bugs-To: rene.timmermans@gmail.com\n"
-"POT-Creation-Date: 2026-12-04 13:11+0100\n"
+"POT-Creation-Date: 2026-12-04 13:20+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -18,22 +18,22 @@ msgstr ""
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=INTEGER; plural=EXPRESSION;\n"
 
-#: /tmp/tmp.4xtgYcjfMu/rc.cpp:1
+#: /tmp/tmp.XUKNPd48JV/rc.cpp:1
 #, kde-format
 msgid "&Export"
 msgstr ""
 
-#: /tmp/tmp.4xtgYcjfMu/rc.cpp:2
+#: /tmp/tmp.XUKNPd48JV/rc.cpp:2
 #, kde-format
 msgid "&Survey"
 msgstr ""
 
-#: /tmp/tmp.4xtgYcjfMu/rc.cpp:3
+#: /tmp/tmp.XUKNPd48JV/rc.cpp:3
 #, kde-format
 msgid "&Roaming"
 msgstr ""
 
-#: /tmp/tmp.4xtgYcjfMu/rc.cpp:4
+#: /tmp/tmp.XUKNPd48JV/rc.cpp:4
 #, kde-format
 msgid "Main Toolbar"
 msgstr ""
@@ -271,104 +271,104 @@ msgid_plural "%1 of them are received strongly and compete for airtime."
 msgstr[0] ""
 msgstr[1] ""
 
-#: src/connectionanalysis.cpp:418
+#: src/connectionanalysis.cpp:419
 #, kde-format
 msgid ""
 "This network is also available on <b>%1</b>, received at <b>%2</b>. 2.4 GHz "
 "is slower and busier; a connection on %1 would be faster."
 msgstr ""
 
-#: src/connectionanalysis.cpp:424
+#: src/connectionanalysis.cpp:425
 #, kde-format
 msgid ""
 "2.4 GHz reaches far but is the busiest and slowest band. 5 or 6 GHz gives a "
 "faster connection, where the access point offers it."
 msgstr ""
 
-#: src/connectionanalysis.cpp:430
+#: src/connectionanalysis.cpp:431
 #, kde-format
 msgid "5 GHz has much more room than 2.4 GHz and less interference."
 msgstr ""
 
-#: src/connectionanalysis.cpp:433
+#: src/connectionanalysis.cpp:434
 #, kde-format
 msgid ""
 "Channel <b>%1</b> is a DFS channel: the access point must leave it when it "
 "detects radar, which briefly interrupts the connection."
 msgstr ""
 
-#: src/connectionanalysis.cpp:439
+#: src/connectionanalysis.cpp:440
 #, kde-format
 msgid "6 GHz is the quietest band, used only by Wi-Fi 6E and Wi-Fi 7 devices."
 msgstr ""
 
-#: src/connectionanalysis.cpp:452
+#: src/connectionanalysis.cpp:453
 #, kde-format
 msgid ""
 "The network is <b>open</b>: anyone nearby can read traffic that the "
 "application itself does not encrypt."
 msgstr ""
 
-#: src/connectionanalysis.cpp:454
+#: src/connectionanalysis.cpp:455
 #, kde-format
 msgid ""
 "Security <b>WEP</b> can be broken within minutes and offers no real "
 "protection."
 msgstr ""
 
-#: src/connectionanalysis.cpp:456
+#: src/connectionanalysis.cpp:457
 #, kde-format
 msgid ""
 "Security <b>%1</b> (WPA version 1) is outdated and no longer considered "
 "secure."
 msgstr ""
 
-#: src/connectionanalysis.cpp:459
+#: src/connectionanalysis.cpp:460
 #, kde-format
 msgid ""
 "Security <b>%1</b>: secure with a long, random password. WPA3 (SAE) would "
 "also protect against guessing the password offline."
 msgstr ""
 
-#: src/connectionanalysis.cpp:464
+#: src/connectionanalysis.cpp:465
 #, kde-format
 msgid ""
 "Security <b>%1</b> (transition mode): WPA3 devices use SAE, older devices "
 "still use WPA2 with its weaknesses."
 msgstr ""
 
-#: src/connectionanalysis.cpp:466
+#: src/connectionanalysis.cpp:467
 #, kde-format
 msgid "Security <b>%1</b>: current and strong."
 msgstr ""
 
-#: src/connectionanalysis.cpp:469
+#: src/connectionanalysis.cpp:470
 #, kde-format
 msgid ""
 "Security <b>%1</b>: every user or device signs in with its own credentials, "
 "the strongest option for an organisation."
 msgstr ""
 
-#: src/connectionanalysis.cpp:473
+#: src/connectionanalysis.cpp:474
 #, kde-format
 msgid ""
 "Security <b>%1</b> (Enhanced Open): traffic is encrypted, but anyone can "
 "connect."
 msgstr ""
 
-#: src/connectionanalysis.cpp:475
+#: src/connectionanalysis.cpp:476
 #, kde-format
 msgid "Security <b>%1</b>."
 msgstr ""
 
-#: src/connectionanalysis.cpp:498
+#: src/connectionanalysis.cpp:499
 #, kde-format
 msgid ""
 "Access point <b>%1</b> of the same network is received <b>%2 dB</b> stronger "
 "(%3, channel %4). Your laptop has not switched to it."
 msgstr ""
 
-#: src/connectionanalysis.cpp:515
+#: src/connectionanalysis.cpp:516
 #, kde-format
 msgid ""
 "This network has %1 other BSSID nearby. For roaming, this access point "
@@ -379,7 +379,7 @@ msgid_plural ""
 msgstr[0] ""
 msgstr[1] ""
 
-#: src/connectionanalysis.cpp:520
+#: src/connectionanalysis.cpp:521
 #, kde-format
 msgid ""
 "This network has %1 other BSSID nearby, but this access point supports none "
@@ -390,7 +390,7 @@ msgid_plural ""
 msgstr[0] ""
 msgstr[1] ""
 
-#: src/connectionanalysis.cpp:527
+#: src/connectionanalysis.cpp:528
 #, kde-format
 msgid ""
 "This network has %1 other BSSID nearby. For roaming, this access point "
@@ -401,32 +401,32 @@ msgid_plural ""
 msgstr[0] ""
 msgstr[1] ""
 
-#: src/connectionanalysis.cpp:544
+#: src/connectionanalysis.cpp:545
 #, kde-format
 msgid ""
 "<b>%1%</b> of the frames your laptop sent had to be sent again: "
 "interference, or the access point hears your laptop badly."
 msgstr ""
 
-#: src/connectionanalysis.cpp:548
+#: src/connectionanalysis.cpp:549
 #, kde-format
 msgid ""
 "<b>%1%</b> of the frames your laptop sent had to be sent again, normal on a "
 "busy channel."
 msgstr ""
 
-#: src/connectionanalysis.cpp:550
+#: src/connectionanalysis.cpp:551
 #, kde-format
 msgid "Only <b>%1%</b> of the frames your laptop sent had to be sent again."
 msgstr ""
 
-#: src/connectionanalysis.cpp:645
+#: src/connectionanalysis.cpp:646
 #, kde-format
 msgctxt "@item network without a name"
 msgid "a hidden network"
 msgstr ""
 
-#: src/connectionanalysis.cpp:648
+#: src/connectionanalysis.cpp:649
 #, kde-format
 msgid ""
 "Connected to <b>%1</b> through access point <b>%2</b>. It is not in the last "
@@ -434,7 +434,7 @@ msgid ""
 "analysis."
 msgstr ""
 
-#: src/connectionanalysis.cpp:654
+#: src/connectionanalysis.cpp:655
 #, kde-format
 msgid ""
 "Connected to <b>%1</b> through access point <b>%2</b> on channel <b>%3</b> "
@@ -828,12 +828,12 @@ msgid ""
 "between them."
 msgstr ""
 
-#: src/diagnostics.cpp:201
+#: src/diagnostics.cpp:200
 #, kde-format
 msgid "Weak coverage at %1 of %2 measurement points"
 msgstr ""
 
-#: src/diagnostics.cpp:202
+#: src/diagnostics.cpp:201
 #, kde-format
 msgid ""
 "The strongest access point is below %2 dBm there. At %1 point the network "
@@ -844,98 +844,98 @@ msgid_plural ""
 msgstr[0] ""
 msgstr[1] ""
 
-#: src/diagnostics.cpp:206
+#: src/diagnostics.cpp:205
 #, kde-format
 msgid "The strongest access point is below %1 dBm there."
 msgstr ""
 
-#: src/diagnostics.cpp:208
+#: src/diagnostics.cpp:207
 #, kde-format
 msgid "Coverage above %1 dBm at all %2 measurement points"
 msgstr ""
 
-#: src/diagnostics.cpp:213
+#: src/diagnostics.cpp:212
 #, kde-format
 msgid "Little roaming overlap (%1 of %2 points)"
 msgstr ""
 
-#: src/diagnostics.cpp:214
+#: src/diagnostics.cpp:213
 #, kde-format
 msgid ""
 "At these points no second access point is stronger than -75 dBm. Clients "
 "have no roaming candidate until the current link is already poor."
 msgstr ""
 
-#: src/diagnostics.cpp:221 src/mainwindow.cpp:1358
+#: src/diagnostics.cpp:220 src/mainwindow.cpp:1358
 #, kde-format
 msgctxt "@item scope of a finding"
 msgid "Roaming"
 msgstr ""
 
-#: src/diagnostics.cpp:230
+#: src/diagnostics.cpp:229
 #, kde-format
 msgid "Roam to %1 failed"
 msgstr ""
 
-#: src/diagnostics.cpp:230
+#: src/diagnostics.cpp:229
 #, kde-format
 msgid "unknown access point"
 msgstr ""
 
-#: src/diagnostics.cpp:241
+#: src/diagnostics.cpp:240
 #, kde-format
 msgid "Hard roam %1 → %2"
 msgstr ""
 
-#: src/diagnostics.cpp:242
+#: src/diagnostics.cpp:241
 #, kde-format
 msgid "The connection was lost (reason %1) before the client associated again."
 msgstr ""
 
-#: src/diagnostics.cpp:246
+#: src/diagnostics.cpp:245
 #, kde-format
 msgid "Slow roam (%1 ms) %2 → %3"
 msgstr ""
 
-#: src/diagnostics.cpp:247
+#: src/diagnostics.cpp:246
 #, kde-format
 msgid ""
 "Method: %1. Roams above 100 ms are audible in voice calls; 802.11r would "
 "remove the full authentication."
 msgstr ""
 
-#: src/diagnostics.cpp:260
+#: src/diagnostics.cpp:259
 #, kde-format
 msgid "Ping-pong roaming between %1 and %2"
 msgstr ""
 
-#: src/diagnostics.cpp:261
+#: src/diagnostics.cpp:260
 #, kde-format
 msgid ""
 "The client roamed back and forth within 30 seconds. Check for equal signal "
 "levels and overly aggressive roaming thresholds."
 msgstr ""
 
-#: src/diagnostics.cpp:270
+#: src/diagnostics.cpp:269
 #, kde-format
 msgid "%1 roam"
 msgid_plural "%1 roams"
 msgstr[0] ""
 msgstr[1] ""
 
-#: src/diagnostics.cpp:270
+#: src/diagnostics.cpp:269
 #, kde-format
 msgid "%1 roam, average %2 ms"
 msgid_plural "%1 roams, average %2 ms"
 msgstr[0] ""
 msgstr[1] ""
 
-#: src/diagnostics.cpp:276
+#: src/diagnostics.cpp:275
 #, kde-format
 msgid "Sticky client on %1 (%2 dBm)"
 msgstr ""
 
-#: src/diagnostics.cpp:277
+#: src/diagnostics.cpp:276
 #, kde-format
 msgid ""
 "%1 was %2 dB stronger (%3 dBm) but the client did not roam. Consider 802.11v "

@@ -2,11 +2,11 @@
 #include "survey.h"
 #include "testhelpers.h"
 
+#include <QBuffer>
 #include <QJsonDocument>
 #include <QJsonObject>
 #include <QSignalSpy>
 #include <QTemporaryDir>
-#include <QBuffer>
 #include <QTest>
 
 class SurveyTest : public QObject

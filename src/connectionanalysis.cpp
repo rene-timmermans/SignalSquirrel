@@ -364,8 +364,8 @@ void speedRemarks(Result &r, const StationInfo &station, const BssInfo &bss, boo
     }
     // Legacy (basic) rates are always 20 MHz frames and say nothing about the
     // width of the data connection.
-    const int linkWidth = std::max(station.rxRate.mode >= LinkRate::HT ? station.rxRate.widthMhz : 0,
-                                   station.txRate.mode >= LinkRate::HT ? station.txRate.widthMhz : 0);
+    const int linkWidth =
+        std::max(station.rxRate.mode >= LinkRate::HT ? station.rxRate.widthMhz : 0, station.txRate.mode >= LinkRate::HT ? station.txRate.widthMhz : 0);
     if (linkWidth > 0 && bss.widthMhz > linkWidth) {
         r.remarks << Remark{Remark::Neutral,
                             i18n("The access point uses <b>%1 MHz</b>, this connection <b>%2 MHz</b>. Your Wi-Fi adapter or its driver does not use "
@@ -409,7 +409,8 @@ void channelRemarks(Result &r, const BssInfo &bss, const QString &ssid, const QL
         const BssInfo *faster = nullptr;
         for (const auto &b : scan) {
             // Without an SSID every hidden network would count as this one.
-            if (!ssid.isEmpty() && b.ssid == ssid && b.band() != Band::Band24 && !std::isnan(b.signalDbm) && b.signalDbm >= -70 && (!faster || b.signalDbm > faster->signalDbm)) {
+            if (!ssid.isEmpty() && b.ssid == ssid && b.band() != Band::Band24 && !std::isnan(b.signalDbm) && b.signalDbm >= -70
+                && (!faster || b.signalDbm > faster->signalDbm)) {
                 faster = &b;
             }
         }

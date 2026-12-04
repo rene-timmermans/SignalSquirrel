@@ -136,8 +136,7 @@ void checkSsid(const QString &ssid, const QList<BssInfo> &bsses, QList<Finding> 
         out << Finding{Finding::Warning,
                        ssid,
                        i18n("Mixed security settings"),
-                       i18n("Access points advertise different security: %1. Clients may refuse to roam between them.",
-                            labels.join(u"; "_s))};
+                       i18n("Access points advertise different security: %1. Clients may refuse to roam between them.", labels.join(u"; "_s))};
     }
 }
 } // namespace

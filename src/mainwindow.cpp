@@ -96,7 +96,7 @@ QString withSuffix(QWidget *parent, const QString &path, const QString &suffix)
     if (path.isEmpty() || !QFileInfo(path).suffix().isEmpty()) {
         return path;
     }
-    const QString full = path + u'.' + suffix;
+    QString full = path + u'.' + suffix;
     if (QFileInfo::exists(full)
         && KMessageBox::warningContinueCancel(parent,
                                               i18n("%1 already exists. Do you want to replace it?", full),

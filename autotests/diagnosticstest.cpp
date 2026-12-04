@@ -200,8 +200,7 @@ private Q_SLOTS:
             r.authAlgorithm = 2;
             return r;
         };
-        const auto f =
-            Diagnostics::analyse({}, {}, {roam(QString(), QStringLiteral("a"), 1000), roam(QStringLiteral("a"), QString(), 5000)}, {}, -67);
+        const auto f = Diagnostics::analyse({}, {}, {roam(QString(), QStringLiteral("a"), 1000), roam(QStringLiteral("a"), QString(), 5000)}, {}, -67);
         QVERIFY(!has(f, Finding::Warning, QStringLiteral("Ping-pong")));
     }
 
