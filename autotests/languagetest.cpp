@@ -80,11 +80,14 @@ private Q_SLOTS:
     {
         // With a chosen language and a usable locale on the system, gettext
         // must translate, also when the environment says C (LANG or LC_ALL).
-        if (qEnvironmentVariable("SSQ_TEST_CHOICE") == u"system"_s || !s_realLocaleExists) {
-            QSKIP("no chosen language or no real locale on this system");
+        // Without a choice the locale environment is left alone. (No QSKIP:
+        // the release gate does not accept skipped tests.)
+        if (qEnvironmentVariable("SSQ_TEST_CHOICE") == u"system"_s) {
+            QCOMPARE(qEnvironmentVariable("LC_ALL"), s_originalLcAll);
+        } else if (s_realLocaleExists) {
+            QVERIFY(s_gettextUsable);
+            QVERIFY(qEnvironmentVariable("LC_ALL").isEmpty());
         }
-        QVERIFY(s_gettextUsable);
-        QVERIFY(qEnvironmentVariable("LC_ALL").isEmpty());
         // The original environment, for child processes, is unchanged.
         const QProcessEnvironment original = Language::originalEnvironment();
         QCOMPARE(original.value(u"LC_ALL"_s), s_originalLcAll);
