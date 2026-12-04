@@ -42,15 +42,23 @@ target_compile_definitions(languagetest PRIVATE
     TRANSLATION_DOMAIN="signalsquirrel"
     SSQ_BUILD_LOCALE_DIR="${CMAKE_BINARY_DIR}/locale")
 add_dependencies(languagetest pofiles)
-foreach(case IN ITEMS "nl;en_US.UTF-8" "en_US;nl_NL.UTF-8" "system;nl_NL.UTF-8" "system;en_US.UTF-8" "nl;C.UTF-8")
+# The third field, when present, is LC_ALL.
+foreach(case IN ITEMS "nl;en_US.UTF-8" "en_US;nl_NL.UTF-8" "system;nl_NL.UTF-8" "system;en_US.UTF-8" "nl;C.UTF-8" "nl;C.UTF-8;C")
     list(GET case 0 choice)
     list(GET case 1 lang)
     string(REGEX REPLACE "\\..*" "" langname "${lang}")
     set(name "languagetest_${choice}_${langname}")
+    set(lcall "LC_ALL=unset:")
+    list(LENGTH case fields)
+    if(fields GREATER 2)
+        list(GET case 2 all)
+        set(name "${name}_all")
+        set(lcall "LC_ALL=set:${all}")
+    endif()
     add_test(NAME ${name} COMMAND languagetest)
     set_tests_properties(${name} PROPERTIES
         ENVIRONMENT "QT_QPA_PLATFORM=offscreen;SSQ_DEVICE_SCAN=manual;SSQ_TEST_CHOICE=${choice};LANG=${lang}"
-        ENVIRONMENT_MODIFICATION "LANGUAGE=unset:;LC_ALL=unset:;LC_MESSAGES=unset:")
+        ENVIRONMENT_MODIFICATION "LANGUAGE=unset:;${lcall};LC_MESSAGES=unset:")
 endforeach()
 
 # Every translatable string is in each catalog and translated (skipped without gettext).

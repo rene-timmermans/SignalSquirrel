@@ -255,7 +255,7 @@ QByteArray Survey::saveToData() const
             {u"id"_s, p.id},
             {u"x"_s, p.pos.x()},
             {u"y"_s, p.pos.y()},
-            {u"time"_s, p.time.toString(Qt::ISODateWithMs)},
+            {u"time"_s, p.time.toUTC().toString(Qt::ISODateWithMs)}, // with "Z": unambiguous in any time zone
             {u"linkBssid"_s, p.linkBssid},
             {u"linkSignal"_s, numberOrNull(p.linkSignalDbm)},
             {u"linkTxBitrate"_s, p.linkTxBitrateMbps},
@@ -369,7 +369,8 @@ bool Survey::loadFromData(const QByteArray &data, QString *error)
         if (p.id <= 0 || p.id >= MaxPointId || usedIds.contains(p.id)) {
             p.id = 0;
         }
-        p.time = QDateTime::fromString(o[u"time"_s].toString(), Qt::ISODateWithMs);
+        // UTC since 0.4.3; older files have local time without an offset, which stays local.
+        p.time = QDateTime::fromString(o[u"time"_s].toString(), Qt::ISODateWithMs).toLocalTime();
         p.linkBssid = o[u"linkBssid"_s].toString();
         p.linkSignalDbm = signalOrNan(o[u"linkSignal"_s]);
         p.linkTxBitrateMbps = o[u"linkTxBitrate"_s].toDouble();

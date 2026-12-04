@@ -3,6 +3,7 @@
 #include "testhelpers.h"
 
 #include <QBuffer>
+#include <QJsonArray>
 #include <QJsonDocument>
 #include <QJsonObject>
 #include <QSignalSpy>
@@ -83,6 +84,34 @@ private Q_SLOTS:
         QVERIFY(!survey.loadFromData(R"({"format":"other","version":1})", &error));
         QVERIFY(!survey.loadFromData(R"({"format":"signalsquirrel","version":99})", &error));
         QVERIFY(survey.loadFromData(R"({"format":"signalsquirrel","version":1})", &error));
+    }
+
+    void timesAreSavedInUtc()
+    {
+        Survey survey;
+        const int id = survey.addPoint(QPointF(5, 5), {makeBss(QStringLiteral("02:00:00:00:00:01"), QStringLiteral("Lab"), -50)}, {});
+        const QDateTime taken = survey.point(id)->time;
+        const QByteArray data = survey.saveToData();
+        const auto saved = QJsonDocument::fromJson(data).object().value(QStringLiteral("points")).toArray().first().toObject();
+        QVERIFY(saved.value(QStringLiteral("time")).toString().endsWith(u'Z'));
+
+        Survey loaded;
+        QString error;
+        QVERIFY2(loaded.loadFromData(data, &error), qPrintable(error));
+        const QDateTime time = loaded.points().first().time;
+        QCOMPARE(time.timeSpec(), Qt::LocalTime);
+        QCOMPARE(time.toMSecsSinceEpoch(), taken.toMSecsSinceEpoch());
+
+        // Files from before 0.4.3 have local time without an offset.
+        QJsonObject root = QJsonDocument::fromJson(data).object();
+        QJsonArray points = root.value(QStringLiteral("points")).toArray();
+        QJsonObject old = points.first().toObject();
+        old.insert(QStringLiteral("time"), QStringLiteral("2026-06-01T12:30:00.000"));
+        points.replace(0, old);
+        root.insert(QStringLiteral("points"), points);
+        Survey legacy;
+        QVERIFY2(legacy.loadFromData(QJsonDocument(root).toJson(), &error), qPrintable(error));
+        QCOMPARE(legacy.points().first().time, QDateTime(QDate(2026, 6, 1), QTime(12, 30)));
     }
 
     void version1MobilityDomainIsConverted()

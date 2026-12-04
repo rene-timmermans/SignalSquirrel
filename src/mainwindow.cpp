@@ -110,6 +110,13 @@ QString withSuffix(QWidget *parent, const QString &path, const QString &suffix)
     }
     return full;
 }
+// Local time with its UTC offset written out ("+01:00"), so a CSV is
+// unambiguous in another time zone and around a DST change.
+QDateTime withOffset(const QDateTime &time)
+{
+    return time.toOffsetFromUtc(time.offsetFromUtc());
+}
+
 // Sorts by the numeric value in Qt::UserRole when a column has one, so that
 // channel 36 follows channel 6 and -45 dBm follows -100 dBm.
 class SortableItem : public QTreeWidgetItem
@@ -1499,8 +1506,8 @@ void MainWindow::exportPointsCsv()
     out << "point,x,y,time,ssid,bssid,frequency_mhz,channel,signal_dbm,associated\n";
     for (const auto &p : m_survey->points()) {
         for (const auto &s : p.samples) {
-            out << p.id << ',' << boundedRound(p.pos.x()) << ',' << boundedRound(p.pos.y()) << ',' << p.time.toString(Qt::ISODate) << ',' << csvField(s.ssid)
-                << ',' << csvField(s.bssid) << ',' << s.freqMhz << ',' << channelFromFrequency(s.freqMhz) << ',' << s.signalDbm << ','
+            out << p.id << ',' << boundedRound(p.pos.x()) << ',' << boundedRound(p.pos.y()) << ',' << withOffset(p.time).toString(Qt::ISODate) << ','
+                << csvField(s.ssid) << ',' << csvField(s.bssid) << ',' << s.freqMhz << ',' << channelFromFrequency(s.freqMhz) << ',' << s.signalDbm << ','
                 << (s.bssid == p.linkBssid ? "yes" : "no") << '\n';
         }
     }
@@ -1525,8 +1532,8 @@ void MainWindow::exportRoamingCsv()
     QTextStream out(&file);
     out << "time,from_bssid,to_bssid,auth_algorithm,duration_ms,authorized_ms,signal_before_dbm,signal_after_dbm,success,hard_roam,status,reason,note\n";
     for (const auto &r : m_roaming->roams()) {
-        out << QDateTime::fromMSecsSinceEpoch(r.timestampMs).toString(Qt::ISODateWithMs) << ',' << csvField(r.fromBssid) << ',' << csvField(r.toBssid) << ','
-            << csvField(r.methodLabel()) << ',' << r.durationMs << ',' << r.authorizedMs << ','
+        out << withOffset(QDateTime::fromMSecsSinceEpoch(r.timestampMs)).toString(Qt::ISODateWithMs) << ',' << csvField(r.fromBssid) << ','
+            << csvField(r.toBssid) << ',' << csvField(r.methodLabel()) << ',' << r.durationMs << ',' << r.authorizedMs << ','
             << (std::isnan(r.fromSignalDbm) ? QString() : QString::number(r.fromSignalDbm)) << ','
             << (std::isnan(r.toSignalDbm) ? QString() : QString::number(r.toSignalDbm)) << ',' << (r.success ? "yes" : "no") << ','
             << (r.hardRoam ? "yes" : "no") << ',' << r.statusCode << ',' << r.reasonCode << ',' << csvField(r.note) << '\n';
