@@ -36,6 +36,18 @@ quint16 le16(const quint8 *p)
 
 QString akmName(quint32 suite)
 {
+    // The WPA (version 1) vendor element uses Microsoft's OUI 00-50-F2 with
+    // the same numbers for the two suites it knows.
+    if ((suite >> 8) == 0x0050F2) {
+        switch (suite & 0xFF) {
+        case 1:
+            return u"802.1X"_s;
+        case 2:
+            return u"PSK"_s;
+        default:
+            return u"Vendor"_s;
+        }
+    }
     // OUI 00-0F-AC, suite type in low byte
     if ((suite >> 8) != 0x000FAC) {
         return u"Vendor"_s;
@@ -73,6 +85,10 @@ QString akmName(quint32 suite)
         return u"FT-FILS-SHA384"_s;
     case 18:
         return u"OWE"_s;
+    case 19:
+        return u"FT-PSK-SHA384"_s;
+    case 20:
+        return u"PSK-SHA384"_s;
     case 24:
         return u"SAE-EXT"_s;
     case 25:
@@ -85,13 +101,22 @@ QString akmName(quint32 suite)
 void parseRsn(const quint8 *p, int len, BssInfo &bss)
 {
     // version(2) group(4) pairwise_count(2) pairwise(4n) akm_count(2) akm(4n) caps(2)
+    // Fields may be left out from the end; a missing AKM list means 802.1X
+    // (IEEE 802.11 9.4.2.24.1).
+    auto defaultAkm = [&bss]() {
+        if (bss.akms.isEmpty()) {
+            bss.akms << u"802.1X"_s;
+        }
+    };
     int off = 2 + 4;
     if (len < off + 2) {
+        defaultAkm();
         return;
     }
     const int pairwiseCount = le16(p + off);
     off += 2 + 4 * pairwiseCount;
     if (len < off + 2) {
+        defaultAkm();
         return;
     }
     const int akmCount = le16(p + off);
@@ -114,14 +139,15 @@ int vhtWidth(const quint8 *p, int len)
         return 0;
     }
     switch (p[0]) {
-    case 1: {
-        // 80 MHz, or 160/80+80 signalled through CCFS1 (VHT op with new signalling)
-        // CCFS1 set means 160 MHz or 80+80 MHz (new signalling)
-        return p[2] != 0 ? 160 : 80;
-    }
+    case 1:
+        // 80 MHz, or with CCFS1 set (new signalling) 160 MHz when CCFS1 is the
+        // centre of a contiguous block 8 channels from CCFS0, otherwise 80+80:
+        // two separate 80 MHz segments, drawn as the primary one.
+        return p[2] != 0 && std::abs(int(p[2]) - int(p[1])) == 8 ? 160 : 80;
     case 2:
+        return 160; // old signalling: CCFS0 is the centre of the 160 MHz block
     case 3:
-        return 160;
+        return 80; // old 80+80 signalling
     default:
         return 0;
     }
@@ -151,7 +177,13 @@ OperatingChannel he6GhzOperation(const quint8 *p, int len)
         return {};
     }
     // primary channel(1) control(1) ccfs0(1) ccfs1(1) min rate(1)
-    return {20 << (p[off + 1] & 0x03), p[off + 2], p[off + 3]};
+    int width = 20 << (p[off + 1] & 0x03);
+    const int ccfs0 = p[off + 2];
+    const int ccfs1 = p[off + 3];
+    if (width == 160 && ccfs1 != 0 && std::abs(ccfs1 - ccfs0) != 8) {
+        width = 80; // 80+80: two segments, drawn as the primary one
+    }
+    return {width, ccfs0, ccfs1};
 }
 
 // EHT Operation element (802.11be 9.4.2.311).

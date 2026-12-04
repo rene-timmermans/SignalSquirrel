@@ -5,6 +5,7 @@
 #include "devicesview.h"
 #include "handbookwindow.h"
 #include "mainwindow.h"
+#include "networkmodel.h"
 #include "survey.h"
 
 #include <KAboutData>
@@ -17,12 +18,14 @@
 #include <QDir>
 #include <QDockWidget>
 #include <QLineEdit>
+#include <QPersistentModelIndex>
 #include <QPointer>
 #include <QSignalSpy>
 #include <QStandardPaths>
 #include <QTabWidget>
 #include <QTemporaryDir>
 #include <QTest>
+#include <QTextDocument>
 
 // Index of the tab with this (untranslated) title.
 int tabIndex(QTabWidget *tabs, const char *title)
@@ -193,6 +196,51 @@ private Q_SLOTS:
 
         // Do not ask to save on close.
         window.findChild<Survey *>()->setModified(false);
+    }
+
+    void networkNamesAreNotRenderedAsRichText()
+    {
+        // A name from mDNS or NetBIOS with tags: the tooltip shows the tags.
+        DeviceModel model;
+        NetworkDevice device;
+        device.address = QHostAddress(QStringLiteral("192.168.1.20"));
+        device.netbiosName = QStringLiteral("<h1>FAKE</h1>");
+        device.mdnsHost = QStringLiteral("<img src=x>");
+        model.setDevices({device});
+        const QString tip = model.data(model.index(0, DeviceModel::Name), Qt::ToolTipRole).toString();
+        QVERIFY(Qt::mightBeRichText(tip));
+        QVERIFY(tip.contains(QStringLiteral("&lt;h1&gt;FAKE&lt;/h1&gt;")));
+        QVERIFY(!tip.contains(QStringLiteral("<h1>")));
+        QVERIFY(!tip.contains(QStringLiteral("<img")));
+    }
+
+    void networkModelKeepsRowsAcrossRescans()
+    {
+        auto bss = [](const char *bssid, double signal) {
+            BssInfo b;
+            b.bssid = QString::fromLatin1(bssid);
+            b.ssid = QStringLiteral("Example");
+            b.signalDbm = signal;
+            return b;
+        };
+        NetworkModel model;
+        model.setResults({bss("02:00:00:00:00:01", -50), bss("02:00:00:00:00:02", -60), bss("02:00:00:00:00:03", -70)});
+        const QPersistentModelIndex kept(model.index(2, NetworkModel::Bssid));
+        QSignalSpy resets(&model, &QAbstractItemModel::modelReset);
+
+        // One AP disappears, one is new, one changes its signal.
+        model.setResults({bss("02:00:00:00:00:03", -65), bss("02:00:00:00:00:04", -80), bss("02:00:00:00:00:01", -52)});
+        QCOMPARE(resets.count(), 0);
+        QCOMPARE(model.rowCount(), 3);
+        QVERIFY(kept.isValid());
+        QCOMPARE(kept.data(NetworkModel::BssidRole).toString(), QStringLiteral("02:00:00:00:00:03"));
+        QCOMPARE(model.results().at(kept.row()).signalDbm, -65.0);
+        QStringList bssids;
+        for (const auto &b : model.results()) {
+            bssids << b.bssid;
+        }
+        bssids.sort();
+        QCOMPARE(bssids, QStringList({QStringLiteral("02:00:00:00:00:01"), QStringLiteral("02:00:00:00:00:03"), QStringLiteral("02:00:00:00:00:04")}));
     }
 };
 

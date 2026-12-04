@@ -96,13 +96,14 @@
 <li><b>Tonen</b> bepaalt wat de kleuren betekenen:
 <ul>
 <li><i>Signaalsterkte (beste AP)</i>: het sterkste access point op elke plek. Dit is de dekking.</li>
-<li><i>Roamingkandidaat (op één na beste AP)</i>: het op één na sterkste access point. Een client kan alleen soepel roamen waar ook dit goed is. Plekken met minder dan twee access points tellen als -100 dBm.</li>
-<li><i>AP-overlap (aantal boven drempel)</i>: hoeveel access points minstens zo sterk zijn als de drempel. Twee of meer betekent redundantie en ruimte om te roamen.</li>
+<li><i>Roamingkandidaat (op één na beste AP)</i>: het op één na sterkste access point in dezelfde band als het sterkste. Een client kan alleen soepel roamen waar ook dit goed is. Plekken met minder dan twee access points tellen als -100 dBm.</li>
+<li><i>AP-overlap (aantal boven drempel)</i>: hoeveel access points minstens zo sterk zijn als de drempel, in de band met de meeste. Twee of meer betekent redundantie en ruimte om te roamen.</li>
 <li><i>Eén access point (BSSID)</i>: het bereik van één access point. Kies het onder <b>Access point</b>, of dubbelklik erop op het tabblad Netwerken.</li>
 <li><i>Verbonden link</i>: het signaal van de verbinding die uw laptop op elke plek echt had.</li>
 </ul></li>
 <li><b>Netwerk</b> beperkt de weergave tot één SSID, of gebruikt alle netwerken.</li>
 <li><b>Band</b>: alle banden, of alleen 2,4, 5 of 6 GHz.</li>
+<li>Een access point telt één keer. De radio's voor 2,4, 5 en 6 GHz zijn aparte BSSID's, maar omdat kandidaat en overlap binnen één band worden vergeleken, is een los access point nooit zijn eigen roamingkandidaat. Meerdere SSID's op één radio tellen ook één keer.</li>
 <li><b>Drempel</b> (-65 tot -75 dBm, standaard -67 dBm): het minimale signaal voor spraakkwaliteit. Deze wordt gebruikt voor AP-overlap en voor de dekkingsbevindingen op het tabblad Diagnose.</li>
 <li><b>Ondoorzichtigheid</b>: hoe sterk de heatmap de plattegrond bedekt.</li>
 <li><b>Spreiding</b>: hoe ver elke meting reikt, als percentage van de diagonaal van de plattegrond. Groter vult gaten op, kleiner is eerlijker als punten ver uit elkaar liggen.</li>

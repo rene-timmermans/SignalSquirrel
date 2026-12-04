@@ -117,6 +117,11 @@ gewoon weer open.
 
 ## Wat er nieuw is
 
+**0.4.3** Verbeteringen na een tweede codereview. Roams worden nauwkeuriger herkend, de heatmap telt
+een access point met meerdere banden of SSID's nog maar één keer, een wifi-adapter die je insteekt of
+verwijdert wordt gevolgd, en meettijden kloppen ook in een andere tijdzone. Netwerknamen worden nooit
+als opmaak getoond.
+
 **0.4.2** Verbeteringen na een codereview. Een CSV-export kan geen spreadsheetformules uit
 netwerknamen meer bevatten, netwerknamen met vreemde tekens en verborgen netwerken worden goed
 afgehandeld, wifi 7 op 320 MHz wordt met de echte breedte getoond, en de dekkingsdiagnose telt ook de

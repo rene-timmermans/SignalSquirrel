@@ -5,7 +5,9 @@
 #include <KLocalizedString>
 
 #include <QFont>
+#include <QHash>
 #include <QIcon>
+#include <QSet>
 
 using namespace Qt::StringLiterals;
 
@@ -49,9 +51,55 @@ NetworkModel::NetworkModel(QObject *parent)
 
 void NetworkModel::setResults(const QList<BssInfo> &results)
 {
-    beginResetModel();
-    m_results = results;
-    endResetModel();
+    // Update in place, keyed by BSSID, so that the selection, the current row
+    // and the scroll position in the view survive a rescan.
+    QHash<QString, qsizetype> incoming;
+    incoming.reserve(results.size());
+    for (qsizetype i = 0; i < results.size(); ++i) {
+        if (incoming.contains(results[i].bssid)) {
+            // Not keyed uniquely: fall back to a full reset.
+            beginResetModel();
+            m_results = results;
+            endResetModel();
+            return;
+        }
+        incoming.insert(results[i].bssid, i);
+    }
+
+    // Rows that are gone, removed from the bottom up so indexes stay valid.
+    for (qsizetype row = m_results.size() - 1; row >= 0; --row) {
+        if (!incoming.contains(m_results[row].bssid)) {
+            beginRemoveRows({}, int(row), int(row));
+            m_results.removeAt(row);
+            endRemoveRows();
+        }
+    }
+
+    // Rows that remain are updated; duplicates already present are not expected
+    // here because every row came from an earlier unique list.
+    QSet<QString> present;
+    present.reserve(m_results.size());
+    for (qsizetype row = 0; row < m_results.size(); ++row) {
+        m_results[row] = results[incoming.value(m_results[row].bssid)];
+        present.insert(m_results[row].bssid);
+    }
+    if (!m_results.isEmpty()) {
+        Q_EMIT dataChanged(index(0, 0), index(int(m_results.size()) - 1, ColumnCount - 1));
+    }
+
+    // New rows are appended.
+    QList<BssInfo> added;
+    for (const auto &b : results) {
+        if (!present.contains(b.bssid)) {
+            added << b;
+        }
+    }
+    if (!added.isEmpty()) {
+        const int first = int(m_results.size());
+        beginInsertRows({}, first, first + int(added.size()) - 1);
+        m_results << added;
+        endInsertRows();
+    }
 }
 
 const QList<BssInfo> &NetworkModel::results() const

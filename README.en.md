@@ -114,6 +114,10 @@ including the menus, dialogs and the handbook, uses the new language. Your open 
 
 ## What's new
 
+**0.4.3** Fixes from a second code review. Roams are detected more accurately, the heatmap counts an
+access point with several bands or SSIDs once, a Wi-Fi adapter you plug in or remove is followed, and
+measurement times are correct in another time zone. Network names are never shown as formatted text.
+
 **0.4.2** Fixes from a code review. A CSV export can no longer contain spreadsheet formulas from
 network names, network names with unusual characters and hidden networks are handled correctly, Wi-Fi 7
 on 320 MHz is shown with its real width, and the coverage diagnosis also counts the spots where the

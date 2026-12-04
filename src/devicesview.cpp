@@ -14,6 +14,7 @@
 #include <QLocale>
 #include <QPushButton>
 #include <QSortFilterProxyModel>
+#include <QTextDocument>
 #include <QTimer>
 #include <QTreeView>
 #include <QVBoxLayout>
@@ -150,7 +151,9 @@ QVariant DeviceModel::data(const QModelIndex &index, int role) const
         if (!d.services.isEmpty()) {
             lines << i18n("Services: %1", d.services.join(u", "_s));
         }
-        return lines.join(u'\n');
+        // Names come from the network: escape them and make the tooltip rich
+        // text explicitly, so tags in a name are shown, not rendered.
+        return lines.isEmpty() ? QString() : Qt::convertFromPlainText(lines.join(u'\n'), Qt::WhiteSpaceNormal);
     }
     return {};
 }
@@ -228,8 +231,10 @@ void DevicesView::setInterface(const QString &name)
     }
     m_interface = name;
     m_error.clear();
-    // Devices of another network would be misleading.
-    if (!m_scanner->isRunning() && m_scanner->interfaceName() != name) {
+    // Devices of another network would be misleading, also while they are
+    // still being collected.
+    if (m_scanner->interfaceName() != name) {
+        m_scanner->stop();
         m_model->setDevices({});
     }
     updateHeader();

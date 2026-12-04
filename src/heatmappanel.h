@@ -22,6 +22,8 @@ public:
     qreal opacity() const;
     bool showValues() const;
     double coverageThreshold() const;
+    // One line describing what is shown (metric, network, band), for exports.
+    QString caption() const;
 
     // Refreshes the SSID / BSSID lists from the survey catalogue.
     void refreshNetworks();
@@ -31,6 +33,10 @@ public:
 Q_SIGNALS:
     void settingsChanged();
     void opacityChanged(qreal opacity);
+
+protected:
+    void resizeEvent(QResizeEvent *event) override;
+    void changeEvent(QEvent *event) override;
 
 private:
     void updateVisibility();

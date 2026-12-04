@@ -3,6 +3,7 @@
 
 #include <KLocalizedString>
 
+#include <QHash>
 #include <QPainter>
 
 #include <algorithm>
@@ -88,7 +89,13 @@ double Heatmap::valueAt(const MeasurementPoint &point, const Settings &settings)
     if (settings.metric == Metric::LinkSignal) {
         return point.linkSignalDbm;
     }
-    QList<double> values;
+    // One entry per radio: several SSIDs on one radio (same channel, BSSIDs that
+    // differ only in the first octet) are one access point.
+    struct Radio {
+        Band band;
+        double signal;
+    };
+    QHash<QString, Radio> radios;
     for (const auto &s : point.samples) {
         if (std::isnan(s.signalDbm) || !bandMatches(s.freqMhz, settings.band)) {
             continue;
@@ -102,21 +109,50 @@ double Heatmap::valueAt(const MeasurementPoint &point, const Settings &settings)
         if (!settings.ssid.isEmpty() && s.ssid != settings.ssid) {
             continue;
         }
-        values << s.signalDbm;
+        const QString key = s.bssid.size() == 17 ? QString::number(s.freqMhz) + s.bssid.mid(3).toLower() : s.bssid;
+        auto it = radios.find(key);
+        if (it == radios.end()) {
+            radios.insert(key, Radio{bandFromFrequency(s.freqMhz), s.signalDbm});
+        } else {
+            it->signal = std::max(it->signal, s.signalDbm);
+        }
     }
-    if (settings.metric == Metric::BssidSignal) {
+    if (settings.metric == Metric::BssidSignal || radios.isEmpty()) {
+        if (settings.metric == Metric::SecondSignal) {
+            return -100.0;
+        }
+        if (settings.metric == Metric::ApOverlap) {
+            return 0.0;
+        }
         return NAN;
     }
-    std::sort(values.begin(), values.end(), std::greater<>());
+
+    // A dual band access point has a BSSID per band. Comparing within one band
+    // keeps it from being its own roaming candidate or its own overlap.
+    QList<Radio> list = radios.values();
+    std::sort(list.begin(), list.end(), [](const Radio &a, const Radio &b) {
+        return a.signal > b.signal;
+    });
     switch (settings.metric) {
     case Metric::StrongestSignal:
-        return values.isEmpty() ? NAN : values[0];
-    case Metric::SecondSignal:
-        return values.size() < 2 ? -100.0 : values[1];
-    case Metric::ApOverlap:
-        return double(std::count_if(values.cbegin(), values.cend(), [&](double v) {
-            return v >= settings.overlapThresholdDbm;
-        }));
+        return list.first().signal;
+    case Metric::SecondSignal: {
+        const Band band = list.first().band;
+        const auto it = std::find_if(list.cbegin() + 1, list.cend(), [band](const Radio &r) {
+            return r.band == band;
+        });
+        return it == list.cend() ? -100.0 : it->signal;
+    }
+    case Metric::ApOverlap: {
+        QHash<Band, int> perBand;
+        int most = 0;
+        for (const auto &r : std::as_const(list)) {
+            if (r.signal >= settings.overlapThresholdDbm) {
+                most = std::max(most, ++perBand[r.band]);
+            }
+        }
+        return double(most);
+    }
     default:
         return NAN;
     }
@@ -163,8 +199,11 @@ QImage Heatmap::legend(Metric metric, const QSize &size, const QFont &font, cons
     for (int i = 0; i < stops.size(); ++i) {
         const double x = bar.width() * (stops[i].value - stops.first().value) / (stops.last().value - stops.first().value);
         QString label = QString::number(qRound(stops[i].value));
-        if (!isSignalMetric(metric) && i == stops.size() - 1) {
-            label += u"+"_s;
+        if (i == stops.size() - 1) {
+            // The last label carries the unit, so a legend on its own (also in an
+            // exported image) is unambiguous.
+            label = isSignalMetric(metric) ? i18nc("@label legend unit", "%1 dBm", qRound(stops[i].value))
+                                           : i18ncp("@label legend unit, at least this many access points", "%1+ AP", "%1+ APs", qRound(stops[i].value));
         }
         const int w = QFontMetrics(font).horizontalAdvance(label);
         const double tx = std::clamp(x - w / 2.0, 0.0, std::max(0.0, double(size.width() - w)));

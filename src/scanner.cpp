@@ -34,7 +34,15 @@ Scanner::Scanner(Nl80211Monitor *monitor, QObject *parent)
 
 void Scanner::setInterface(const WifiInterface &iface)
 {
+    const bool changed = iface.ifindex != m_iface.ifindex;
     m_iface = iface;
+    if (changed && m_scanning) {
+        // The running scan belongs to the old interface; its results must not
+        // be taken for the new one, and requestScan() must not wait for it.
+        m_scanning = false;
+        m_timeout.stop();
+        Q_EMIT scanCancelled();
+    }
 }
 
 WifiInterface Scanner::interface() const

@@ -11,6 +11,7 @@
 #include <QLineEdit>
 #include <QRegularExpression>
 #include <QSet>
+#include <QStandardPaths>
 #include <QTest>
 #include <QTextBrowser>
 
@@ -61,6 +62,9 @@ class HandbookTest : public QObject
 private Q_SLOTS:
     void initTestCase()
     {
+        // MainWindow and HandbookWindow save their geometry: keep that out of
+        // the developer's own configuration.
+        QStandardPaths::setTestModeEnabled(true);
         KAboutData about(u"signalsquirrel"_s, u"SignalSquirrel"_s, u"0"_s);
         KAboutData::setApplicationData(about);
     }

@@ -28,6 +28,7 @@
 #include <KSharedConfig>
 #include <KStandardAction>
 #include <KToggleAction>
+#include <NetworkManagerQt/Manager>
 
 #include <QApplication>
 #include <QCheckBox>
@@ -50,6 +51,7 @@
 #include <QStandardPaths>
 #include <QStatusBar>
 #include <QTabWidget>
+#include <QTextDocument>
 #include <QTextStream>
 #include <QTreeView>
 #include <QTreeWidget>
@@ -89,11 +91,12 @@ QIcon severityIcon(Finding::Severity s)
     return {};
 }
 
-// Appends the extension when the user typed none. The dialog checked the name
-// without it for an existing file, so ask here when the full name exists.
+// Appends the extension when the name does not end in it ("survey v1.2" has
+// a dot, but no .ssq). The dialog checked the name without the extension for
+// an existing file, so ask here when the full name exists.
 QString withSuffix(QWidget *parent, const QString &path, const QString &suffix)
 {
-    if (path.isEmpty() || !QFileInfo(path).suffix().isEmpty()) {
+    if (path.isEmpty() || path.endsWith(u'.' + suffix, Qt::CaseInsensitive)) {
         return path;
     }
     QString full = path + u'.' + suffix;
@@ -107,6 +110,31 @@ QString withSuffix(QWidget *parent, const QString &path, const QString &suffix)
     }
     return full;
 }
+// Local time with its UTC offset written out ("+01:00"), so a CSV is
+// unambiguous in another time zone and around a DST change.
+QDateTime withOffset(const QDateTime &time)
+{
+    return time.toOffsetFromUtc(time.offsetFromUtc());
+}
+
+// Sorts by the numeric value in Qt::UserRole when a column has one, so that
+// channel 36 follows channel 6 and -45 dBm follows -100 dBm.
+class SortableItem : public QTreeWidgetItem
+{
+public:
+    using QTreeWidgetItem::QTreeWidgetItem;
+
+    bool operator<(const QTreeWidgetItem &other) const override
+    {
+        const int column = treeWidget() ? treeWidget()->sortColumn() : 0;
+        const QVariant a = data(column, Qt::UserRole);
+        const QVariant b = other.data(column, Qt::UserRole);
+        if (a.isValid() && b.isValid()) {
+            return a.toDouble() < b.toDouble();
+        }
+        return text(column).compare(other.text(column), Qt::CaseInsensitive) < 0;
+    }
+};
 } // namespace
 
 MainWindow::MainWindow(QWidget *parent)
@@ -161,6 +189,7 @@ MainWindow::MainWindow(QWidget *parent)
     m_busy->setVisible(false);
     m_statusScan = new QLabel(this);
     m_statusLink = new QLabel(this);
+    m_statusLink->setTextFormat(Qt::PlainText); // holds the SSID, which may contain tags
     statusBar()->addWidget(m_statusLink, 1);
     statusBar()->addPermanentWidget(m_busy);
     statusBar()->addPermanentWidget(m_statusScan);
@@ -175,6 +204,17 @@ MainWindow::MainWindow(QWidget *parent)
     });
     connect(m_scanner, &Scanner::scanFinished, this, &MainWindow::onScanFinished);
     connect(m_scanner, &Scanner::scanFailed, this, &MainWindow::onScanFailed);
+    connect(m_scanner, &Scanner::scanCancelled, this, [this] {
+        m_busy->setVisible(false);
+        m_scanAction->setEnabled(true);
+        m_statusScan->clear();
+    });
+    // Adapters come and go (USB, rfkill, a driver reload): list them again.
+    m_interfaceRefresh.setSingleShot(true);
+    m_interfaceRefresh.setInterval(1000); // NetworkManager reports a device before nl80211 is ready
+    connect(&m_interfaceRefresh, &QTimer::timeout, this, &MainWindow::populateInterfaces);
+    connect(NetworkManager::notifier(), &NetworkManager::Notifier::deviceAdded, &m_interfaceRefresh, qOverload<>(&QTimer::start));
+    connect(NetworkManager::notifier(), &NetworkManager::Notifier::deviceRemoved, &m_interfaceRefresh, qOverload<>(&QTimer::start));
     connect(m_monitor, &Nl80211Monitor::mlmeEvent, m_roaming, &RoamingMonitor::handleMlmeEvent);
     connect(m_roaming, &RoamingMonitor::stationUpdated, this, &MainWindow::updateLinkStatus);
     connect(m_roaming, &RoamingMonitor::roamRecorded, this, &MainWindow::appendRoam);
@@ -480,6 +520,7 @@ QWidget *MainWindow::createNetworksPage()
 
     m_networkProxy->setSourceModel(m_networkModel);
     m_networkProxy->setFilterCaseSensitivity(Qt::CaseInsensitive);
+    m_networkProxy->setSortCaseSensitivity(Qt::CaseInsensitive);
     m_networkProxy->setFilterKeyColumn(-1);
     m_networkProxy->setSortRole(NetworkModel::SortRole);
     connect(m_networkFilter, &QLineEdit::textChanged, m_networkProxy, &QSortFilterProxyModel::setFilterFixedString);
@@ -834,6 +875,8 @@ void MainWindow::showSurveyPage()
 
 void MainWindow::populateInterfaces()
 {
+    const WifiInterface previous = m_scanner->interface();
+    const bool hadInterfaces = !m_interfaces.isEmpty();
     QString error;
     m_interfaces = Nl80211::interfaces(&error);
     QStringList names;
@@ -843,13 +886,24 @@ void MainWindow::populateInterfaces()
     m_interfaceAction->setItems(names);
 
     if (m_interfaces.isEmpty()) {
+        if (previous.ifindex > 0) {
+            // The adapter went away: stop using its old index.
+            m_scanner->setInterface({});
+            m_roaming->setInterface({});
+            m_devicesView->setInterface(QString());
+        }
         showMessage(error.isEmpty() ? i18n("No wireless interface in station mode was found.") : i18n("Cannot list wireless interfaces: %1", error),
                     KMessageWidget::Error);
         m_scanAction->setEnabled(false);
         return;
     }
+    if (!hadInterfaces) {
+        m_message->animatedHide(); // the "no interface" message no longer applies
+        m_scanAction->setEnabled(true);
+    }
 
-    const QString remembered = KSharedConfig::openConfig()->group(u"General"_s).readEntry("Interface", QString());
+    // Keep the interface in use when it is still there, else the remembered one.
+    const QString remembered = previous.name.isEmpty() ? KSharedConfig::openConfig()->group(u"General"_s).readEntry("Interface", QString()) : previous.name;
     int index = 0;
     for (int i = 0; i < m_interfaces.size(); ++i) {
         if (m_interfaces[i].name == remembered) {
@@ -861,11 +915,21 @@ void MainWindow::populateInterfaces()
         }
     }
     m_interfaceAction->setCurrentItem(index);
-    selectInterface(m_interfaces.at(index));
+    const WifiInterface &chosen = m_interfaces.at(index);
+    if (chosen.name != previous.name || chosen.ifindex != previous.ifindex) {
+        selectInterface(chosen); // new, replugged (new index) or a different adapter
+    }
 }
 
 void MainWindow::selectInterface(const WifiInterface &iface)
 {
+    // A measurement waiting for a scan of the old interface is dropped.
+    if (m_measurementPending) {
+        m_measurementPending = false;
+        m_measurementNeedsNewScan = false;
+        refreshPointList();
+        statusBar()->clearMessage();
+    }
     m_scanner->setInterface(iface);
     m_roaming->setInterface(iface);
     m_devicesView->setInterface(iface.name);
@@ -998,10 +1062,11 @@ void MainWindow::loadFloorPlan()
         return;
     }
     if (!m_survey->points().isEmpty()
-        && KMessageBox::warningContinueCancel(
-               this,
-               i18n("The survey already has %1 measurement points. Their positions will not match a different floor plan.", m_survey->points().size()),
-               i18nc("@title:window", "Replace Floor Plan"))
+        && KMessageBox::warningContinueCancel(this,
+                                              i18np("The survey already has %1 measurement point. Its position will not match a different floor plan.",
+                                                    "The survey already has %1 measurement points. Their positions will not match a different floor plan.",
+                                                    m_survey->points().size()),
+                                              i18nc("@title:window", "Replace Floor Plan"))
             != KMessageBox::Continue) {
         return;
     }
@@ -1084,8 +1149,9 @@ void MainWindow::updatePointDetails()
     }
     QList<QTreeWidgetItem *> items;
     for (const auto &s : p->samples) {
-        auto *item = new QTreeWidgetItem(
-            {s.ssid.isEmpty() ? i18n("(hidden)") : s.ssid, s.bssid, QString::number(channelFromFrequency(s.freqMhz)), dbmString(s.signalDbm)});
+        auto *item =
+            new SortableItem({s.ssid.isEmpty() ? i18n("(hidden)") : s.ssid, s.bssid, QString::number(channelFromFrequency(s.freqMhz)), dbmString(s.signalDbm)});
+        item->setData(2, Qt::UserRole, channelFromFrequency(s.freqMhz));
         item->setData(3, Qt::UserRole, s.signalDbm);
         if (s.bssid == p->linkBssid) {
             QFont f = item->font(0);
@@ -1168,6 +1234,14 @@ void MainWindow::onScanFinished(const QList<BssInfo> &results, bool fresh)
     if (m_measurementPending && m_measurementNeedsNewScan) {
         m_measurementNeedsNewScan = false;
         m_scanner->requestScan();
+    } else if (m_measurementPending && !fresh && Survey::usableSampleCount(results) == 0) {
+        // The scan did not finish and the cached results are too old to
+        // describe this spot: an empty point would look like a dead zone.
+        m_measurementPending = false;
+        refreshPointList();
+        statusBar()->clearMessage();
+        showMessage(i18n("The scan did not complete in time and no recent results were available, so no measurement was recorded. Try again."),
+                    KMessageWidget::Warning);
     } else if (m_measurementPending) {
         m_measurementPending = false;
         const StationInfo link = Nl80211::station(m_scanner->interface().ifindex);
@@ -1360,7 +1434,8 @@ void MainWindow::refreshDiagnostics()
         }
         auto *item = new QTreeWidgetItem({f.title, f.scope, f.detail});
         item->setIcon(0, severityIcon(f.severity));
-        item->setToolTip(2, f.detail);
+        // Always rich text with the detail escaped: it can hold SSIDs and notes.
+        item->setToolTip(2, Qt::convertFromPlainText(f.detail));
         m_diagnostics->addTopLevelItem(item);
     }
     if (findings.isEmpty()) {
@@ -1390,14 +1465,25 @@ void MainWindow::exportHeatmap()
         const auto metric = m_heatmapPanel->settings().metric;
         QFont f = font();
         f.setPointSizeF(std::max(9.0, image.width() / 120.0));
-        const QSize legendSize(std::min(420, image.width() / 3), QFontMetrics(f).height() + 22);
+        const QFontMetrics fm(f);
+        const QSize legendSize(std::min(420, image.width() / 3), fm.height() + 22);
         const QImage legend = Heatmap::legend(metric, legendSize, f, QColor(0x23, 0x26, 0x29));
-        const QRect box(image.width() - legendSize.width() - 28, image.height() - legendSize.height() - 28, legendSize.width() + 16, legendSize.height() + 16);
+        // The caption says what the colours mean (metric, network, band), so the
+        // exported image can be read without the application.
+        const QString caption = fm.elidedText(m_heatmapPanel->caption(), Qt::ElideRight, legendSize.width());
+        const int captionHeight = fm.height() + 4;
+        const QRect box(image.width() - legendSize.width() - 28,
+                        image.height() - legendSize.height() - captionHeight - 28,
+                        legendSize.width() + 16,
+                        legendSize.height() + captionHeight + 16);
         p.setRenderHint(QPainter::Antialiasing);
         p.setPen(Qt::NoPen);
         p.setBrush(QColor(255, 255, 255, 230));
         p.drawRoundedRect(box, 6, 6);
-        p.drawImage(QRect(box.topLeft() + QPoint(8, 8), legendSize), legend);
+        p.setFont(f);
+        p.setPen(QColor(0x23, 0x26, 0x29));
+        p.drawText(QRect(box.left() + 8, box.top() + 8, legendSize.width(), fm.height()), Qt::AlignLeft | Qt::AlignVCenter, caption);
+        p.drawImage(QRect(box.topLeft() + QPoint(8, 8 + captionHeight), legendSize), legend);
     }
     if (!image.save(path)) {
         KMessageBox::error(this, i18n("Could not write %1.", path));
@@ -1420,8 +1506,8 @@ void MainWindow::exportPointsCsv()
     out << "point,x,y,time,ssid,bssid,frequency_mhz,channel,signal_dbm,associated\n";
     for (const auto &p : m_survey->points()) {
         for (const auto &s : p.samples) {
-            out << p.id << ',' << boundedRound(p.pos.x()) << ',' << boundedRound(p.pos.y()) << ',' << p.time.toString(Qt::ISODate) << ',' << csvField(s.ssid)
-                << ',' << csvField(s.bssid) << ',' << s.freqMhz << ',' << channelFromFrequency(s.freqMhz) << ',' << s.signalDbm << ','
+            out << p.id << ',' << boundedRound(p.pos.x()) << ',' << boundedRound(p.pos.y()) << ',' << withOffset(p.time).toString(Qt::ISODate) << ','
+                << csvField(s.ssid) << ',' << csvField(s.bssid) << ',' << s.freqMhz << ',' << channelFromFrequency(s.freqMhz) << ',' << s.signalDbm << ','
                 << (s.bssid == p.linkBssid ? "yes" : "no") << '\n';
         }
     }
@@ -1446,8 +1532,8 @@ void MainWindow::exportRoamingCsv()
     QTextStream out(&file);
     out << "time,from_bssid,to_bssid,auth_algorithm,duration_ms,authorized_ms,signal_before_dbm,signal_after_dbm,success,hard_roam,status,reason,note\n";
     for (const auto &r : m_roaming->roams()) {
-        out << QDateTime::fromMSecsSinceEpoch(r.timestampMs).toString(Qt::ISODateWithMs) << ',' << csvField(r.fromBssid) << ',' << csvField(r.toBssid) << ','
-            << csvField(r.methodLabel()) << ',' << r.durationMs << ',' << r.authorizedMs << ','
+        out << withOffset(QDateTime::fromMSecsSinceEpoch(r.timestampMs)).toString(Qt::ISODateWithMs) << ',' << csvField(r.fromBssid) << ','
+            << csvField(r.toBssid) << ',' << csvField(r.methodLabel()) << ',' << r.durationMs << ',' << r.authorizedMs << ','
             << (std::isnan(r.fromSignalDbm) ? QString() : QString::number(r.fromSignalDbm)) << ','
             << (std::isnan(r.toSignalDbm) ? QString() : QString::number(r.toSignalDbm)) << ',' << (r.success ? "yes" : "no") << ','
             << (r.hardRoam ? "yes" : "no") << ',' << r.statusCode << ',' << r.reasonCode << ',' << csvField(r.note) << '\n';

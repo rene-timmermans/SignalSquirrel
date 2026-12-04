@@ -25,9 +25,23 @@ struct SavedVariable {
 };
 // The environment before apply(); a function-local static, so nothing is
 // constructed before main().
+// Every variable apply() may change.
+constexpr const char *Touched[] = {"LANGUAGE",
+                                   "LC_MESSAGES",
+                                   "LC_ALL",
+                                   "LC_CTYPE",
+                                   "LC_NUMERIC",
+                                   "LC_TIME",
+                                   "LC_COLLATE",
+                                   "LC_MONETARY",
+                                   "LC_PAPER",
+                                   "LC_NAME",
+                                   "LC_ADDRESS",
+                                   "LC_TELEPHONE",
+                                   "LC_MEASUREMENT",
+                                   "LC_IDENTIFICATION"};
 struct SavedEnvironment {
-    SavedVariable language;
-    SavedVariable messages;
+    QList<std::pair<QString, SavedVariable>> variables;
 };
 SavedEnvironment &saved()
 {
@@ -118,8 +132,9 @@ void Language::setCurrent(const QString &code)
 void Language::apply()
 {
     if (!s_applied) {
-        saved().language = save("LANGUAGE");
-        saved().messages = save("LC_MESSAGES");
+        for (const char *name : Touched) {
+            saved().variables.append({QString::fromLatin1(name), save(name)});
+        }
         s_applied = true;
     }
     const QString code = current();
@@ -138,6 +153,17 @@ void Language::apply()
         const QString native = (code.contains(u'_') ? code : QLocale(code).name()) + u".UTF-8"_s;
         for (const QString &candidate : {native, u"en_US.UTF-8"_s}) {
             if (localeAvailable(candidate)) {
+                // LC_ALL=C overrides LC_MESSAGES. Spell it out per category
+                // instead, so only the messages change.
+                if (qEnvironmentVariableIsSet("LC_ALL")) {
+                    const QByteArray all = qgetenv("LC_ALL");
+                    for (const char *name : Touched) {
+                        if (std::strncmp(name, "LC_", 3) == 0 && std::strcmp(name, "LC_ALL") != 0) {
+                            qputenv(name, all);
+                        }
+                    }
+                    qunsetenv("LC_ALL");
+                }
                 qputenv("LC_MESSAGES", candidate.toLocal8Bit());
                 break;
             }
@@ -149,8 +175,9 @@ QProcessEnvironment Language::originalEnvironment()
 {
     QProcessEnvironment env = QProcessEnvironment::systemEnvironment();
     if (s_applied) {
-        restore(env, u"LANGUAGE"_s, saved().language);
-        restore(env, u"LC_MESSAGES"_s, saved().messages);
+        for (const auto &[name, variable] : std::as_const(saved().variables)) {
+            restore(env, name, variable);
+        }
     }
     return env;
 }

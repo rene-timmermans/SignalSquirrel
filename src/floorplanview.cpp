@@ -134,7 +134,13 @@ void FloorPlanView::updateCursor()
 void FloorPlanView::applyZoom(qreal factor)
 {
     const qreal current = transform().m11();
-    const qreal target = std::clamp(current * factor, 0.05, 16.0);
+    // A very large plan fits below 5 %; zooming in from there must not jump.
+    qreal minimum = 0.05;
+    const QRectF rect = m_scene->sceneRect();
+    if (!rect.isEmpty()) {
+        minimum = std::min(minimum, std::min(viewport()->width() / rect.width(), viewport()->height() / rect.height()));
+    }
+    const qreal target = std::clamp(current * factor, std::min(minimum, current), 16.0);
     scale(target / current, target / current);
     m_fitOnResize = false;
     Q_EMIT zoomChanged(target);
@@ -182,6 +188,10 @@ QImage FloorPlanView::renderComposite()
     f.setBold(true);
     p.setFont(f);
     for (const auto &m : std::as_const(m_markers)) {
+        if (m.pending) {
+            // A measurement in progress is not part of the result.
+            continue;
+        }
         p.setPen(QPen(QColor(0x23, 0x26, 0x29), 1.5));
         p.setBrush(m.color);
         p.drawEllipse(m.pos, MarkerRadius, MarkerRadius);

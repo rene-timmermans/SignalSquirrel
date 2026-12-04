@@ -96,13 +96,14 @@
 <li><b>Show</b> chooses what the colours mean:
 <ul>
 <li><i>Signal strength (best AP)</i>: the strongest access point at each spot. This is coverage.</li>
-<li><i>Roaming candidate (2nd best AP)</i>: the second strongest access point. A client can only roam smoothly where this is good as well. Spots with fewer than two access points count as -100 dBm.</li>
-<li><i>AP overlap (count above threshold)</i>: how many access points are at least as strong as the threshold. Two or more means redundancy and room to roam.</li>
+<li><i>Roaming candidate (2nd best AP)</i>: the second strongest access point in the same band as the strongest one. A client can only roam smoothly where this is good as well. Spots with fewer than two access points count as -100 dBm.</li>
+<li><i>AP overlap (count above threshold)</i>: how many access points are at least as strong as the threshold, in the band with the most. Two or more means redundancy and room to roam.</li>
 <li><i>Single access point (BSSID)</i>: the reach of one access point. Choose it under <b>Access point</b>, or double-click it on the Networks tab.</li>
 <li><i>Associated link</i>: the signal of the connection your laptop actually had at each spot.</li>
 </ul></li>
 <li><b>Network</b> limits the metrics to one SSID, or uses all networks.</li>
 <li><b>Band</b>: all bands, or only 2.4, 5 or 6 GHz.</li>
+<li>An access point counts once. Its 2.4, 5 and 6 GHz radios are different BSSIDs, but because candidates and overlap are compared within one band, a single access point is never its own roaming candidate. Several SSIDs on one radio also count once.</li>
 <li><b>Threshold</b> (-65 to -75 dBm, default -67 dBm): the minimum signal for voice quality. It is used for AP overlap and for the coverage findings on the Diagnostics tab.</li>
 <li><b>Opacity</b>: how strongly the heatmap covers the floor plan.</li>
 <li><b>Spread</b>: how far each measurement reaches, as a percentage of the floor plan's diagonal. Larger fills gaps, smaller is more honest when points are far apart.</li>

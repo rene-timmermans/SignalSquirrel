@@ -1,5 +1,37 @@
 # Changelog
 
+## 0.4.3 (2026-12-04)
+
+### Security
+
+- Network and device names are never rendered as rich text (labels, tooltips,
+  diagnostics, channel graph).
+
+### Fixed
+
+- Roam detection records only real roams: a timeout without progress, a leave
+  without a destination, a roam to the current BSSID and a disconnect from an unknown
+  access point are no longer counted. The SSID lookup is retried while it finds nothing.
+- WPA1 AKMs, FT-PSK-SHA384 and PSK-SHA384, the RSN default AKM and the FILS
+  authentication algorithms are recognised; 160 and 80+80 MHz widths are read correctly.
+- Wi-Fi adapters that are plugged in or removed are followed; a scan of a previous
+  interface is discarded.
+- No empty measurement point from stale scan results; file names with a dot get their
+  extension.
+- An access point counts once for roaming candidate, AP overlap and the roaming
+  findings: candidates and overlap are compared within one band, several SSIDs on one
+  radio are one access point.
+- Plural forms, numeric sorting in the point details, case insensitive sorting of
+  networks, network rows that keep their selection across scans, no pending marker in
+  an export, a caption and unit in the exported legend, zoom on very large plans,
+  signal chart clipping, legend redrawn on resize and theme change.
+- Device discovery on /31 networks, workstation names without the MAC address,
+  emoji in device names, Galaxy Book as a computer, Intelbras no longer as Intel.
+- Measurement times are saved in UTC; CSV exports include the UTC offset.
+- The chosen language also applies when `LC_ALL=C` is set.
+- Tests no longer touch the user configuration; the roaming fuzzer covers
+  disconnects by the access point.
+
 ## 0.4.2 (2026-12-04)
 
 ### Security

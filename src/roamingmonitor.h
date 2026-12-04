@@ -84,7 +84,10 @@ Q_SIGNALS:
 
 private:
     void poll();
-    void completeRoam(const QString &toBssid, qint64 now, qint64 wall, int statusCode);
+    // Records the roam, or only takes the new BSSID when there was nothing to
+    // roam from (the first connection). Returns whether a record was added.
+    bool completeRoam(const QString &toBssid, qint64 now, qint64 wall, int statusCode);
+    void resetAttempt();
     void checkSticky(qint64 now, qint64 wall);
     void noteAttemptProgress(qint64 now);
 
@@ -97,6 +100,7 @@ private:
     // some drivers need for it runs once per connection, not every poll.
     QString m_ssidBssid;
     int m_ssidFreqMhz = 0;
+    qint64 m_ssidLookupMs = 0; // monotonic time of the last lookup
     double m_lastGoodSignal = NAN;
 
     QList<SignalSample> m_samples;
@@ -119,6 +123,10 @@ private:
     int m_attemptReason = -1;
     QString m_attemptFrom;
     double m_attemptFromSignal = NAN;
+    // An Authenticate or Associate was seen: the client really tried to connect.
+    // A disconnect without that is no roam (Wi-Fi off, suspend, out of range).
+    bool m_attemptProgress = false;
+    int m_attemptStatus = -1; // first failing authentication status, -1 when none
 
     // Signal after a roam is taken from the first link sample of the new AP.
     int m_pendingSignalIndex = -1;

@@ -6,6 +6,7 @@
 
 #include <QCheckBox>
 #include <QComboBox>
+#include <QEvent>
 #include <QFormLayout>
 #include <QLabel>
 #include <QSlider>
@@ -120,6 +121,16 @@ double HeatmapPanel::coverageThreshold() const
     return m_threshold->currentData().toInt();
 }
 
+QString HeatmapPanel::caption() const
+{
+    QStringList parts{m_metric->currentText()};
+    if (m_network->isEnabled() && !m_network->currentText().isEmpty()) {
+        parts << m_network->currentText();
+    }
+    parts << m_band->currentText();
+    return parts.join(u" · "_s);
+}
+
 void HeatmapPanel::refreshNetworks()
 {
     const auto metric = Heatmap::Metric(m_metric->currentData().toInt());
@@ -177,6 +188,20 @@ void HeatmapPanel::updateVisibility()
     m_network->setEnabled(metric != Heatmap::Metric::LinkSignal);
     if (bssidMode != wasBssid || m_network->count() == 0) {
         refreshNetworks();
+    }
+}
+
+void HeatmapPanel::resizeEvent(QResizeEvent *event)
+{
+    QWidget::resizeEvent(event);
+    updateLegend();
+}
+
+void HeatmapPanel::changeEvent(QEvent *event)
+{
+    QWidget::changeEvent(event);
+    if (event->type() == QEvent::PaletteChange || event->type() == QEvent::FontChange || event->type() == QEvent::StyleChange) {
+        updateLegend();
     }
 }
 

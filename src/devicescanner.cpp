@@ -74,9 +74,11 @@ QString DeviceScanner::interfaceName() const
 
 bool DeviceScanner::start(const QString &interfaceName, QString *error)
 {
-    if (m_running) {
+    if (m_running && interfaceName == m_interface) {
         return true;
     }
+    stop(); // a scan of another interface is of no use any more
+
     const QNetworkInterface iface = QNetworkInterface::interfaceFromName(interfaceName);
     QNetworkAddressEntry entry;
     const QList<QNetworkAddressEntry> entries = iface.addressEntries();
@@ -260,6 +262,23 @@ void DeviceScanner::sendMdns()
     m_stepTimer.disconnect();
     connect(&m_stepTimer, &QTimer::timeout, this, &DeviceScanner::finish);
     m_stepTimer.start(m_mdnsWaitMs);
+}
+
+void DeviceScanner::stop()
+{
+    if (!m_running) {
+        return;
+    }
+    ++m_generation; // late reverse DNS answers belong to the abandoned scan
+    m_batchTimer.stop();
+    m_stepTimer.stop();
+    m_stepTimer.disconnect();
+    delete m_netbios;
+    delete m_multicast;
+    m_devices.clear();
+    m_running = false;
+    Q_EMIT devicesChanged();
+    Q_EMIT finished();
 }
 
 void DeviceScanner::finish()

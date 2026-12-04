@@ -78,11 +78,13 @@ extern "C" int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size)
         ev.reasonCode = s[3] & 0x3f;
         ev.authAlgorithm = (s[3] & 0x07) - 1;
         ev.timedOut = s[2] & 0x80;
+        ev.byAp = s[3] & 0x40; // the only bit of this byte that is otherwise unused
         monitor.handleMlmeEvent(ev);
     }
 
     for (const auto &r : monitor.roams()) {
-        if (r.durationMs < -1 || r.authorizedMs < -1) {
+        if (r.durationMs < -1 || r.authorizedMs < -1 || (r.success && r.fromBssid.isEmpty())) {
+            // A successful roam always starts at a known access point.
             // A negative duration other than the "unknown" marker is a logic error.
             __builtin_trap();
         }

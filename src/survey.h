@@ -47,6 +47,8 @@ public:
 
     const QList<MeasurementPoint> &points() const;
     int addPoint(const QPointF &pos, const QList<BssInfo> &scan, const StationInfo &link);
+    // Scan results recent enough to become samples of a measurement point.
+    static int usableSampleCount(const QList<BssInfo> &scan);
     void removePoint(int id);
     const MeasurementPoint *point(int id) const;
 

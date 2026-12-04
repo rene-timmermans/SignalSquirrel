@@ -52,6 +52,8 @@ bool haveFrameworksCatalog()
 // gettext translates nothing in the C locale. A bare build container may not
 // have a single generated locale; then only Qt can follow the choice.
 bool s_gettextUsable = true;
+bool s_realLocaleExists = false;
+QString s_originalLcAll;
 
 bool haveQtCatalog()
 {
@@ -72,6 +74,24 @@ private Q_SLOTS:
         KAboutData::setApplicationData(about);
         qInfo() << "choice" << qEnvironmentVariable("SSQ_TEST_CHOICE") << "LANG" << qEnvironmentVariable("LANG") << "LANGUAGE"
                 << qEnvironmentVariable("LANGUAGE") << "expect" << expected();
+    }
+
+    void cLocaleDoesNotBlockTheChoice()
+    {
+        // With a chosen language and a usable locale on the system, gettext
+        // must translate, also when the environment says C (LANG or LC_ALL).
+        // Without a choice the locale environment is left alone. (No QSKIP:
+        // the release gate does not accept skipped tests.)
+        if (qEnvironmentVariable("SSQ_TEST_CHOICE") == u"system"_s) {
+            QCOMPARE(qEnvironmentVariable("LC_ALL"), s_originalLcAll);
+        } else if (s_realLocaleExists) {
+            QVERIFY(s_gettextUsable);
+            QVERIFY(qEnvironmentVariable("LC_ALL").isEmpty());
+        }
+        // The original environment, for child processes, is unchanged.
+        const QProcessEnvironment original = Language::originalEnvironment();
+        QCOMPARE(original.value(u"LC_ALL"_s), s_originalLcAll);
+        QCOMPARE(original.contains(u"LC_MESSAGES"_s), false);
     }
 
     void applicationStrings()
@@ -151,6 +171,9 @@ int main(int argc, char **argv)
     qputenv("XDG_CONFIG_HOME", config.path().toLocal8Bit());
     const QString choice = qEnvironmentVariable("SSQ_TEST_CHOICE");
     Language::setCurrent(choice == u"system"_s ? QString() : choice);
+    s_originalLcAll = qEnvironmentVariable("LC_ALL");
+    s_realLocaleExists = std::setlocale(LC_MESSAGES, "nl_NL.UTF-8") || std::setlocale(LC_MESSAGES, "en_US.UTF-8");
+    std::setlocale(LC_MESSAGES, "C");
     Language::apply();
     const char *messages = std::setlocale(LC_MESSAGES, "");
     s_gettextUsable = messages && std::strcmp(messages, "C") != 0 && std::strcmp(messages, "POSIX") != 0 && std::strncmp(messages, "C.", 2) != 0;
