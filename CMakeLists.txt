@@ -1,6 +1,6 @@
 cmake_minimum_required(VERSION 3.22)
 
-project(signalsquirrel VERSION 0.4.2 LANGUAGES CXX)
+project(signalsquirrel VERSION 0.4.3 LANGUAGES CXX)
 
 set(QT_MIN_VERSION "6.8.0")
 set(KF_MIN_VERSION "6.11.0")

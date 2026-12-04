@@ -22,6 +22,18 @@
   </categories>
   <launchable type="desktop-id">com.infodatek.signalsquirrel.desktop</launchable>
   <releases>
+    <release version="0.4.3" date="2026-12-04">
+      <description>
+        <p>Fixes from a second code review.</p>
+        <ul>
+          <li>Network names are never shown as formatted text</li>
+          <li>Roams are detected more accurately</li>
+          <li>The heatmap counts an access point with several bands or SSIDs once</li>
+          <li>Wi-Fi adapters that are plugged in or removed are followed</li>
+          <li>Measurement times are correct in another time zone</li>
+        </ul>
+      </description>
+    </release>
     <release version="0.4.2" date="2026-12-04">
       <description>
         <p>Fixes from a code review.</p>
