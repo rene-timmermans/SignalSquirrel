@@ -2,6 +2,7 @@
 # the application, the unit tests, the integration tests and the fuzzers.
 add_library(signalsquirrel_core STATIC
     wifitypes.cpp
+    filenames.cpp
     ieparser.cpp
     nl80211.cpp
     scanner.cpp

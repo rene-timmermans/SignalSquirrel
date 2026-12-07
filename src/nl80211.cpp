@@ -15,6 +15,7 @@
 #include <cerrno>
 #include <cstring>
 #include <functional>
+#include <memory>
 #include <optional>
 #include <system_error>
 
@@ -93,7 +94,13 @@ public:
 
     bool isValid() const
     {
-        return m_sock && m_family >= 0;
+        return m_sock && m_family >= 0 && !m_broken;
+    }
+
+    // errno of the last refused request (0 when the kernel accepted it).
+    int lastErrno() const
+    {
+        return m_lastErrno;
     }
 
     using Handler = std::function<void(nlattr **tb)>;
@@ -165,9 +172,13 @@ public:
             },
             &ctx);
 
+        m_lastErrno = 0;
         int rc = nl_send_auto(m_sock, msg);
         nlmsg_free(msg);
         if (rc < 0) {
+            // The socket is reused: after a transport error it may hold part of
+            // a reply, so it must not serve the next request.
+            m_broken = true;
             nl_cb_put(cb);
             if (error) {
                 *error = QString::fromLocal8Bit(nl_geterror(rc));
@@ -176,7 +187,13 @@ public:
         }
         while (ctx.status > 0) {
             rc = nl_recvmsgs(m_sock, cb);
+            if (rc < 0 && ctx.status < 0) {
+                // The kernel refused the request; libnl reports that as a
+                // failure too, but the reply was read completely.
+                break;
+            }
             if (rc < 0) {
+                m_broken = true;
                 nl_cb_put(cb);
                 if (error) {
                     *error = QString::fromLocal8Bit(nl_geterror(rc));
@@ -186,6 +203,7 @@ public:
         }
         nl_cb_put(cb);
         if (ctx.status < 0) {
+            m_lastErrno = -ctx.status;
             if (error) {
                 *error = QString::fromStdString(std::generic_category().message(-ctx.status));
             }
@@ -197,7 +215,20 @@ public:
 private:
     nl_sock *m_sock = nullptr;
     int m_family = -1;
+    bool m_broken = false;
+    int m_lastErrno = 0;
 };
+
+// One connection per thread, kept for the next request: the roaming monitor
+// queries every 500 ms. Replaced when it failed or could not be opened.
+GenlSocket &sharedSocket()
+{
+    thread_local std::unique_ptr<GenlSocket> sock;
+    if (!sock || !sock->isValid()) {
+        sock = std::make_unique<GenlSocket>();
+    }
+    return *sock;
+}
 
 LinkRate rateFrom(nlattr *rateAttr)
 {
@@ -355,7 +386,7 @@ void Nl80211::Parse::stationAttrs(nlattr **tb, StationInfo &result)
 
 QList<WifiInterface> Nl80211::interfaces(QString *error, bool ssidFromScan)
 {
-    GenlSocket sock;
+    GenlSocket &sock = sharedSocket();
     QList<WifiInterface> result;
     sock.request(
         NL80211_CMD_GET_INTERFACE,
@@ -393,7 +424,7 @@ QString Nl80211::associatedSsid(int ifindex, int *freqMhz)
 
 QList<BssInfo> Nl80211::scanDump(int ifindex, QString *error)
 {
-    GenlSocket sock;
+    GenlSocket &sock = sharedSocket();
     QList<BssInfo> result;
     sock.request(
         NL80211_CMD_GET_SCAN,
@@ -410,7 +441,7 @@ QList<BssInfo> Nl80211::scanDump(int ifindex, QString *error)
 
 StationInfo Nl80211::station(int ifindex, QString *error)
 {
-    GenlSocket sock;
+    GenlSocket &sock = sharedSocket();
     StationInfo result;
     sock.request(
         NL80211_CMD_GET_STATION,
@@ -423,10 +454,14 @@ StationInfo Nl80211::station(int ifindex, QString *error)
     return result;
 }
 
-bool Nl80211::triggerScan(int ifindex, QString *error)
+bool Nl80211::triggerScan(int ifindex, QString *error, bool *busy)
 {
-    GenlSocket sock;
-    return sock.request(NL80211_CMD_TRIGGER_SCAN, 0, ifindex, [](nlattr **) { }, error);
+    GenlSocket &sock = sharedSocket();
+    const bool ok = sock.request(NL80211_CMD_TRIGGER_SCAN, 0, ifindex, [](nlattr **) { }, error);
+    if (busy) {
+        *busy = !ok && sock.lastErrno() == EBUSY;
+    }
+    return ok;
 }
 
 // ---------------------------------------------------------------------------
@@ -482,6 +517,13 @@ bool Nl80211Monitor::start(QString *error)
     m_notifier = new QSocketNotifier(nl_socket_get_fd(sk), QSocketNotifier::Read, this);
     connect(m_notifier, &QSocketNotifier::activated, this, &Nl80211Monitor::readSocket);
     return true;
+}
+
+void Nl80211Monitor::drain()
+{
+    if (m_sock) {
+        readSocket();
+    }
 }
 
 void Nl80211Monitor::readSocket()
