@@ -228,7 +228,7 @@ void ChannelGraph::paintEvent(QPaintEvent *)
     for (int i = 0; i < std::min<qsizetype>(3, m_best.size()); ++i) {
         const auto &c = m_best.at(i);
         // Only mark alternatives that are nearly as quiet as the best one.
-        if (i > 0 && c.interferenceDbm > m_best.first().interferenceDbm + 6) {
+        if (!ChannelPlan::isRecommended(m_best, i)) {
             continue;
         }
         const double x0 = xFor(c.span.lowMhz(), plot);

@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Opens the main window with a survey loaded and visits every page, so crashes
 // in widget code show up under ASan. Optional screenshots for visual review.
+#include "channelrating.h"
 #include "devicescanner.h"
 #include "devicesview.h"
 #include "floorplanview.h"
@@ -437,6 +438,40 @@ private Q_SLOTS:
         auto *select = qobject_cast<KSelectAction *>(window->actionCollection()->action(QStringLiteral("interface")));
         Q_EMIT select->indexTriggered(m_scanner->interface().ifindex == 4100 ? 1 : 0);
         QVERIFY(graph->visibleBssids().isEmpty());
+        discard(window);
+    }
+
+    void channelRatingListsCandidates()
+    {
+        // The rating table beside the spectrum shows every ranked channel in
+        // channel order, with the quietest one recommended.
+        m_ifaces = {fakeInterface(4100, "wlfake0")};
+        MainWindow *window = fakeWindow();
+        BssInfo busy;
+        busy.bssid = QStringLiteral("02:00:00:00:00:03");
+        busy.ssid = QStringLiteral("Busy");
+        busy.freqMhz = 2412;
+        busy.channel = 1;
+        busy.signalDbm = -40;
+        m_scanner->results = someResults() + QList<BssInfo>{busy};
+        finishScan(window, 4100);
+        auto *tabs = window->findChild<QTabWidget *>();
+        tabs->setCurrentIndex(tabIndex(tabs, "Channels"));
+        auto *rating = window->findChild<ChannelRatingView *>();
+        QVERIFY(rating);
+        QCOMPARE(rating->topLevelItemCount(), 3); // 2.4 GHz: 1, 6 and 11
+        QStringList channels;
+        for (int i = 0; i < 3; ++i) {
+            channels << rating->topLevelItem(i)->text(ChannelRatingView::ChannelColumn);
+        }
+        QCOMPARE(channels, (QStringList{QStringLiteral("1"), QStringLiteral("6"), QStringLiteral("11")}));
+        auto *one = rating->topLevelItem(0);
+        auto *eleven = rating->topLevelItem(2);
+        QCOMPARE(one->text(ChannelRatingView::CountColumn), QStringLiteral("2"));
+        QVERIFY(!one->data(ChannelRatingView::RatingColumn, ChannelRatingView::RecommendedRole).toBool());
+        QVERIFY(eleven->data(ChannelRatingView::RatingColumn, ChannelRatingView::RecommendedRole).toBool());
+        QCOMPARE(eleven->data(ChannelRatingView::RatingColumn, ChannelRatingView::StarsRole).toDouble(), 10.0);
+        snapshot(window, QStringLiteral("channel-rating"));
         discard(window);
     }
 

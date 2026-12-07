@@ -4,6 +4,7 @@
 #include "analysisview.h"
 #include "channelgraph.h"
 #include "channelplan.h"
+#include "channelrating.h"
 #include "devicesview.h"
 #include "diagnostics.h"
 #include "filenames.h"
@@ -651,8 +652,16 @@ QWidget *MainWindow::createChannelsPage()
     m_channelAdvice->setContentsMargins(8, 0, 8, 6);
     layout->addWidget(m_channelAdvice);
 
-    m_channelGraph = new ChannelGraph(page);
-    layout->addWidget(m_channelGraph, 1);
+    // The spectrum and, beside it, every candidate channel with its rating.
+    auto *split = new QSplitter(Qt::Horizontal, page);
+    m_channelGraph = new ChannelGraph(split);
+    m_channelRating = new ChannelRatingView(split);
+    split->addWidget(m_channelGraph);
+    split->addWidget(m_channelRating);
+    split->setStretchFactor(0, 3);
+    split->setStretchFactor(1, 1);
+    split->setChildrenCollapsible(false);
+    layout->addWidget(split, 1);
 
     connect(m_channelBand, &QComboBox::activated, this, [this] {
         m_channelBandChosen = true;
@@ -722,6 +731,7 @@ void MainWindow::refreshChannels()
     const auto ranked = ChannelPlan::rank(m_lastScan, band, width);
     m_channelGraph->setHighlightedSsid(m_channelHighlight->currentData().toString());
     m_channelGraph->setRecommendations(ranked);
+    m_channelRating->setCandidates(ranked, band, width);
 
     if (ranked.isEmpty()) {
         m_channelAdvice->setText(i18n("No %1 MHz channels available in this band.", width));

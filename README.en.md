@@ -49,6 +49,7 @@ your connection roams from one access point to the next, with 802.11k, 802.11v a
   channel really occupies, as high as its signal, with a colour per SSID.
 - Advice on the least used channels for the channel width you want to use. In 2.4 GHz only 1, 6 and 11, in
   6 GHz only the preferred scanning channels; DFS channels are marked.
+- Channel rating beside the graph: every channel with 0 to 10 stars, the number of access points and the interference.
 
 **Time Graph**
 - The signal of every access point in a band over the last minutes up to an hour, one line per access point.

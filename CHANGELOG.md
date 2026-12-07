@@ -8,6 +8,9 @@
   per access point, coloured by SSID like the Channels page. While the page is shown
   and not paused it scans every 5 seconds; a legend entry can be clicked to highlight
   a line. The history covers the last hour and starts over on another interface.
+- Channel rating on the Channels page: every channel the advice considers, with
+  0 to 10 stars, the number of overlapping access points and the interference.
+  Green stars mark the same recommended channels as the graph.
 
 ## 0.4.4 (2026-12-07)
 

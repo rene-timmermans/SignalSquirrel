@@ -31,6 +31,7 @@ class KToggleAction;
 class AnalysisView;
 class DevicesView;
 class ChannelGraph;
+class ChannelRatingView;
 class FloorPlanView;
 class HeatmapPanel;
 class NetworkModel;
@@ -175,6 +176,7 @@ private:
     QLabel *m_linkSummary;
     QTreeWidget *m_diagnostics;
     ChannelGraph *m_channelGraph;
+    ChannelRatingView *m_channelRating = nullptr;
     QComboBox *m_channelBand;
     QComboBox *m_channelWidth;
     QComboBox *m_channelHighlight;

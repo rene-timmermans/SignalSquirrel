@@ -50,6 +50,7 @@ ene access point naar het andere roamt, met 802.11k, 802.11v en 802.11r.
   die zijn (brede) kanaal echt beslaat, zo hoog als zijn signaal, met een eigen kleur per SSID.
 - Advies voor de minst gebruikte kanalen bij de kanaalbreedte die je wilt gebruiken. In 2,4 GHz alleen 1, 6
   en 11, in 6 GHz alleen de preferred scanning channels; DFS-kanalen worden gemarkeerd.
+- Kanaalbeoordeling naast de grafiek: elk kanaal met 0 tot 10 sterren, het aantal access points en de storing.
 
 **Tijdgrafiek**
 - Het signaal van elk access point in een band over de laatste minuten tot een uur, een lijn per access point.

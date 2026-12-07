@@ -181,6 +181,15 @@
 <li>Channels 52 to 144 are marked <b>DFS</b>: an access point must listen for radar for up to a minute before transmitting there and must move when it detects radar.</li>
 </ul>
 
+<p><b>Channel Rating</b>, the table beside the graph, lists every channel (or channel block) the advice considers, in channel order. Click a column header to sort differently.</p>
+<ul>
+<li><b>Stars</b>: ten stars is a free channel. Every 7 dB of interference costs a star: about five stars at -65 dBm, none at -30 dBm or stronger. Green stars mark the recommended channels, the same ones as the green bands in the graph.</li>
+<li><b>Channel</b>: the primary channel, or for 40, 80 and 160 MHz the first and last channel of the block. DFS channels say so.</li>
+<li><b>Access Points</b>: how many access points overlap the channel, including weak ones.</li>
+<li><b>Interference</b>: the signal of those access points added up, weighted by how much they overlap, or <i>free</i>.</li>
+</ul>
+<p>Your own access point counts as well: the channel it is on usually gets few stars. Look at the other access points on that channel to decide whether moving is worth it.</p>
+
 <h2><a name="ch-timegraph">10. Time Graph: signal over time</a></h2>
 <p>A line per access point showing its signal over the last minutes, like the time graph of a Wi-Fi analyser app. Use it to see whether a signal is steady or jumps around, for example while you walk around or move the access point.</p>
 <ul>

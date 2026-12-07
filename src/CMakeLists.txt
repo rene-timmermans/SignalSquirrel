@@ -38,6 +38,7 @@ add_library(signalsquirrel_ui STATIC
     signalchart.cpp
     heatmappanel.cpp
     channelgraph.cpp
+    channelrating.cpp
     timegraph.cpp
     analysisview.cpp
     devicesview.cpp
