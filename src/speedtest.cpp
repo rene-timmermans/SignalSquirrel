@@ -49,6 +49,11 @@ QNetworkRequest makeRequest(const QUrl &url)
     // hand, Qt does not decompress), and no hint of the user's language.
     request.setRawHeader("Accept-Encoding", "identity");
     request.setRawHeader("Accept-Language", "en");
+    // No cookies: a test needs none, and a server must not recognise the
+    // previous test by them (Cloudflare kept answering 429 for a whole
+    // session once it had limited one test).
+    request.setAttribute(QNetworkRequest::CookieLoadControlAttribute, QNetworkRequest::Manual);
+    request.setAttribute(QNetworkRequest::CookieSaveControlAttribute, QNetworkRequest::Manual);
     // A redirect would add a hop to the ping or send the traffic elsewhere.
     request.setAttribute(QNetworkRequest::RedirectPolicyAttribute, QNetworkRequest::ManualRedirectPolicy);
     return request;
@@ -346,6 +351,8 @@ void SpeedTest::start(const SpeedTestServer &server, const SpeedTestResult &cont
         m_result.routeInterface = defaultRouteInterfaces().value(0);
     }
     m_lastError.clear();
+    // Every test starts on new connections, as after a restart of the app.
+    m_nam->clearConnectionCache();
     resolveRoute();
     startPing();
 }
@@ -402,6 +409,10 @@ bool SpeedTest::succeeded(QNetworkReply *reply, QString *error) const
     // The status code says more than Qt's error text, which repeats the
     // server's own reason phrase.
     const int status = reply->attribute(QNetworkRequest::HttpStatusCodeAttribute).toInt();
+    if (status == 429) {
+        *error = i18n("HTTP status 429: the server limits how often you can test; try again in a few minutes");
+        return false;
+    }
     if (status != 0 && (status < 200 || status > 299)) {
         *error = i18n("HTTP status %1", status);
         return false;

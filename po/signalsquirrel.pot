@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: signalsquirrel\n"
 "Report-Msgid-Bugs-To: rene.timmermans@gmail.com\n"
-"POT-Creation-Date: 2026-12-07 18:12+0100\n"
+"POT-Creation-Date: 2026-12-07 19:23+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -18,22 +18,22 @@ msgstr ""
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=INTEGER; plural=EXPRESSION;\n"
 
-#: /tmp/tmp.GNVDk76JvJ/rc.cpp:1
+#: /tmp/tmp.H5CjF0LI95/rc.cpp:1
 #, kde-format
 msgid "&Export"
 msgstr ""
 
-#: /tmp/tmp.GNVDk76JvJ/rc.cpp:2
+#: /tmp/tmp.H5CjF0LI95/rc.cpp:2
 #, kde-format
 msgid "&Survey"
 msgstr ""
 
-#: /tmp/tmp.GNVDk76JvJ/rc.cpp:3
+#: /tmp/tmp.H5CjF0LI95/rc.cpp:3
 #, kde-format
 msgid "&Roaming"
 msgstr ""
 
-#: /tmp/tmp.GNVDk76JvJ/rc.cpp:4
+#: /tmp/tmp.H5CjF0LI95/rc.cpp:4
 #, kde-format
 msgid "Main Toolbar"
 msgstr ""
@@ -2278,59 +2278,66 @@ msgctxt "@label axis"
 msgid "now"
 msgstr ""
 
-#: src/speedtest.cpp:105
+#: src/speedtest.cpp:111
 #, kde-format
 msgid "%1 did not answer the ping in time."
 msgstr ""
 
-#: src/speedtest.cpp:405
+#: src/speedtest.cpp:413
+#, kde-format
+msgid ""
+"HTTP status 429: the server limits how often you can test; try again in a "
+"few minutes"
+msgstr ""
+
+#: src/speedtest.cpp:417
 #, kde-format
 msgid "HTTP status %1"
 msgstr ""
 
-#: src/speedtest.cpp:413
+#: src/speedtest.cpp:425
 #, kde-format
 msgid "no HTTP answer"
 msgstr ""
 
-#: src/speedtest.cpp:459
+#: src/speedtest.cpp:471
 #, kde-format
 msgid "%1 answered the ping with unexpected data."
 msgstr ""
 
-#: src/speedtest.cpp:463
+#: src/speedtest.cpp:475
 #, kde-format
 msgid "Could not reach %1: %2"
 msgstr ""
 
-#: src/speedtest.cpp:542
+#: src/speedtest.cpp:554
 #, kde-format
 msgid "unexpected data in the answer"
 msgstr ""
 
-#: src/speedtest.cpp:544
+#: src/speedtest.cpp:556
 #, kde-format
 msgid "the server sent no data"
 msgstr ""
 
-#: src/speedtest.cpp:583
+#: src/speedtest.cpp:595
 #, kde-format
 msgctxt "@info speed test direction"
 msgid "download"
 msgstr ""
 
-#: src/speedtest.cpp:583
+#: src/speedtest.cpp:595
 #, kde-format
 msgctxt "@info speed test direction"
 msgid "upload"
 msgstr ""
 
-#: src/speedtest.cpp:584
+#: src/speedtest.cpp:596
 #, kde-format
 msgid "No data was transferred to or from %1."
 msgstr ""
 
-#: src/speedtest.cpp:586
+#: src/speedtest.cpp:598
 #, kde-format
 msgctxt "@info speed test failure: direction, server, reason"
 msgid "The %1 test failed: %2 answered with an error (%3)."

@@ -151,6 +151,35 @@ private Q_SLOTS:
         QVERIFY(failed.at(0).at(0).toString().contains(u"127.0.0.1"_s));
     }
 
+    void rateLimitIsExplained()
+    {
+        TestHttpServer server;
+        server.status = 429;
+        SpeedTest test;
+        quick(test);
+        QSignalSpy failed(&test, &SpeedTest::failed);
+        test.start(SpeedTestServer::libreSpeed(server.baseUrl()));
+        QVERIFY(failed.wait(10000));
+        const QString message = failed.at(0).at(0).toString();
+        QVERIFY2(message.contains(u"429"_s) && message.contains(u"try again"_s), qPrintable(message));
+    }
+
+    void noCookiesBetweenTests()
+    {
+        // Cookies from one test must not reach the server in the next one,
+        // and every test opens new connections.
+        TestHttpServer server;
+        SpeedTest test;
+        quick(test);
+        for (int run = 0; run < 2; ++run) {
+            QSignalSpy done(&test, &SpeedTest::finished);
+            test.start(SpeedTestServer::libreSpeed(server.baseUrl()));
+            QVERIFY(done.wait(15000));
+        }
+        QVERIFY(server.requests > 4);
+        QCOMPARE(server.requestsWithCookie, 0);
+    }
+
     void unreachableServerFails()
     {
         quint16 port = 0;
