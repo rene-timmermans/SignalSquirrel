@@ -11,7 +11,12 @@ class ChannelRatingView : public QTreeWidget
 {
     Q_OBJECT
 public:
-    enum Column { RatingColumn, ChannelColumn, CountColumn, InterferenceColumn };
+    enum Column {
+        RatingColumn,
+        ChannelColumn,
+        CountColumn,
+        InterferenceColumn
+    };
     // Item data roles of the rating column.
     static constexpr int StarsRole = Qt::UserRole;
     static constexpr int RecommendedRole = Qt::UserRole + 1;
