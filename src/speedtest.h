@@ -83,7 +83,7 @@ public:
     void setPingDeadlineMs(int ms);
 
     // Largest body accepted in answer to a ping or an upload.
-    static constexpr qint64 MaxSmallBody = 64 * 1024;
+    static constexpr qint64 MaxSmallBody = qint64(64) * 1024;
 
     // Fields other than the measurements are copied into the result.
     void start(const SpeedTestServer &server, const SpeedTestResult &context = {});

@@ -27,7 +27,7 @@ constexpr int PingTimeoutMs = 5000;
 constexpr int SampleIntervalMs = 200;
 // Download replies keep at most this much unread: back-pressure instead of
 // letting Qt queue data while the GUI thread is busy.
-constexpr qint64 DownloadReadBuffer = 256 * 1024;
+constexpr qint64 DownloadReadBuffer = qint64(256) * 1024;
 
 QUrl withCacheBuster(QUrl url)
 {
