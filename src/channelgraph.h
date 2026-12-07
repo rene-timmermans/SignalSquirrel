@@ -24,6 +24,8 @@ public:
 
     // Colour used for an SSID in the current view; shared with the highlight legend.
     QColor colorForSsid(const QString &ssid) const;
+    // The qualitative palette behind it, also used by the time graph.
+    static QColor seriesColor(int index);
 
     QSize sizeHint() const override;
     QSize minimumSizeHint() const override;

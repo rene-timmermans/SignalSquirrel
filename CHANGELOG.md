@@ -1,5 +1,14 @@
 # Changelog
 
+## Unreleased
+
+### Added
+
+- Time Graph page: the signal of every access point in a band over time, one line
+  per access point, coloured by SSID like the Channels page. While the page is shown
+  and not paused it scans every 5 seconds; a legend entry can be clicked to highlight
+  a line. The history covers the last hour and starts over on another interface.
+
 ## 0.4.4 (2026-12-07)
 
 ### Fixed

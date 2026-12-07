@@ -10,6 +10,7 @@
 #include "nl80211.h"
 #include "scanner.h"
 #include "survey.h"
+#include "timegraph.h"
 
 #include <KAboutData>
 #include <KActionCollection>
@@ -33,6 +34,8 @@
 #include <QTemporaryDir>
 #include <QTest>
 #include <QTextDocument>
+#include <QTimer>
+#include <QToolButton>
 
 // Stands in for the Wi-Fi hardware: a scan starts nowhere and ends when the
 // test sends the monitor's "results ready" for the interface. Everything else
@@ -386,6 +389,54 @@ private Q_SLOTS:
         finishScan(window, other); // the scan started for the new interface
         QVERIFY(!m_scanner->isScanning());
         QCOMPARE(survey->points().size(), 2);
+        discard(window);
+    }
+
+    void timeGraphFollowsScans()
+    {
+        // The Time Graph page adds a point per scan, scans on its own only
+        // while it is shown and not paused, and starts over on another adapter.
+        m_ifaces = {fakeInterface(4100, "wlfake0"), fakeInterface(4101, "wlfake1")};
+        MainWindow *window = fakeWindow();
+        finishScan(window, m_scanner->interface().ifindex);
+        auto *tabs = window->findChild<QTabWidget *>();
+        auto *graph = window->findChild<TimeGraph *>();
+        auto *live = window->findChild<QTimer *>(QStringLiteral("liveScanTimer"));
+        auto *pause = window->findChild<QToolButton *>(QStringLiteral("timePause"));
+        QVERIFY(graph && live && pause);
+        QVERIFY(graph->visibleBssids().isEmpty());
+        QVERIFY(!live->isActive());
+
+        m_scanner->results = someResults();
+        int starts = m_scanner->starts;
+        tabs->setCurrentIndex(tabIndex(tabs, "Time Graph"));
+        QVERIFY(live->isActive());
+        QCOMPARE(m_scanner->starts, starts + 1); // the first point straight away
+        finishScan(window, m_scanner->interface().ifindex);
+        QCOMPARE(graph->visibleBssids(), QStringList{QStringLiteral("02:00:00:00:00:02")});
+        snapshot(window, QStringLiteral("time-graph"));
+
+        starts = m_scanner->starts;
+        QSignalSpy fired(live, &QTimer::timeout);
+        live->setInterval(10);
+        QVERIFY(fired.wait(2000));
+        live->stop(); // no further scans while the test continues
+        QCOMPARE(m_scanner->starts, starts + 1);
+        finishScan(window, m_scanner->interface().ifindex);
+
+        pause->setChecked(true);
+        QVERIFY(!live->isActive());
+        QVERIFY(graph->isPaused());
+        pause->setChecked(false);
+        QVERIFY(live->isActive());
+        tabs->setCurrentIndex(0);
+        QVERIFY(!live->isActive());
+
+        // Another adapter: the lines of the first one are gone.
+        m_scanner->results = {};
+        auto *select = qobject_cast<KSelectAction *>(window->actionCollection()->action(QStringLiteral("interface")));
+        Q_EMIT select->indexTriggered(m_scanner->interface().ifindex == 4100 ? 1 : 0);
+        QVERIFY(graph->visibleBssids().isEmpty());
         discard(window);
     }
 

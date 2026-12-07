@@ -51,6 +51,10 @@ ene access point naar het andere roamt, met 802.11k, 802.11v en 802.11r.
 - Advies voor de minst gebruikte kanalen bij de kanaalbreedte die je wilt gebruiken. In 2,4 GHz alleen 1, 6
   en 11, in 6 GHz alleen de preferred scanning channels; DFS-kanalen worden gemarkeerd.
 
+**Tijdgrafiek**
+- Het signaal van elk access point in een band over de laatste minuten tot een uur, een lijn per access point.
+  Zolang de pagina open staat, scant SignalSquirrel elke 5 seconden; pauzeren zet de grafiek stil.
+
 **Roaming**
 - Live signaalgrafiek van je verbinding, met elke roam erin gemarkeerd.
 - Elke roam vastgelegd uit de gebeurtenissen van de Linux-kernel: van welk naar welk access point, de

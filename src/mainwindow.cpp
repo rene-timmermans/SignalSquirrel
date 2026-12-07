@@ -18,6 +18,7 @@
 #include "scanner.h"
 #include "signalchart.h"
 #include "survey.h"
+#include "timegraph.h"
 
 #include <KActionCollection>
 #include <KBusyIndicatorWidget>
@@ -54,6 +55,7 @@
 #include <QTabWidget>
 #include <QTextDocument>
 #include <QTextStream>
+#include <QToolButton>
 #include <QTreeView>
 #include <QTreeWidget>
 #include <QVBoxLayout>
@@ -63,6 +65,8 @@ using namespace Qt::StringLiterals;
 namespace
 {
 constexpr int AutoScanIntervalMs = 15000;
+// While the time graph is shown: a point every few seconds, with room for the scan itself.
+constexpr int LiveScanIntervalMs = 5000;
 const auto SurveyFilter = []() {
     return i18n("SignalSquirrel Survey (*.ssq)");
 };
@@ -178,6 +182,8 @@ MainWindow::MainWindow(const Backend &backend, QWidget *parent)
     m_surveyPage = createSurveyPage();
     m_tabs->addTab(m_surveyPage, QIcon::fromTheme(u"map-flat"_s), i18nc("@title:tab", "Site Survey"));
     m_tabs->addTab(createChannelsPage(), QIcon::fromTheme(u"office-chart-area"_s), i18nc("@title:tab", "Channels"));
+    m_timePage = createTimeGraphPage();
+    m_tabs->addTab(m_timePage, QIcon::fromTheme(u"office-chart-line"_s), i18nc("@title:tab", "Time Graph"));
     m_tabs->addTab(createRoamingPage(), QIcon::fromTheme(u"network-wireless-hotspot"_s), i18nc("@title:tab", "Roaming"));
     m_tabs->addTab(createDiagnosticsPage(), QIcon::fromTheme(u"tools-report-bug"_s), i18nc("@title:tab", "Diagnostics"));
     layout->addWidget(m_tabs);
@@ -745,6 +751,125 @@ void MainWindow::refreshChannels()
     m_channelAdvice->setText(advice);
 }
 
+QWidget *MainWindow::createTimeGraphPage()
+{
+    auto *page = new QWidget(this);
+    auto *layout = new QVBoxLayout(page);
+    layout->setContentsMargins(0, 0, 0, 0);
+    layout->setSpacing(0);
+
+    auto *row = new QHBoxLayout;
+    row->setContentsMargins(6, 6, 6, 6);
+    m_timeBand = new QComboBox(page);
+    m_timeBand->setObjectName(u"timeBand"_s);
+    m_timeBand->addItem(u"2.4 GHz"_s, int(Band::Band24));
+    m_timeBand->addItem(u"5 GHz"_s, int(Band::Band5));
+    m_timeBand->addItem(u"6 GHz"_s, int(Band::Band6));
+    auto *span = new QComboBox(page);
+    const QList<int> spans{60, 300, 900, 3600};
+    for (int sec : spans) {
+        span->addItem(sec < 3600 ? i18np("%1 minute", "%1 minutes", sec / 60) : i18np("%1 hour", "%1 hours", sec / 3600), sec);
+    }
+    span->setCurrentIndex(1);
+    auto *hidden = new QCheckBox(i18nc("@option:check", "Show hidden networks"), page);
+    hidden->setChecked(true);
+    m_timePause = new QToolButton(page);
+    m_timePause->setObjectName(u"timePause"_s);
+    m_timePause->setCheckable(true);
+    m_timePause->setToolButtonStyle(Qt::ToolButtonTextBesideIcon);
+    m_timePause->setIcon(QIcon::fromTheme(u"media-playback-pause"_s));
+    m_timePause->setText(i18nc("@action:button", "Pause"));
+    m_timePause->setToolTip(i18n("Stop scanning and freeze the graph. While this page is shown and not paused, SignalSquirrel scans every %1 seconds; each scan briefly takes the adapter off its channel.",
+                                 LiveScanIntervalMs / 1000));
+    auto *clear = new QToolButton(page);
+    clear->setToolButtonStyle(Qt::ToolButtonTextBesideIcon);
+    clear->setIcon(QIcon::fromTheme(u"edit-clear-history"_s));
+    clear->setText(i18nc("@action:button", "Clear"));
+
+    auto addLabeled = [&](const QString &text, QWidget *w) {
+        auto *label = new QLabel(text, page);
+        label->setBuddy(w);
+        row->addWidget(label);
+        row->addWidget(w);
+        row->addSpacing(12);
+    };
+    addLabeled(i18nc("@label:listbox", "Band:"), m_timeBand);
+    addLabeled(i18nc("@label:listbox", "Time span:"), span);
+    row->addWidget(hidden);
+    row->addStretch();
+    row->addWidget(m_timePause);
+    row->addWidget(clear);
+    layout->addLayout(row);
+
+    m_timeGraph = new TimeGraph(&m_history, page);
+    layout->addWidget(m_timeGraph, 1);
+
+    m_liveScanTimer = new QTimer(this);
+    m_liveScanTimer->setObjectName(u"liveScanTimer"_s);
+    m_liveScanTimer->setInterval(LiveScanIntervalMs);
+    connect(m_liveScanTimer, &QTimer::timeout, this, [this] {
+        if (!m_scanner->isScanning() && !m_measurementPending) {
+            m_scanner->requestScan();
+        }
+    });
+
+    connect(m_timeBand, &QComboBox::activated, this, [this] {
+        m_timeBandChosen = true;
+        refreshTimeGraph();
+    });
+    connect(span, &QComboBox::currentIndexChanged, this, [this, span] {
+        m_timeGraph->setWindowSeconds(span->currentData().toInt());
+        refreshTimeGraph();
+    });
+    connect(hidden, &QCheckBox::toggled, m_timeGraph, &TimeGraph::setShowHidden);
+    connect(m_timePause, &QToolButton::toggled, this, [this](bool paused) {
+        m_timeGraph->setPaused(paused);
+        m_timePause->setIcon(QIcon::fromTheme(paused ? u"media-playback-start"_s : u"media-playback-pause"_s));
+        m_timePause->setText(paused ? i18nc("@action:button", "Resume") : i18nc("@action:button", "Pause"));
+        updateLiveScan();
+    });
+    connect(clear, &QToolButton::clicked, this, [this] {
+        m_history.clear();
+        refreshTimeGraph();
+    });
+    return page;
+}
+
+void MainWindow::refreshTimeGraph()
+{
+    const qint64 from = QDateTime::currentMSecsSinceEpoch() - SignalHistory::MaxAgeMs;
+    if (!m_timeBandChosen) {
+        for (const auto &b : std::as_const(m_lastScan)) {
+            if (b.associated) {
+                const int idx = m_timeBand->findData(int(b.band()));
+                if (idx >= 0) {
+                    m_timeBand->setCurrentIndex(idx);
+                }
+            }
+        }
+    }
+    for (int i = 0; i < m_timeBand->count(); ++i) {
+        const auto bnd = Band(m_timeBand->itemData(i).toInt());
+        const QString name = bnd == Band::Band24 ? u"2.4 GHz"_s : (bnd == Band::Band5 ? u"5 GHz"_s : u"6 GHz"_s);
+        m_timeBand->setItemText(i, i18ncp("@item:inlistbox band (network count)", "%2 (%1 network)", "%2 (%1 networks)", m_history.countInBand(bnd, from), name));
+    }
+    m_timeGraph->setBand(Band(m_timeBand->currentData().toInt()));
+}
+
+// Scan on a short interval only while the time graph is looked at.
+void MainWindow::updateLiveScan()
+{
+    const bool live = m_tabs->currentWidget() == m_timePage && !m_timePause->isChecked();
+    if (live && !m_liveScanTimer->isActive()) {
+        m_liveScanTimer->start();
+        if (!m_scanner->isScanning() && !m_measurementPending && m_scanner->interface().ifindex > 0) {
+            m_scanner->requestScan();
+        }
+    } else if (!live) {
+        m_liveScanTimer->stop();
+    }
+}
+
 QWidget *MainWindow::createDiagnosticsPage()
 {
     auto *page = new QWidget(this);
@@ -813,6 +938,7 @@ void MainWindow::createDocks()
 
     connect(m_tabs, &QTabWidget::currentChanged, this, &MainWindow::updateSurveyDocks);
     connect(m_tabs, &QTabWidget::currentChanged, this, &MainWindow::updateAnalysis);
+    connect(m_tabs, &QTabWidget::currentChanged, this, &MainWindow::updateLiveScan);
     // The device scan sends a packet to every address of the subnet; only
     // when the user opens the page, and again on request.
     connect(m_tabs, &QTabWidget::currentChanged, this, [this] {
@@ -943,6 +1069,10 @@ void MainWindow::selectInterface(const WifiInterface &iface)
     m_lastScan = m_scanner->cachedResults(&error);
     m_networkModel->setResults(m_lastScan);
     refreshChannels();
+    // Lines of another adapter would mix two places or two antennas.
+    m_history.clear();
+    m_history.addScan(m_lastScan, QDateTime::currentMSecsSinceEpoch());
+    refreshTimeGraph();
     m_roaming->setLatestScan(m_lastScan);
     refreshDiagnostics();
     // The kernel cache usually only holds the associated BSS; get a full picture.
@@ -1228,6 +1358,8 @@ void MainWindow::onScanFinished(const QList<BssInfo> &results, bool fresh)
     m_lastScan = results;
     m_networkModel->setResults(results);
     refreshChannels();
+    m_history.addScan(results, QDateTime::currentMSecsSinceEpoch());
+    refreshTimeGraph();
     m_roaming->setLatestScan(results);
     updateAnalysis();
     m_statusScan->setText(i18ncp("@info:status", "%1 access point", "%1 access points", results.size()));
