@@ -20,7 +20,7 @@ jobs:
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
       - run: python3 scripts/test_release.py
-      - run: for f in scripts/package.sh scripts/container-package.sh; do bash -n "$f"; done
+      - run: for f in scripts/*.sh scripts/acceptance/*.sh; do bash -n "$f"; done
   package:
     needs: release-gate-tests
     runs-on: ubuntu-24.04

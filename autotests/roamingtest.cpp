@@ -11,6 +11,45 @@ const QString B = QStringLiteral("02:00:00:00:00:0b");
 constexpr qint64 T0 = 1'700'000'000'000;
 }
 
+// The kernel side of RoamingMonitor::poll(), for a driver that does not report
+// the SSID of the connection (SSQ-006).
+class FakeKernelMonitor : public RoamingMonitor
+{
+public:
+    StationInfo station;
+    QString ssidAnswer;
+    mutable int lookups = 0;
+    qint64 now = 1000000;
+
+    void pollOnce()
+    {
+        poll();
+    }
+
+protected:
+    StationInfo readStation() const override
+    {
+        return station;
+    }
+    QList<WifiInterface> readInterfaces() const override
+    {
+        WifiInterface iface;
+        iface.ifindex = 3;
+        iface.name = QStringLiteral("wlan0");
+        return {iface}; // no SSID from the driver
+    }
+    QString lookupSsid(int *freqMhz) const override
+    {
+        ++lookups;
+        *freqMhz = 5180;
+        return ssidAnswer;
+    }
+    qint64 clockMs() const override
+    {
+        return now;
+    }
+};
+
 class RoamingTest : public QObject
 {
     Q_OBJECT
@@ -61,6 +100,53 @@ private Q_SLOTS:
         iface.ssid = QStringLiteral("Lab");
         monitor->setInterface(iface);
         station(A, -60, T0);
+    }
+
+    void ssidLookupIsRetriedWhileEmpty()
+    {
+        // Review N2: an empty lookup is tried again after a few seconds;
+        // review B16: not on every 500 ms poll, and not again once found.
+        FakeKernelMonitor m;
+        m.setPollingEnabled(false);
+        WifiInterface iface;
+        iface.ifindex = 3;
+        m.setInterface(iface);
+        m.station.valid = true;
+        m.station.bssid = A;
+
+        m.pollOnce();
+        QCOMPARE(m.lookups, 1);
+        QVERIFY(m.currentSsid().isEmpty());
+        m.now += 500;
+        m.pollOnce();
+        QCOMPARE(m.lookups, 1); // not every poll
+        m.now += 5000;
+        m.ssidAnswer = QStringLiteral("Lab");
+        m.pollOnce();
+        QCOMPARE(m.lookups, 2);
+        QCOMPARE(m.currentSsid(), QStringLiteral("Lab"));
+        m.now += 60000;
+        m.pollOnce();
+        QCOMPARE(m.lookups, 2); // found: no more lookups for this BSS
+
+        m.station.bssid = B; // roamed: look up again
+        m.pollOnce();
+        QCOMPARE(m.lookups, 3);
+
+        m.station = StationInfo(); // disconnected: SSID gone
+        m.pollOnce();
+        QVERIFY(m.currentSsid().isEmpty());
+    }
+
+    void eventListIsBounded()
+    {
+        // Review B16: the event list does not grow without limit; the newest stay.
+        constexpr int Limit = 20000; // RoamingMonitor's MaxEvents
+        for (int i = 0; i < Limit + 150; ++i) {
+            sendEvent(MlmeEvent::ChannelSwitch, A, T0 + i);
+        }
+        QCOMPARE(monitor->events().size(), Limit);
+        QCOMPARE(monitor->events().constLast().timestampMs, T0 + Limit + 149);
     }
 
     void fastTransitionRoam()
