@@ -302,6 +302,8 @@ def verify_ci(dist):
         previous = gui['previous_installer']
         if digest(folder / previous['asset']) != previous['sha256']:
             raise ValueError(f'{target}: previous installer checksum mismatch')
+        if previous['sha256'] != matrix['acceptance'].get('previous_sha256', {}).get(target):
+            raise ValueError(f'{target}: previous installer does not match the pinned checksum')
         for phase in ('clean', 'previous', 'upgrade'):
             observed = gui['phases'][phase]
             if observed['mode'] != 'container-x11' or observed['uid'] <= 0:

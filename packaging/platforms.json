@@ -78,6 +78,11 @@
       "debian": "signalsquirrel_0.4.2-1.debian13_amd64.deb",
       "ubuntu": "signalsquirrel_0.4.2-1.ubuntu26.04_amd64.deb",
       "fedora": "signalsquirrel-0.4.2-1.fc45.x86_64.rpm"
+    },
+    "previous_sha256": {
+      "debian": "2067577a75e2a879071d0ed8fc432c5137270556eb80259b01a084f52e6de68f",
+      "ubuntu": "2ff76184b085a473f318c93c31c330bdb1f58724d305bc87a83988a393e4db5a",
+      "fedora": "a5a6d89f9c79291a94148499047b02b8183156d82b4796a6a9b6014f64cfc245"
     }
   }
 }

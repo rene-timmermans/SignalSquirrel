@@ -8,6 +8,11 @@
   wpa_supplicant had already started before the click; those were partly collected
   at the previous spot. The scanner asks again, at most twice, within the same time-out.
 
+### Release tooling
+
+- The previous installers used for the upgrade acceptance are checked against a
+  SHA256 pinned in `packaging/platforms.json`, not only against the GitHub asset digest.
+
 ## 0.4.3 (2026-12-04)
 
 ### Security

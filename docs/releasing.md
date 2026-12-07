@@ -82,11 +82,20 @@ and reopen the result through GIO. They check that the floor plan and measuremen
 samples survive. The application exits normally between phases.
 
 Each test first checks the clean candidate, installs the actual published previous release (`previous_release_tag`)
-package (verified against its GitHub asset digest), saves a measurement, then
+package (verified against the SHA256 pinned in `previous_sha256` and against its
+GitHub asset digest), saves a measurement, then
 upgrades using the native package manager. The upgraded candidate must reopen the
 old measurement with the same profile, match the candidate executable checksum,
 and pass installed-resource probes in English and Dutch. Evidence includes window identities, saved files, package metadata and observations
 are retained in `gui-evidence.tar.gz` and checksum-bound `gui-acceptance.json`.
+
+Before the release build runs on main, point the acceptance at the release that is
+now public: set `previous_release_tag`, `previous_assets` and `previous_sha256` in
+`packaging/platforms.json`. Take the checksums from a source other than the release
+asset itself, so a replaced asset is noticed: hash the installers from the original
+build run of that release (`gh run download <run> --name candidate-<target>`) and
+compare them with the GitHub digests (`gh release view <tag> --json assets`). Only
+pin when both agree.
 
 These tests exercise X11, desktop files and file associations. They do not claim
 to test the GNOME/Plasma application menu or a physical Wi-Fi adapter inside a
