@@ -207,6 +207,12 @@ MainWindow::MainWindow(const Backend &backend, QWidget *parent)
         }
         return context;
     });
+    // No scans while the speed test runs; the live scan resumes afterwards.
+    connect(m_speedTestView->speedTest(), &SpeedTest::phaseChanged, this, [this] {
+        if (m_liveScanTimer) {
+            updateLiveScan();
+        }
+    });
     m_tabs->addTab(m_speedTestView, QIcon::fromTheme(u"speedometer"_s, QIcon::fromTheme(u"network-transmit-receive"_s)), i18nc("@title:tab", "Speed Test"));
     m_tabs->addTab(createRoamingPage(), QIcon::fromTheme(u"network-wireless-hotspot"_s), i18nc("@title:tab", "Roaming"));
     m_tabs->addTab(createDiagnosticsPage(), QIcon::fromTheme(u"tools-report-bug"_s), i18nc("@title:tab", "Diagnostics"));
@@ -281,9 +287,13 @@ MainWindow::MainWindow(const Backend &backend, QWidget *parent)
     });
     connect(m_heatmapPanel, &HeatmapPanel::opacityChanged, m_view, &FloorPlanView::setHeatmapOpacity);
 
-    m_autoScanTimer.setInterval(AutoScanIntervalMs);
-    connect(&m_autoScanTimer, &QTimer::timeout, this, [this] {
-        if (!m_scanner->isScanning()) {
+    m_autoScanTimer = new QTimer(this);
+    m_autoScanTimer->setObjectName(u"autoScanTimer"_s);
+    m_autoScanTimer->setInterval(AutoScanIntervalMs);
+    connect(m_autoScanTimer, &QTimer::timeout, this, [this] {
+        // A scan takes the adapter off its channel and would distort a
+        // running speed test.
+        if (!m_scanner->isScanning() && !speedTestRunning()) {
             m_scanner->requestScan();
         }
     });
@@ -350,10 +360,12 @@ void MainWindow::setupActions()
     ac->addAction(u"auto_scan"_s, m_autoScanAction);
     connect(m_autoScanAction, &KToggleAction::toggled, this, [this](bool on) {
         if (on) {
-            m_autoScanTimer.start();
-            m_scanner->requestScan();
+            m_autoScanTimer->start();
+            if (!m_scanner->isScanning() && !speedTestRunning()) {
+                m_scanner->requestScan();
+            }
         } else {
-            m_autoScanTimer.stop();
+            m_autoScanTimer->stop();
         }
     });
 
@@ -843,7 +855,7 @@ QWidget *MainWindow::createTimeGraphPage()
     m_liveScanTimer->setObjectName(u"liveScanTimer"_s);
     m_liveScanTimer->setInterval(LiveScanIntervalMs);
     connect(m_liveScanTimer, &QTimer::timeout, this, [this] {
-        if (!m_scanner->isScanning() && !m_measurementPending) {
+        if (!m_scanner->isScanning() && !m_measurementPending && !speedTestRunning() && m_scanner->interface().ifindex > 0) {
             m_scanner->requestScan();
         }
     });
@@ -872,7 +884,7 @@ QWidget *MainWindow::createTimeGraphPage()
 
 void MainWindow::refreshTimeGraph()
 {
-    const qint64 from = QDateTime::currentMSecsSinceEpoch() - SignalHistory::MaxAgeMs;
+    const qint64 from = SignalHistory::monotonicNowMs() - SignalHistory::MaxAgeMs;
     if (!m_timeBandChosen) {
         for (const auto &b : std::as_const(m_lastScan)) {
             if (b.associated) {
@@ -892,10 +904,40 @@ void MainWindow::refreshTimeGraph()
     m_timeGraph->setBand(Band(m_timeBand->currentData().toInt()));
 }
 
-// Scan on a short interval only while the time graph is looked at.
+bool MainWindow::speedTestRunning() const
+{
+    return m_speedTestView && m_speedTestView->speedTest()->isRunning();
+}
+
+void MainWindow::changeEvent(QEvent *event)
+{
+    KXmlGuiWindow::changeEvent(event);
+    if (event->type() == QEvent::WindowStateChange && m_liveScanTimer) {
+        updateLiveScan();
+    }
+}
+
+void MainWindow::showEvent(QShowEvent *event)
+{
+    KXmlGuiWindow::showEvent(event);
+    if (m_liveScanTimer) {
+        updateLiveScan();
+    }
+}
+
+void MainWindow::hideEvent(QHideEvent *event)
+{
+    KXmlGuiWindow::hideEvent(event);
+    if (m_liveScanTimer) {
+        updateLiveScan();
+    }
+}
+
+// Scan on a short interval only while the time graph is looked at, and not
+// during a speed test.
 void MainWindow::updateLiveScan()
 {
-    const bool live = m_tabs->currentWidget() == m_timePage && !m_timePause->isChecked();
+    const bool live = m_tabs->currentWidget() == m_timePage && !m_timePause->isChecked() && isVisible() && !isMinimized() && !speedTestRunning();
     if (live && !m_liveScanTimer->isActive()) {
         m_liveScanTimer->start();
         if (!m_scanner->isScanning() && !m_measurementPending && m_scanner->interface().ifindex > 0) {
@@ -1107,7 +1149,7 @@ void MainWindow::selectInterface(const WifiInterface &iface)
     refreshChannels();
     // Lines of another adapter would mix two places or two antennas.
     m_history.clear();
-    m_history.addScan(m_lastScan, QDateTime::currentMSecsSinceEpoch());
+    m_history.addScan(m_lastScan, SignalHistory::monotonicNowMs());
     refreshTimeGraph();
     m_roaming->setLatestScan(m_lastScan);
     refreshDiagnostics();
@@ -1394,7 +1436,7 @@ void MainWindow::onScanFinished(const QList<BssInfo> &results, bool fresh)
     m_lastScan = results;
     m_networkModel->setResults(results);
     refreshChannels();
-    m_history.addScan(results, QDateTime::currentMSecsSinceEpoch());
+    m_history.addScan(results, SignalHistory::monotonicNowMs());
     refreshTimeGraph();
     m_roaming->setLatestScan(results);
     updateAnalysis();

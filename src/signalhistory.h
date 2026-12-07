@@ -29,9 +29,20 @@ public:
     static constexpr qint64 MaxAgeMs = qint64(60) * 60 * 1000;
     // Two points further apart than this are not joined by a line.
     static constexpr qint64 MaxGapMs = qint64(45) * 1000;
+    // A cached result this close to the last point is the same beacon; the
+    // kernel's age comes in jiffies, so the computed time jitters a little.
+    static constexpr qint64 SameBeaconMs = 1000;
+    // Most series kept per band. A beacon flood brings thousands of new
+    // BSSIDs per scan; the ones not seen for the longest time go first.
+    static constexpr int MaxSeriesPerBand = 256;
+
+    // Milliseconds on a clock that does not jump when the wall clock is set
+    // and keeps counting during suspend (CLOCK_BOOTTIME). Use it for nowMs.
+    static qint64 monotonicNowMs();
 
     // Adds one scan. A BSS is placed at the time it was last seen; results the
     // kernel kept from an earlier scan (not newer than the last point) are ignored.
+    // The associated access point is never evicted by the per-band cap.
     void addScan(const QList<BssInfo> &results, qint64 nowMs);
     void clear();
 

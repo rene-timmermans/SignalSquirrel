@@ -2,6 +2,8 @@
 """Regression tests for the publication gate (no containers or network needed)."""
 from pathlib import Path
 import hashlib
+import re
+import subprocess
 import tempfile
 import unittest
 
@@ -380,6 +382,60 @@ class ReleaseGateTest(unittest.TestCase):
         release.prepare(argparse.Namespace(dist=str(self.dist), evidence=str(self.evidence), output=str(output)))
         self.assertEqual(len(list(output.glob('*.pkg'))), 6)
         self.assertTrue((output / 'SHA256SUMS').exists())
+
+
+class WorkflowConfigurationTest(unittest.TestCase):
+    """Review findings C1-C4: the CI and release workflows keep their safeguards."""
+
+    WORKFLOWS = release.ROOT / '.github' / 'workflows'
+
+    def workflow(self, name):
+        return (self.WORKFLOWS / name).read_text()
+
+    def test_push_run_on_main_is_never_cancelled_by_a_pull_request(self):
+        # C1: a fork PR from a branch called main must not share the push run's group.
+        text = self.workflow('packages.yml')
+        group = re.search(r'^concurrency:\n(?:\s+#.*\n)*\s+group:\s*(.+)$', text, re.MULTILINE)
+        self.assertIsNotNone(group, 'packages.yml has no concurrency group')
+        self.assertIn('github.event_name', group.group(1))
+
+    def test_every_action_is_pinned_to_a_commit(self):
+        # C2: a moved tag of a third party action must not change what runs.
+        uses = []
+        for path in sorted(self.WORKFLOWS.glob('*.yml')):
+            uses += [(path.name, m.group(1)) for m in re.finditer(r'uses:\s*(\S+)', path.read_text())]
+        self.assertTrue(uses)
+        for name, ref in uses:
+            if ref.startswith('./'):
+                continue
+            self.assertRegex(ref, r'@[0-9a-f]{40}$', f'{name}: {ref} is not pinned to a commit')
+
+    def test_every_shell_script_is_syntax_checked(self):
+        # C3: `bash -n a b` only checks a; the workflow checks each script on its own.
+        text = self.workflow('packages.yml')
+        self.assertNotRegex(text, r'bash -n (?!"\$f")\S+ \S+', 'bash -n with several files checks only the first')
+        self.assertIn('for f in scripts/*.sh scripts/acceptance/*.sh; do bash -n "$f"; done', text)
+        for script in sorted(release.ROOT.glob('scripts/**/*.sh')):
+            result = subprocess.run(['bash', '-n', str(script)], capture_output=True, text=True)
+            self.assertEqual(result.returncode, 0, f'{script}: {result.stderr}')
+
+    def test_cloudflare_endpoints_are_checked_weekly(self):
+        # Decision B2: Cloudflare stays the default server, watched by a weekly run.
+        text = self.workflow('cloudflare.yml')
+        self.assertRegex(text, r"schedule:\n(?:\s+#.*\n)*\s+- cron: '[^']+'")
+        self.assertIn('SIGNALSQUIRREL_LIVE_CLOUDFLARE=1', text)
+        self.assertIn('speedtesttest cloudflareStillAnswers', text)
+        test = (release.ROOT / 'autotests' / 'speedtesttest.cpp').read_text()
+        self.assertIn('void cloudflareStillAnswers()', test)
+        self.assertIn('SIGNALSQUIRREL_LIVE_CLOUDFLARE', test)
+
+    def test_publication_requires_a_tag_on_main(self):
+        # C4: the publish gate checks out the tag itself and refuses commits off main.
+        text = self.workflow('publish.yml')
+        self.assertIn('ref: refs/tags/${{ inputs.tag }}', text)
+        self.assertIn("run['head_branch'] != 'main'", text)
+        self.assertIn("'merge-base', '--is-ancestor', commit, 'origin/main'", text)
+        self.assertIn("run['event'] not in ('push', 'workflow_dispatch')", text)
 
 
 if __name__ == '__main__':

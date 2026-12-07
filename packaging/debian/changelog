@@ -1,3 +1,11 @@
+signalsquirrel (0.5.1-1) unstable; urgency=medium
+
+  * Speed test limits server answers, refuses compression and redirects and
+    reports failed streams; no scans during a test.
+  * Time graph bounded with very many access points, monotonic clock.
+
+ -- René Timmermans <rene.timmermans@gmail.com>  Mon, 07 Dec 2026 21:00:00 +0100
+
 signalsquirrel (0.5.0-1) unstable; urgency=medium
 
   * New Time Graph and Speed Test pages, channel rating on the Channels page.

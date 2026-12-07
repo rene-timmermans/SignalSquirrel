@@ -6,14 +6,18 @@
 #include <QCoreApplication>
 #include <QDateTime>
 #include <QFile>
+#include <QHostInfo>
 #include <QNetworkAccessManager>
+#include <QNetworkInterface>
 #include <QNetworkReply>
 #include <QNetworkRequest>
 #include <QRandomGenerator>
 #include <QRegularExpression>
+#include <QUdpSocket>
 #include <QUrlQuery>
 
 #include <algorithm>
+#include <utility>
 
 using namespace Qt::StringLiterals;
 
@@ -21,6 +25,9 @@ namespace
 {
 constexpr int PingTimeoutMs = 5000;
 constexpr int SampleIntervalMs = 200;
+// Download replies keep at most this much unread: back-pressure instead of
+// letting Qt queue data while the GUI thread is busy.
+constexpr qint64 DownloadReadBuffer = qint64(256) * 1024;
 
 QUrl withCacheBuster(QUrl url)
 {
@@ -38,6 +45,12 @@ QNetworkRequest makeRequest(const QUrl &url)
     request.setAttribute(QNetworkRequest::CacheLoadControlAttribute, QNetworkRequest::AlwaysNetwork);
     request.setAttribute(QNetworkRequest::CacheSaveControlAttribute, false);
     request.setHeader(QNetworkRequest::UserAgentHeader, u"SignalSquirrel/%1"_s.arg(QCoreApplication::applicationVersion()));
+    // Count what crosses the network: no transparent decompression (set by
+    // hand, Qt does not decompress), and no hint of the user's language.
+    request.setRawHeader("Accept-Encoding", "identity");
+    request.setRawHeader("Accept-Language", "en");
+    // A redirect would add a hop to the ping or send the traffic elsewhere.
+    request.setAttribute(QNetworkRequest::RedirectPolicyAttribute, QNetworkRequest::ManualRedirectPolicy);
     return request;
 }
 }
@@ -88,6 +101,10 @@ SpeedTest::SpeedTest(QObject *parent)
 {
     m_sampler.setInterval(SampleIntervalMs);
     connect(&m_sampler, &QTimer::timeout, this, &SpeedTest::sample);
+    m_pingDeadline.setSingleShot(true);
+    connect(&m_pingDeadline, &QTimer::timeout, this, [this] {
+        fail(i18n("%1 did not answer the ping in time.", m_server.displayName()));
+    });
 }
 
 SpeedTest::~SpeedTest()
@@ -124,6 +141,11 @@ void SpeedTest::setChunkBytes(qint64 download, qint64 upload)
     m_uploadChunk = std::max<qint64>(1, upload);
 }
 
+void SpeedTest::setPingDeadlineMs(int ms)
+{
+    m_pingDeadlineMs = std::max(100, ms);
+}
+
 bool SpeedTest::isRunning() const
 {
     return m_phase != Idle;
@@ -144,14 +166,34 @@ double SpeedTest::mbps(qint64 bytes, qint64 elapsedMs)
 
 double SpeedTest::serverTimingMs(const QByteArray &header)
 {
-    // Cloudflare reports its edge and its worker separately; both are time
-    // spent on the server, not on the way there and back.
-    static const QRegularExpression dur(u"dur=([0-9]+(?:\\.[0-9]+)?)"_s);
+    // Metrics are separated by commas, parameters by semicolons; quoted
+    // values (a desc) may contain either and are skipped as a whole.
     double total = 0;
-    auto it = dur.globalMatch(QString::fromLatin1(header));
-    while (it.hasNext()) {
-        total += it.next().captured(1).toDouble();
+    QByteArray token;
+    bool quoted = false;
+    const auto takeParameter = [&total](QByteArray parameter) {
+        parameter = parameter.trimmed();
+        const qsizetype eq = parameter.indexOf('=');
+        if (eq > 0 && parameter.left(eq).trimmed().toLower() == "dur") {
+            bool ok = false;
+            const double value = parameter.mid(eq + 1).trimmed().toDouble(&ok);
+            if (ok && std::isfinite(value) && value >= 0 && value < 60000) {
+                total += value;
+            }
+        }
+    };
+    for (const char c : header) {
+        if (c == '"') {
+            quoted = !quoted;
+            token += c;
+        } else if (!quoted && (c == ';' || c == ',')) {
+            takeParameter(token);
+            token.clear();
+        } else {
+            token += c;
+        }
     }
+    takeParameter(token);
     return total;
 }
 
@@ -236,6 +278,60 @@ QStringList SpeedTest::defaultRouteInterfaces()
     return defaultRouteInterfaces(a, b);
 }
 
+QString SpeedTest::interfaceForPeer(const QHostAddress &peer)
+{
+    // Connecting a UDP socket sends nothing; the kernel only picks the route
+    // and with it the local address, as it will for the real connections.
+    QUdpSocket socket;
+    socket.connectToHost(peer, 443);
+    if (!socket.waitForConnected(0) && socket.state() != QAbstractSocket::ConnectedState) {
+        return {};
+    }
+    const QHostAddress local = socket.localAddress();
+    if (local.isNull()) {
+        return {};
+    }
+    const auto interfaces = QNetworkInterface::allInterfaces();
+    for (const auto &iface : interfaces) {
+        const auto entries = iface.addressEntries();
+        for (const auto &entry : entries) {
+            if (entry.ip().isEqual(local, QHostAddress::TolerantConversion)) {
+                return iface.name();
+            }
+        }
+    }
+    return {};
+}
+
+void SpeedTest::resolveRoute()
+{
+    const QString host = m_server.base.host();
+    QHostAddress literal;
+    if (literal.setAddress(host)) {
+        const QString iface = interfaceForPeer(literal);
+        if (!iface.isEmpty()) {
+            m_result.routeInterface = iface;
+            Q_EMIT routeResolved(iface);
+        }
+        return;
+    }
+    if (m_lookupId >= 0) {
+        QHostInfo::abortHostLookup(m_lookupId);
+    }
+    m_lookupId = QHostInfo::lookupHost(host, this, [this](const QHostInfo &info) {
+        m_lookupId = -1;
+        const auto addresses = info.addresses();
+        if (!isRunning() || addresses.isEmpty()) {
+            return;
+        }
+        const QString iface = interfaceForPeer(addresses.first());
+        if (!iface.isEmpty()) {
+            m_result.routeInterface = iface;
+            Q_EMIT routeResolved(iface);
+        }
+    });
+}
+
 void SpeedTest::start(const SpeedTestServer &server, const SpeedTestResult &context)
 {
     if (isRunning()) {
@@ -250,6 +346,7 @@ void SpeedTest::start(const SpeedTestServer &server, const SpeedTestResult &cont
         m_result.routeInterface = defaultRouteInterfaces().value(0);
     }
     m_lastError.clear();
+    resolveRoute();
     startPing();
 }
 
@@ -279,9 +376,11 @@ QNetworkReply *SpeedTest::track(QNetworkReply *reply)
 void SpeedTest::abortAll()
 {
     m_sampler.stop();
+    m_pingDeadline.stop();
     const auto replies = m_replies;
     m_replies.clear();
     m_progress.clear();
+    m_received.clear();
     for (const auto &reply : replies) {
         if (reply) {
             disconnect(reply, nullptr, this, nullptr);
@@ -298,11 +397,47 @@ void SpeedTest::fail(const QString &message)
     Q_EMIT failed(message);
 }
 
+bool SpeedTest::succeeded(QNetworkReply *reply, QString *error) const
+{
+    // The status code says more than Qt's error text, which repeats the
+    // server's own reason phrase.
+    const int status = reply->attribute(QNetworkRequest::HttpStatusCodeAttribute).toInt();
+    if (status != 0 && (status < 200 || status > 299)) {
+        *error = i18n("HTTP status %1", status);
+        return false;
+    }
+    if (reply->error() != QNetworkReply::NoError) {
+        *error = reply->errorString();
+        return false;
+    }
+    if (status == 0) {
+        *error = i18n("no HTTP answer");
+        return false;
+    }
+    return true;
+}
+
+void SpeedTest::limitSmallBody(QNetworkReply *reply)
+{
+    reply->setReadBufferSize(MaxSmallBody);
+    connect(reply, &QNetworkReply::readyRead, this, [this, reply] {
+        const qint64 skipped = reply->skip(reply->bytesAvailable());
+        const qint64 total = m_received.value(reply) + std::max<qint64>(0, skipped);
+        m_received.insert(reply, total);
+        if (total > MaxSmallBody) {
+            // The finished handler sees the error.
+            reply->setProperty("tooLarge", true);
+            reply->abort();
+        }
+    });
+}
+
 void SpeedTest::startPing()
 {
     setPhase(Ping);
     m_rtts.clear();
     m_pingsSent = 0;
+    m_pingDeadline.start(m_pingDeadlineMs);
     sendPing();
 }
 
@@ -312,18 +447,26 @@ void SpeedTest::sendPing()
     QNetworkRequest request = makeRequest(withCacheBuster(m_server.pingUrl()));
     request.setTransferTimeout(PingTimeoutMs);
     QNetworkReply *reply = track(m_nam->get(request));
+    limitSmallBody(reply);
     ++m_pingsSent;
     m_pingClock.start();
     connect(reply, &QNetworkReply::finished, this, [this, reply] {
         const double elapsed = double(m_pingClock.nsecsElapsed()) / 1e6;
         m_replies.removeAll(reply);
+        m_received.remove(reply);
         reply->deleteLater();
-        if (reply->error() != QNetworkReply::NoError) {
-            fail(i18n("Could not reach %1: %2", m_server.displayName(), reply->errorString()));
+        QString error;
+        if (reply->property("tooLarge").toBool()) {
+            fail(i18n("%1 answered the ping with unexpected data.", m_server.displayName()));
+            return;
+        }
+        if (!succeeded(reply, &error)) {
+            fail(i18n("Could not reach %1: %2", m_server.displayName(), error));
             return;
         }
         if (m_pingsSent > 1) {
-            const double rtt = std::max(0.0, elapsed - serverTimingMs(reply->rawHeader("Server-Timing")));
+            const double server = std::min(elapsed, serverTimingMs(reply->rawHeader("Server-Timing")));
+            const double rtt = elapsed - server;
             m_rtts << rtt;
             Q_EMIT progress(Ping, rtt, double(m_rtts.size()) / m_pingCount);
         }
@@ -331,6 +474,7 @@ void SpeedTest::sendPing()
             sendPing();
             return;
         }
+        m_pingDeadline.stop();
         m_result.pingMs = median(m_rtts);
         m_result.jitterMs = jitter(m_rtts);
         startTransfer(Download);
@@ -342,11 +486,13 @@ void SpeedTest::startTransfer(Phase phase)
     setPhase(phase);
     m_bytes = 0;
     m_bytesAtWarmup = -1;
+    m_failedStreams = 0;
+    m_lastError.clear();
     // TCP needs a moment to reach full speed; the first fifth does not count.
     m_warmupMs = m_durationMs / 5;
     if (phase == Upload && m_uploadBody.size() != m_uploadChunk) {
         // Random data: nothing on the way can compress it.
-        m_uploadBody.resize(m_uploadChunk);
+        m_uploadBody = QByteArray(m_uploadChunk, '\0');
         QRandomGenerator::global()->fillRange(reinterpret_cast<quint32 *>(m_uploadBody.data()), m_uploadBody.size() / qsizetype(sizeof(quint32)));
     }
     m_clock.start();
@@ -362,13 +508,18 @@ void SpeedTest::startStream()
     QNetworkReply *reply = nullptr;
     if (phase == Download) {
         reply = track(m_nam->get(makeRequest(withCacheBuster(m_server.downloadUrl(m_downloadChunk)))));
+        reply->setReadBufferSize(DownloadReadBuffer);
+        m_received.insert(reply, 0);
         connect(reply, &QNetworkReply::readyRead, this, [this, reply] {
-            m_bytes += reply->skip(reply->bytesAvailable());
+            const qint64 skipped = std::max<qint64>(0, reply->skip(reply->bytesAvailable()));
+            m_bytes += skipped;
+            m_received[reply] += skipped;
         });
     } else {
         QNetworkRequest request = makeRequest(withCacheBuster(m_server.uploadUrl()));
         request.setHeader(QNetworkRequest::ContentTypeHeader, u"application/octet-stream"_s);
         reply = track(m_nam->post(request, m_uploadBody));
+        limitSmallBody(reply);
         m_progress.insert(reply, 0);
         connect(reply, &QNetworkReply::uploadProgress, this, [this, reply](qint64 sent, qint64) {
             const qint64 before = m_progress.value(reply);
@@ -379,18 +530,26 @@ void SpeedTest::startStream()
         });
     }
     connect(reply, &QNetworkReply::finished, this, [this, reply, phase] {
+        const qint64 moved = phase == Download ? m_received.value(reply) : m_progress.value(reply);
         m_replies.removeAll(reply);
         m_progress.remove(reply);
+        m_received.remove(reply);
         reply->deleteLater();
         if (m_phase != phase) {
             return;
         }
-        if (reply->error() != QNetworkReply::NoError) {
-            m_lastError = reply->errorString();
-            if (m_replies.isEmpty() && m_bytes == 0) {
-                fail(i18n("Could not reach %1: %2", m_server.displayName(), m_lastError));
-            }
-            return; // this stream stops; the others carry on
+        QString error;
+        if (reply->property("tooLarge").toBool()) {
+            error = i18n("unexpected data in the answer");
+        } else if (succeeded(reply, &error) && moved == 0) {
+            error = i18n("the server sent no data");
+        }
+        if (!error.isEmpty()) {
+            // This stream stops; the others carry on. When all have stopped,
+            // sample() ends the phase as failed.
+            m_lastError = std::move(error);
+            ++m_failedStreams;
+            return;
         }
         if (m_clock.elapsed() < m_durationMs) {
             startStream();
@@ -407,7 +566,7 @@ void SpeedTest::sample()
     }
     const double value = m_bytesAtWarmup >= 0 && elapsed > m_warmupMs ? mbps(m_bytes - m_bytesAtWarmup, elapsed - m_warmupMs) : mbps(m_bytes, elapsed);
     Q_EMIT progress(m_phase, value, std::min(1.0, double(elapsed) / m_durationMs));
-    if (elapsed >= m_durationMs || (m_replies.isEmpty() && m_bytes > 0)) {
+    if (elapsed >= m_durationMs || m_replies.isEmpty()) {
         endTransfer();
     }
 }
@@ -416,10 +575,19 @@ void SpeedTest::endTransfer()
 {
     const qint64 elapsed = m_clock.elapsed();
     const Phase phase = m_phase;
+    const bool allFailed = m_failedStreams >= m_streams;
     abortAll();
-    if (m_bytes == 0) {
+    // A number is only reported when the streams carried data until the end;
+    // streams that all failed do not make a measurement, however many bytes
+    // were handed to the socket before the error.
+    if (m_bytes == 0 || allFailed) {
+        const QString direction = phase == Download ? i18nc("@info speed test direction", "download") : i18nc("@info speed test direction", "upload");
         fail(m_lastError.isEmpty() ? i18n("No data was transferred to or from %1.", m_server.displayName())
-                                   : i18n("Could not reach %1: %2", m_server.displayName(), m_lastError));
+                                   : i18nc("@info speed test failure: direction, server, reason",
+                                           "The %1 test failed: %2 answered with an error (%3).",
+                                           direction,
+                                           m_server.displayName(),
+                                           m_lastError));
         return;
     }
     const double value = m_bytesAtWarmup >= 0 && elapsed > m_warmupMs ? mbps(m_bytes - m_bytesAtWarmup, elapsed - m_warmupMs) : mbps(m_bytes, elapsed);

@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "speedtestview.h"
+#include "wifitypes.h"
 
 #include <KConfigGroup>
 #include <KLocalizedString>
@@ -36,15 +37,29 @@ struct Speed {
 };
 Speed speed(double mbps)
 {
-    if (!std::isnan(mbps) && mbps >= 1000) {
+    // Decide on the rounded value, or 999.96 would show as "1.000 Mbps".
+    if (!std::isnan(mbps) && mbps >= 999.5) {
         return {number(mbps / 1000, 2), i18nc("@label unit", "Gbps")};
     }
-    return {number(mbps, !std::isnan(mbps) && mbps < 100 ? 1 : 0), i18nc("@label unit", "Mbps")};
+    return {number(mbps, !std::isnan(mbps) && mbps < 99.95 ? 1 : 0), i18nc("@label unit", "Mbps")};
 }
 
 double toDouble(const QJsonValue &v)
 {
     return v.isDouble() ? v.toDouble() : NAN;
+}
+
+// A stored value within [low, high], NaN otherwise. The state file is not
+// trusted: out of range values would reach integer conversions.
+double inRange(const QJsonValue &v, double low, double high)
+{
+    const double d = toDouble(v);
+    return std::isfinite(d) && d >= low && d <= high ? d : NAN;
+}
+
+QString limited(const QJsonValue &v)
+{
+    return v.toString().left(256);
 }
 
 QJsonValue fromDouble(double value)
@@ -267,10 +282,17 @@ SpeedTestView::SpeedTestView(QWidget *parent)
     });
     connect(m_test, &SpeedTest::phaseChanged, this, [this](SpeedTest::Phase phase) {
         updateControls();
+        if (phase == SpeedTest::Idle) {
+            updateRouteWarning(); // back to the default route
+        }
         if (phase == SpeedTest::Idle && m_status->property("finished").toBool() == false) {
             m_status->setText(i18nc("@info:status speed test", "Stopped"));
             m_gauge->set(u"–"_s, QString(), QString(), 0);
         }
+    });
+    connect(m_test, &SpeedTest::routeResolved, this, [this](const QString &iface) {
+        m_resolvedRoute = iface;
+        updateRouteWarning();
     });
     connect(m_test, &SpeedTest::progress, this, &SpeedTestView::onProgress);
     connect(m_test, &SpeedTest::finished, this, &SpeedTestView::onFinished);
@@ -282,6 +304,12 @@ SpeedTestView::SpeedTestView(QWidget *parent)
     m_status->setText(i18nc("@info:status speed test", "Ready"));
     loadHistory();
     updateControls();
+}
+
+QString SpeedTestView::speedText(double mbps)
+{
+    const Speed s = speed(mbps);
+    return i18nc("@item speed: value, unit", "%1 %2", s.value, s.unit);
 }
 
 void SpeedTestView::setContextProvider(const std::function<SpeedTestResult()> &provider)
@@ -354,8 +382,12 @@ void SpeedTestView::updateRouteWarning()
         parts << i18n("Measures against your own LibreSpeed server. A server on your own network measures the Wi-Fi link without the internet connection.");
     }
     const QString wifi = m_context ? m_context().interfaceName : QString();
-    const QString route = m_routes ? m_routes().value(0) : QString();
-    if (m_serverKind->currentData().toInt() == SpeedTestServer::Cloudflare && !wifi.isEmpty() && !route.isEmpty() && route != wifi) {
+    // While a test runs the route to its server is known; before, the
+    // default route is the best guess for Cloudflare.
+    const bool resolved = m_test->isRunning() && !m_resolvedRoute.isEmpty();
+    const QString route = resolved ? m_resolvedRoute : (m_routes ? m_routes().value(0) : QString());
+    const bool relevant = resolved || m_serverKind->currentData().toInt() == SpeedTestServer::Cloudflare;
+    if (relevant && !wifi.isEmpty() && !route.isEmpty() && route != wifi) {
         parts << u"<b>%1</b>"_s.arg(
             i18n("Internet traffic goes via %1, not via the Wi-Fi adapter %2: the test measures that connection. Unplug the cable or disconnect %1 to measure "
                  "Wi-Fi.",
@@ -385,7 +417,7 @@ void SpeedTestView::startTest()
     if (context.routeInterface.isEmpty()) {
         context.routeInterface = u"?"_s; // keeps SpeedTest from reading the routes itself
     }
-    m_running = context;
+    m_resolvedRoute.clear();
     QString line;
     if (!context.ssid.isEmpty()) {
         line = i18nc("@info speed test connection: SSID, BSSID, channel, signal",
@@ -393,7 +425,7 @@ void SpeedTestView::startTest()
                      context.ssid,
                      context.bssid,
                      context.channel,
-                     std::isnan(context.signalDbm) ? u"?"_s : QString::number(qRound(context.signalDbm)));
+                     std::isnan(context.signalDbm) ? u"?"_s : QString::number(boundedRound(context.signalDbm)));
     } else {
         line = i18n("Not connected to a Wi-Fi network.");
     }
@@ -464,14 +496,14 @@ void SpeedTestView::addToList(const SpeedTestResult &r, bool atTop)
 {
     auto *item = new QTreeWidgetItem;
     item->setText(0, QLocale().toString(QDateTime::fromMSecsSinceEpoch(r.timestampMs), QLocale::ShortFormat));
-    item->setText(1, i18nc("@item speed: value, unit", "%1 %2", speed(r.downloadMbps).value, speed(r.downloadMbps).unit));
-    item->setText(2, i18nc("@item speed: value, unit", "%1 %2", speed(r.uploadMbps).value, speed(r.uploadMbps).unit));
+    item->setText(1, speedText(r.downloadMbps));
+    item->setText(2, speedText(r.uploadMbps));
     item->setText(3, i18nc("@item milliseconds", "%1 ms", number(r.pingMs, 0)));
     item->setText(4, i18nc("@item milliseconds", "%1 ms", number(r.jitterMs, 1)));
     item->setText(5, r.ssid.isEmpty() ? u"–"_s : r.ssid);
     item->setToolTip(5, r.bssid);
     item->setText(6, r.channel > 0 ? QString::number(r.channel) : u"–"_s);
-    item->setText(7, std::isnan(r.signalDbm) ? u"–"_s : i18n("%1 dBm", qRound(r.signalDbm)));
+    item->setText(7, std::isnan(r.signalDbm) ? u"–"_s : i18n("%1 dBm", boundedRound(r.signalDbm)));
     item->setText(8, r.routeInterface == u"?"_s ? u"–"_s : r.routeInterface);
     item->setText(9, r.server);
     for (int c = 1; c <= 4; ++c) {
@@ -491,19 +523,25 @@ void SpeedTestView::loadHistory()
     for (const auto &v : array) {
         const QJsonObject o = v.toObject();
         SpeedTestResult r;
-        r.timestampMs = qint64(o.value(u"time"_s).toDouble());
-        r.server = o.value(u"server"_s).toString();
-        r.downloadMbps = toDouble(o.value(u"down"_s));
-        r.uploadMbps = toDouble(o.value(u"up"_s));
-        r.pingMs = toDouble(o.value(u"ping"_s));
-        r.jitterMs = toDouble(o.value(u"jitter"_s));
-        r.interfaceName = o.value(u"iface"_s).toString();
-        r.ssid = o.value(u"ssid"_s).toString();
-        r.bssid = o.value(u"bssid"_s).toString();
-        r.channel = o.value(u"channel"_s).toInt();
-        r.signalDbm = toDouble(o.value(u"signal"_s));
-        r.routeInterface = o.value(u"route"_s).toString();
-        if (r.timestampMs > 0 && m_history.size() < MaxHistory) {
+        // 2000-01-01 up to 2100-01-01; anything else is not a result of ours.
+        const double time = inRange(o.value(u"time"_s), 946684800000.0, 4102444800000.0);
+        if (std::isnan(time)) {
+            continue;
+        }
+        r.timestampMs = qint64(time);
+        r.server = limited(o.value(u"server"_s));
+        r.downloadMbps = inRange(o.value(u"down"_s), 0, 1e6);
+        r.uploadMbps = inRange(o.value(u"up"_s), 0, 1e6);
+        r.pingMs = inRange(o.value(u"ping"_s), 0, 1e6);
+        r.jitterMs = inRange(o.value(u"jitter"_s), 0, 1e6);
+        r.interfaceName = limited(o.value(u"iface"_s));
+        r.ssid = limited(o.value(u"ssid"_s));
+        r.bssid = limited(o.value(u"bssid"_s));
+        const double channel = inRange(o.value(u"channel"_s), 0, 233);
+        r.channel = std::isnan(channel) ? 0 : int(channel);
+        r.signalDbm = inRange(o.value(u"signal"_s), -150, 30);
+        r.routeInterface = limited(o.value(u"route"_s));
+        if (m_history.size() < MaxHistory) {
             m_history << r;
             addToList(r, false);
         }

@@ -13,6 +13,8 @@
 
 #include <cmath>
 
+class QHostAddress;
+class QHostInfo;
 class QNetworkAccessManager;
 class QNetworkReply;
 
@@ -77,6 +79,11 @@ public:
     void setPingCount(int count);
     // Size of one download request and of one upload body.
     void setChunkBytes(qint64 download, qint64 upload);
+    // The ping phase as a whole ends with an error after this long.
+    void setPingDeadlineMs(int ms);
+
+    // Largest body accepted in answer to a ping or an upload.
+    static constexpr qint64 MaxSmallBody = qint64(64) * 1024;
 
     // Fields other than the measurements are copied into the result.
     void start(const SpeedTestServer &server, const SpeedTestResult &context = {});
@@ -86,8 +93,10 @@ public:
 
     // Throughput in Mbit/s from bytes moved during elapsedMs.
     static double mbps(qint64 bytes, qint64 elapsedMs);
-    // The time the server reports to have spent on a request (all "dur="
-    // values of the Server-Timing header added up), in milliseconds; 0 when absent.
+    // The time the server reports to have spent on a request, in milliseconds:
+    // the "dur" parameters of the Server-Timing metrics added up (Cloudflare
+    // reports its edge and its worker separately), quoted text ignored; 0 when
+    // absent or not a sensible number.
     static double serverTimingMs(const QByteArray &header);
     // Median of the round trips, and the mean difference between consecutive ones.
     static double median(QList<double> values);
@@ -97,6 +106,8 @@ public:
     // contents of /proc/net/route and /proc/net/ipv6_route.
     static QStringList defaultRouteInterfaces(const QByteArray &ipv4Routes, const QByteArray &ipv6Routes);
     static QStringList defaultRouteInterfaces();
+    // The interface whose address the kernel picks to reach peer; empty when unknown.
+    static QString interfaceForPeer(const QHostAddress &peer);
 
 Q_SIGNALS:
     void phaseChanged(SpeedTest::Phase phase);
@@ -104,6 +115,8 @@ Q_SIGNALS:
     void progress(SpeedTest::Phase phase, double value, double fraction);
     void finished(const SpeedTestResult &result);
     void failed(const QString &message);
+    // The interface the traffic to the server actually uses, once the name is resolved.
+    void routeResolved(const QString &interfaceName);
 
 private:
     void setPhase(Phase phase);
@@ -116,6 +129,11 @@ private:
     void fail(const QString &message);
     void abortAll();
     QNetworkReply *track(QNetworkReply *reply);
+    // Whether a finished reply was a 2xx answer; otherwise the reason.
+    bool succeeded(QNetworkReply *reply, QString *error) const;
+    // Discards a body that should be (nearly) empty; aborts it when it is not.
+    void limitSmallBody(QNetworkReply *reply);
+    void resolveRoute();
 
     QNetworkAccessManager *m_nam;
     SpeedTestServer m_server;
@@ -123,6 +141,11 @@ private:
     Phase m_phase = Idle;
     int m_durationMs = 10000;
     int m_streams = 4;
+    int m_pingDeadlineMs = 20000;
+    QTimer m_pingDeadline;
+    int m_failedStreams = 0;
+    QHash<QNetworkReply *, qint64> m_received; // body bytes per running reply
+    int m_lookupId = -1;
     int m_pingCount = 10;
     qint64 m_downloadChunk = 25'000'000;
     qint64 m_uploadChunk = 8'000'000;

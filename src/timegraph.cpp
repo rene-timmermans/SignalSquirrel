@@ -4,11 +4,11 @@
 
 #include <KLocalizedString>
 
-#include <QDateTime>
 #include <QHelpEvent>
 #include <QMouseEvent>
 #include <QPainter>
 #include <QPainterPath>
+#include <QSet>
 #include <QToolTip>
 
 #include <cmath>
@@ -64,7 +64,7 @@ void TimeGraph::setShowHidden(bool show)
 
 void TimeGraph::setPaused(bool paused)
 {
-    m_pausedAt = paused ? QDateTime::currentMSecsSinceEpoch() : 0;
+    m_pausedAt = paused ? SignalHistory::monotonicNowMs() : 0;
     if (paused) {
         m_tick.stop();
     } else if (isVisible()) {
@@ -120,7 +120,7 @@ void TimeGraph::hideEvent(QHideEvent *event)
 
 qint64 TimeGraph::now() const
 {
-    return m_pausedAt != 0 ? m_pausedAt : QDateTime::currentMSecsSinceEpoch();
+    return m_pausedAt != 0 ? m_pausedAt : SignalHistory::monotonicNowMs();
 }
 
 QRectF TimeGraph::plotRect() const
@@ -132,24 +132,44 @@ QRectF TimeGraph::plotRect() const
 
 void TimeGraph::rebuild()
 {
+    // Rebuilt in showEvent; no work for a page nobody looks at.
+    if (!isVisible()) {
+        return;
+    }
     const qint64 from = now() - qint64(m_windowSeconds) * 1000;
     QList<SignalHistory::Series> list;
     const auto inBand = m_history->seriesInBand(m_band, from);
+    m_notDrawn = 0;
     for (const auto &s : inBand) {
-        if (m_showHidden || !s.ssid.isEmpty()) {
+        if (!m_showHidden && s.ssid.isEmpty()) {
+            continue;
+        }
+        // Strongest first: keep the first MaxLines, and always the connection
+        // and the highlighted line.
+        if (list.size() < MaxLines || s.associated || s.bssid == m_highlight) {
             list << s;
+        } else {
+            ++m_notDrawn;
         }
     }
 
     // Colours by SSID in alphabetical order, like the Channels page; access
     // points of one SSID get the same colour and their own dash pattern.
     QStringList ssids;
-    for (const auto &s : std::as_const(list)) {
-        if (!ssids.contains(s.ssid)) {
-            ssids << s.ssid;
+    {
+        QSet<QString> seen;
+        for (const auto &s : std::as_const(list)) {
+            if (!seen.contains(s.ssid)) {
+                seen.insert(s.ssid);
+                ssids << s.ssid;
+            }
         }
     }
     ssids.sort(Qt::CaseInsensitive);
+    QHash<QString, int> colorIndex;
+    for (int i = 0; i < ssids.size(); ++i) {
+        colorIndex.insert(ssids.at(i), i);
+    }
     static const Qt::PenStyle styles[] = {Qt::SolidLine, Qt::DashLine, Qt::DotLine, Qt::DashDotLine, Qt::DashDotDotLine};
     QHash<QString, int> perSsid;
     QHash<QString, int> ssidCount;
@@ -161,7 +181,7 @@ void TimeGraph::rebuild()
     for (const auto &s : std::as_const(list)) {
         Line line;
         line.series = s;
-        line.color = ChannelGraph::seriesColor(int(ssids.indexOf(s.ssid)));
+        line.color = ChannelGraph::seriesColor(colorIndex.value(s.ssid));
         const int n = perSsid[s.ssid]++;
         line.style = styles[n % std::size(styles)];
         const QString name = s.ssid.isEmpty() ? i18nc("@label hidden network", "(hidden)") : s.ssid;
@@ -335,9 +355,9 @@ void TimeGraph::paintEvent(QPaintEvent *)
                        fm.elidedText(l.label, Qt::ElideRight, int(r.width()) - LegendSwatch - 10));
             p.setFont(font());
         }
-        const int hiddenCount = int(std::count_if(m_legendRects.cbegin(), m_legendRects.cend(), [](const QRectF &r) {
-            return r.isNull();
-        }));
+        const int hiddenCount = m_notDrawn + int(std::count_if(m_legendRects.cbegin(), m_legendRects.cend(), [](const QRectF &r) {
+                                    return r.isNull();
+                                }));
         if (hiddenCount > 0) {
             p.setPen(text);
             p.drawText(QRectF(m_legendFrame.left(), m_legendFrame.bottom() + 2, m_legendFrame.width() + 200, fm.height()),
@@ -414,7 +434,7 @@ bool TimeGraph::event(QEvent *event)
             return true;
         }
         const auto &s = m_lines.at(best).series;
-        const qint64 agoS = std::max<qint64>(0, (QDateTime::currentMSecsSinceEpoch() - bestPoint.timestampMs) / 1000);
+        const qint64 agoS = std::max<qint64>(0, (SignalHistory::monotonicNowMs() - bestPoint.timestampMs) / 1000);
         QString tip = u"<b>%1</b><br/>"_s.arg((s.ssid.isEmpty() ? i18nc("@label hidden network", "(hidden)") : s.ssid).toHtmlEscaped());
         tip += i18nc("@info:tooltip", "BSSID: %1<br/>Channel: %2<br/>Signal: %3 dBm<br/>%4 s ago", s.bssid, s.channel, boundedRound(bestPoint.signalDbm), agoS);
         if (s.associated) {

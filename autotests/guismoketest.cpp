@@ -6,10 +6,12 @@
 #include "devicesview.h"
 #include "floorplanview.h"
 #include "handbookwindow.h"
+#include "heatmappanel.h"
 #include "mainwindow.h"
 #include "networkmodel.h"
 #include "nl80211.h"
 #include "scanner.h"
+#include "signalhistory.h"
 #include "speedtestview.h"
 #include "survey.h"
 #include "testhttpserver.h"
@@ -17,8 +19,10 @@
 
 #include <KAboutData>
 #include <KActionCollection>
+#include <KConfigGroup>
 #include <KLocalizedString>
 #include <KSelectAction>
+#include <KSharedConfig>
 #include <KStandardAction>
 
 #include <NetworkManagerQt/Manager>
@@ -28,6 +32,7 @@
 #include <QComboBox>
 #include <QDir>
 #include <QDockWidget>
+#include <QElapsedTimer>
 #include <QFile>
 #include <QHelpEvent>
 #include <QLabel>
@@ -449,14 +454,129 @@ private Q_SLOTS:
         QVERIFY(graph->isPaused());
         pause->setChecked(false);
         QVERIFY(live->isActive());
-        tabs->setCurrentIndex(0);
-        QVERIFY(!live->isActive());
 
         // Another adapter: the lines of the first one are gone.
         m_scanner->results = {};
         auto *select = qobject_cast<KSelectAction *>(window->actionCollection()->action(QStringLiteral("interface")));
         Q_EMIT select->indexTriggered(m_scanner->interface().ifindex == 4100 ? 1 : 0);
         QVERIFY(graph->visibleBssids().isEmpty());
+
+        // A minimised window is not looked at: no live scans (R8).
+        window->showMinimized();
+        QVERIFY(!live->isActive());
+        window->showNormal();
+        QVERIFY(live->isActive());
+        tabs->setCurrentIndex(0);
+        QVERIFY(!live->isActive());
+        discard(window);
+    }
+
+    void timeGraphCapsLines()
+    {
+        // R2: a beacon flood fills the history up to its cap; the graph draws
+        // the strongest lines plus the connection and stays fast.
+        SignalHistory history;
+        QList<BssInfo> flood;
+        for (int i = 0; i < 2000; ++i) {
+            BssInfo b;
+            b.bssid = QStringLiteral("02:00:00:00:%1:%2").arg(i / 256, 2, 16, QLatin1Char('0')).arg(i % 256, 2, 16, QLatin1Char('0'));
+            b.ssid = QStringLiteral("flood%1").arg(i);
+            b.freqMhz = 2412;
+            b.channel = 1;
+            b.signalDbm = -30 - (i % 60);
+            b.associated = i == 1999;
+            if (b.associated) {
+                b.signalDbm = -95;
+            }
+            flood << b;
+        }
+        const qint64 now = SignalHistory::monotonicNowMs();
+        for (int scan = 0; scan < 10; ++scan) {
+            history.addScan(flood, now - (10 - scan) * 5000);
+        }
+        QCOMPARE(history.countInBand(Band::Band24, 0), SignalHistory::MaxSeriesPerBand);
+
+        TimeGraph graph(&history);
+        graph.resize(900, 420);
+        graph.show();
+        QVERIFY(QTest::qWaitForWindowExposed(&graph));
+        QElapsedTimer timer;
+        timer.start();
+        for (int i = 0; i < 10; ++i) {
+            graph.refresh();
+            graph.repaint();
+        }
+        QVERIFY2(timer.elapsed() < 2000, qPrintable(QString::number(timer.elapsed())));
+        const QStringList lines = graph.visibleBssids();
+        QCOMPARE(lines.size(), TimeGraph::MaxLines + 1);
+        QVERIFY(lines.contains(QStringLiteral("02:00:00:00:07:cf"))); // the connection
+        // A highlighted line stays drawn though it is not among the strongest.
+        graph.setHighlightedBssid(QStringLiteral("02:00:00:00:07:ce"));
+        graph.refresh();
+        QVERIFY(!lines.contains(QStringLiteral("02:00:00:00:07:ce")));
+        QVERIFY(graph.visibleBssids().contains(QStringLiteral("02:00:00:00:07:ce")));
+        QCOMPARE(graph.visibleBssids().size(), TimeGraph::MaxLines + 2);
+    }
+
+    void timeGraphWithoutAdapter()
+    {
+        // R8: the live timer must not ask for a scan without an interface;
+        // that would replace the "no interface" message every 5 seconds.
+        m_ifaces = {};
+        MainWindow *window = fakeWindow();
+        QCOMPARE(m_scanner->interface().ifindex, 0);
+        auto *tabs = window->findChild<QTabWidget *>();
+        auto *live = window->findChild<QTimer *>(QStringLiteral("liveScanTimer"));
+        tabs->setCurrentIndex(tabIndex(tabs, "Time Graph"));
+        const int starts = m_scanner->starts;
+        QSignalSpy scanFailed(m_scanner, &Scanner::scanFailed);
+        QSignalSpy fired(live, &QTimer::timeout);
+        live->setInterval(10);
+        QVERIFY(fired.wait(2000));
+        live->stop();
+        QCOMPARE(m_scanner->starts, starts);
+        QCOMPARE(scanFailed.size(), 0);
+        discard(window);
+    }
+
+    void noScansDuringSpeedTest()
+    {
+        // R5: a scan takes the adapter off its channel; neither the live scan
+        // nor "Scan Continuously" may scan while a speed test runs.
+        TestHttpServer server;
+        m_ifaces = {fakeInterface(4100, "wlfake0")};
+        MainWindow *window = fakeWindow();
+        finishScan(window, 4100);
+        auto *tabs = window->findChild<QTabWidget *>();
+        auto *view = window->findChild<SpeedTestView *>();
+        auto *live = window->findChild<QTimer *>(QStringLiteral("liveScanTimer"));
+        auto *autoTimer = window->findChild<QTimer *>(QStringLiteral("autoScanTimer"));
+        QVERIFY(view && live && autoTimer);
+        tabs->setCurrentWidget(view);
+        view->findChild<QComboBox *>(QStringLiteral("speedServerKind"))->setCurrentIndex(1);
+        view->findChild<QLineEdit *>(QStringLiteral("speedServerUrl"))->setText(server.baseUrl().toString());
+        SpeedTest *test = view->speedTest();
+        test->setPhaseDurationMs(3000);
+        test->setPingCount(2);
+        test->setStreams(1);
+        test->setChunkBytes(1048576, 262144);
+        QSignalSpy done(test, &SpeedTest::finished);
+        view->findChild<QPushButton *>(QStringLiteral("speedStart"))->click();
+        QVERIFY(test->isRunning());
+
+        const int starts = m_scanner->starts;
+        tabs->setCurrentIndex(tabIndex(tabs, "Time Graph"));
+        QVERIFY(!live->isActive());
+        window->actionCollection()->action(QStringLiteral("auto_scan"))->setChecked(true);
+        QSignalSpy fired(autoTimer, &QTimer::timeout);
+        autoTimer->setInterval(10);
+        QVERIFY(fired.wait(2000));
+        QCOMPARE(m_scanner->starts, starts);
+        window->actionCollection()->action(QStringLiteral("auto_scan"))->setChecked(false);
+
+        // After the test the live scan picks up again.
+        QVERIFY(done.wait(30000));
+        QVERIFY(live->isActive());
         discard(window);
     }
 
@@ -492,6 +612,74 @@ private Q_SLOTS:
         QCOMPARE(eleven->data(ChannelRatingView::RatingColumn, ChannelRatingView::StarsRole).toDouble(), 10.0);
         snapshot(window, QStringLiteral("channel-rating"));
         discard(window);
+    }
+
+    void placeholdersInSsidStayLiteral()
+    {
+        // B9: an SSID with "%1" must not swallow the BSSID or channel in the
+        // label of the access point list.
+        Survey survey;
+        BssInfo b;
+        b.bssid = QStringLiteral("02:00:00:00:00:09");
+        b.ssid = QStringLiteral("%1 %2");
+        b.freqMhz = 2437;
+        b.channel = 6;
+        b.signalDbm = -50;
+        survey.addPoint(QPointF(10, 10), {b}, StationInfo{});
+        HeatmapPanel panel(&survey);
+        panel.selectBssid(b.bssid);
+        QStringList items;
+        for (auto *combo : panel.findChildren<QComboBox *>()) {
+            for (int i = 0; i < combo->count(); ++i) {
+                items << combo->itemText(i);
+            }
+        }
+        QVERIFY2(items.contains(QStringLiteral("%1 %2 — 02:00:00:00:00:09 (ch 6)")), qPrintable(items.join(QLatin1Char('|'))));
+    }
+
+    void speedTextRoundsBeforeChoosingUnit()
+    {
+        QLocale::setDefault(QLocale::c());
+        QCOMPARE(SpeedTestView::speedText(93.44), QStringLiteral("93.4 Mbps"));
+        QCOMPARE(SpeedTestView::speedText(99.96), QStringLiteral("100 Mbps"));
+        QCOMPARE(SpeedTestView::speedText(940.2), QStringLiteral("940 Mbps"));
+        QCOMPARE(SpeedTestView::speedText(999.96), QStringLiteral("1.00 Gbps"));
+        QCOMPARE(SpeedTestView::speedText(1204), QStringLiteral("1.20 Gbps"));
+        QCOMPARE(SpeedTestView::speedText(NAN), QStringLiteral("– Mbps"));
+    }
+
+    void hostileSpeedTestHistoryIsValidated()
+    {
+        // R9: the state file is not trusted. Out of range numbers must not
+        // reach integer conversions (UBSan) and are not shown as results.
+        KConfigGroup group = KSharedConfig::openStateConfig()->group(QStringLiteral("SpeedTest"));
+        const QByteArray saved = group.readEntry("History", QByteArray());
+        group.writeEntry("History", QByteArray(R"([
+            {"time": 1e300, "down": 50},
+            {"time": "soon", "down": 50},
+            {"time": -5, "down": 50},
+            {"time": 1765100000000, "down": -3, "up": 1e300, "ping": "x", "jitter": 2,
+             "signal": 1e300, "channel": 1e12, "ssid": "Example", "route": "wlan0"},
+            {"time": 1765100000000, "down": 120.4, "up": 30, "ping": 12, "jitter": 1.5,
+             "signal": -61.4, "channel": 36, "ssid": "Example"},
+            "not an object", 17, null
+        ])"));
+        group.sync();
+        QLocale::setDefault(QLocale::c());
+        SpeedTestView view;
+        QCOMPARE(view.history().size(), 2);
+        QTreeWidgetItem *hostile = view.historyList()->topLevelItem(0);
+        QCOMPARE(hostile->text(1), QStringLiteral("– Mbps"));
+        QCOMPARE(hostile->text(2), QStringLiteral("– Mbps"));
+        QCOMPARE(hostile->text(6), QStringLiteral("–"));
+        QCOMPARE(hostile->text(7), QStringLiteral("–"));
+        QCOMPARE(hostile->text(4), QStringLiteral("2.0 ms"));
+        QTreeWidgetItem *good = view.historyList()->topLevelItem(1);
+        QCOMPARE(good->text(1), QStringLiteral("120 Mbps"));
+        QCOMPARE(good->text(6), QStringLiteral("36"));
+        QCOMPARE(good->text(7), QStringLiteral("-61 dBm"));
+        group.writeEntry("History", saved);
+        group.sync();
     }
 
     void speedTestRunsAndIsRemembered()
@@ -540,7 +728,7 @@ private Q_SLOTS:
         QVERIFY(done.wait(15000));
         QCOMPARE(view->historyList()->topLevelItemCount(), before + 1);
         QTreeWidgetItem *row = view->historyList()->topLevelItem(0);
-        QCOMPARE(row->text(8), QStringLiteral("eth0"));
+        QCOMPARE(row->text(8), QStringLiteral("lo")); // the route to the server, not the default route
         QCOMPARE(row->text(9), QStringLiteral("127.0.0.1"));
         snapshot(window, QStringLiteral("speed-test"));
         discard(window);
@@ -548,7 +736,7 @@ private Q_SLOTS:
         MainWindow *again = fakeWindow();
         auto *reopened = again->findChild<SpeedTestView *>();
         QCOMPARE(reopened->historyList()->topLevelItemCount(), before + 1);
-        QCOMPARE(reopened->history().first().routeInterface, QStringLiteral("eth0"));
+        QCOMPARE(reopened->history().first().routeInterface, QStringLiteral("lo"));
         QVERIFY(reopened->history().first().downloadMbps > 0);
         // The server choice is remembered too.
         QCOMPARE(reopened->findChild<QLineEdit *>(QStringLiteral("speedServerUrl"))->text(), server.baseUrl().toString());

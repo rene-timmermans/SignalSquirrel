@@ -136,11 +136,31 @@ void RoamingMonitor::clear()
     Q_EMIT cleared();
 }
 
+StationInfo RoamingMonitor::readStation() const
+{
+    return Nl80211::station(m_iface.ifindex);
+}
+
+QList<WifiInterface> RoamingMonitor::readInterfaces() const
+{
+    return Nl80211::interfaces(nullptr, false);
+}
+
+QString RoamingMonitor::lookupSsid(int *freqMhz) const
+{
+    return Nl80211::associatedSsid(m_iface.ifindex, freqMhz);
+}
+
+qint64 RoamingMonitor::clockMs() const
+{
+    return monotonicMs();
+}
+
 void RoamingMonitor::poll()
 {
     // Refresh SSID and frequency from the interface (keeps the status bar accurate).
-    const StationInfo station = Nl80211::station(m_iface.ifindex);
-    const auto ifaces = Nl80211::interfaces(nullptr, false);
+    const StationInfo station = readStation();
+    const auto ifaces = readInterfaces();
     for (const auto &i : ifaces) {
         if (i.ifindex != m_iface.ifindex) {
             continue;
@@ -151,17 +171,17 @@ void RoamingMonitor::poll()
         } else if (!connected) {
             m_iface.ssid.clear();
             m_ssidBssid.clear();
-        } else if (station.bssid != m_ssidBssid || (m_iface.ssid.isEmpty() && monotonicMs() - m_ssidLookupMs >= SsidRetryMs)) {
+        } else if (station.bssid != m_ssidBssid || (m_iface.ssid.isEmpty() && clockMs() - m_ssidLookupMs >= SsidRetryMs)) {
             // The driver does not report the SSID (SSQ-006): look it up once per
             // BSS, and again every few seconds while the lookup found nothing.
             m_ssidFreqMhz = 0;
-            m_iface.ssid = Nl80211::associatedSsid(m_iface.ifindex, &m_ssidFreqMhz);
+            m_iface.ssid = lookupSsid(&m_ssidFreqMhz);
             m_ssidBssid = station.bssid;
-            m_ssidLookupMs = monotonicMs();
+            m_ssidLookupMs = clockMs();
         }
         m_iface.freqMhz = i.freqMhz != 0 ? i.freqMhz : (connected && station.bssid == m_ssidBssid ? m_ssidFreqMhz : 0);
     }
-    processStation(station, QDateTime::currentMSecsSinceEpoch(), monotonicMs());
+    processStation(station, QDateTime::currentMSecsSinceEpoch(), clockMs());
 }
 
 void RoamingMonitor::processStation(const StationInfo &station, qint64 wall, qint64 mono)

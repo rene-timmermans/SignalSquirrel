@@ -16,6 +16,10 @@ class TimeGraph : public QWidget
 public:
     explicit TimeGraph(const SignalHistory *history, QWidget *parent = nullptr);
 
+    // Most lines drawn; the strongest are kept, plus the connection and the
+    // highlighted line. The rest is counted in the legend as "and N more".
+    static constexpr int MaxLines = 48;
+
     void setBand(Band band);
     void setWindowSeconds(int seconds);
     void setShowHidden(bool show);
@@ -27,7 +31,8 @@ public:
 
     QString highlightedBssid() const;
     void setHighlightedBssid(const QString &bssid);
-    // BSSIDs drawn in the current view, in legend order.
+    // BSSIDs drawn in the current view, in legend order. Only kept up to date
+    // while the graph is visible.
     QStringList visibleBssids() const;
 
     QSize sizeHint() const override;
@@ -54,6 +59,7 @@ private:
 
     const SignalHistory *m_history;
     QList<Line> m_lines;
+    int m_notDrawn = 0; // series in the window beyond MaxLines
     QList<QRectF> m_legendRects; // parallel to m_lines, empty rect when not shown
     QRectF m_legendFrame;
     Band m_band = Band::Band24;

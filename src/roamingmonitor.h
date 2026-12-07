@@ -82,8 +82,16 @@ Q_SIGNALS:
     void stickyClientDetected(const StickyWarning &warning);
     void cleared();
 
-private:
+protected:
+    // One poll of the kernel: station, interfaces and, when the driver does not
+    // report the SSID, a lookup. The readers are replaced in tests.
     void poll();
+    virtual StationInfo readStation() const;
+    virtual QList<WifiInterface> readInterfaces() const;
+    virtual QString lookupSsid(int *freqMhz) const;
+    virtual qint64 clockMs() const;
+
+private:
     // Records the roam, or only takes the new BSSID when there was nothing to
     // roam from (the first connection). Returns whether a record was added.
     bool completeRoam(const QString &toBssid, qint64 now, qint64 wall, int statusCode);
