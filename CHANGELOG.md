@@ -7,6 +7,18 @@
 - A measurement no longer takes the results of a scan that NetworkManager or
   wpa_supplicant had already started before the click; those were partly collected
   at the previous spot. The scanner asks again, at most twice, within the same time-out.
+- Without NetworkManager, a scan request while another scan runs no longer fails with
+  "Object busy": the scanner waits for that scan and then scans itself. The scan
+  time-out now counts from the start of the application's own scan.
+- Errors that the kernel returns for nl80211 requests are reported with their own
+  message; the nl80211 connection is reused instead of opened for every query.
+
+### Tests
+
+- Measurements, selection and adapters are tested in the main window with a stand-in
+  for the Wi-Fi hardware (New and Open during a measurement, switching or replugging an
+  adapter). The GUI smoke test starts from a clean configuration.
+- `docs/review-regressions.md` lists the test that guards every code review finding.
 
 ### Release tooling
 

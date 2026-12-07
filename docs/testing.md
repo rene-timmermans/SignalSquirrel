@@ -3,7 +3,7 @@
 | Layer | Tool | Command | Runs |
 |---|---|---|---|
 | Unit tests | QtTest via ECM | `ctest --test-dir build` | every change |
-| GUI smoke test | QtTest, offscreen; `SSQ_SCREENSHOT_DIR=<dir>` saves a PNG per page and of the handbook | part of `ctest` | every change |
+| GUI smoke test | QtTest, offscreen; `SSQ_SCREENSHOT_DIR=<dir>` saves a PNG per page and of the handbook; measurement, selection and adapter changes run against a stand-in for the Wi-Fi hardware (`MainWindow::Backend`) | part of `ctest` | every change |
 | Language switching | one process per case (Dutch on an English system, English on a Dutch system, system default both ways); checks this application, KDE Frameworks and Qt strings | part of `ctest` (`languagetest_*`) | every change |
 | Connection analysis | scores, link rate maxima per Wi-Fi generation, rate history, idle detection and remarks | part of `ctest` (`connectionanalysistest`) | every change |
 | Device discovery | mDNS/NetBIOS/ARP/route parsers with truncated and looping input, OUI list, classification; `SSQ_LIVE_DEVICES=<interface>` also scans that real network and prints the result | part of `ctest` (`devicediscoverytest`) | every change |
@@ -73,3 +73,6 @@ keeps finding new ones; every such guard references the issue ID and is removed 
 - Long running soak test: the itest VM roaming back and forth for hours, watching memory growth
   (samples list) and kmemleak.
 - Valgrind/heaptrack on a recorded session for leaks and allocation hot spots.
+
+Review findings keep their regression tests: see [review-regressions.md](review-regressions.md).
+A fix for a review finding adds a test and lists it there; listed tests are never removed or skipped.
