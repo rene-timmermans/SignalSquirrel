@@ -1,6 +1,8 @@
 # Changelog
 
-## Unreleased
+## 0.5.0 (2026-12-07)
+
+0.4.4 was prepared but never published; its fixes are part of this release.
 
 ### Added
 
@@ -15,8 +17,6 @@
   (speed.cloudflare.com) or your own LibreSpeed server. Runs only when started;
   the last 100 results are kept with the Wi-Fi connection they were measured on,
   and the page warns when internet traffic does not go through the Wi-Fi adapter.
-
-## 0.4.4 (2026-12-07)
 
 ### Fixed
 

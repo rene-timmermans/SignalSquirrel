@@ -1,5 +1,6 @@
-signalsquirrel (0.4.4-1) unstable; urgency=medium
+signalsquirrel (0.5.0-1) unstable; urgency=medium
 
+  * New Time Graph and Speed Test pages, channel rating on the Channels page.
   * Measurements use a scan started after the click; direct scans wait for
     a running scan. Pinned checksums for the upgrade test.
 

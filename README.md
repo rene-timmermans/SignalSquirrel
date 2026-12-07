@@ -127,7 +127,8 @@ gewoon weer open.
 
 ## Wat er nieuw is
 
-**0.4.4** Nauwkeurigere metingen. Een meting gebruikt nu altijd een scan die na je klik begon,
+**0.5.0** Nieuwe pagina's Tijdgrafiek en Snelheidstest, en een kanaalbeoordeling met sterren op de
+pagina Kanalen. Daarnaast nauwkeurigere metingen: een meting gebruikt nu altijd een scan die na je klik begon,
 niet een scan die NetworkManager al aan het doen was en die deels op de vorige plek is opgenomen.
 Zonder NetworkManager wacht een scan op een scan die al loopt, in plaats van te mislukken.
 

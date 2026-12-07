@@ -124,7 +124,8 @@ including the menus, dialogs and the handbook, uses the new language. Your open 
 
 ## What's new
 
-**0.4.4** More accurate measurements. A measurement now always uses a scan that started after
+**0.5.0** New Time Graph and Speed Test pages, and a channel rating with stars on the Channels page.
+Also more accurate measurements: a measurement now always uses a scan that started after
 your click, not one that NetworkManager was already running and that was partly collected at
 the previous spot. Without NetworkManager, a scan waits for a scan already in progress instead of failing.
 
