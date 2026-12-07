@@ -114,8 +114,8 @@ Wi-Fi scan and measurement save/reopen, record the actual result:
 
 ```sh
 python3 scripts/acceptance/record-user.py --desktop steamos \
-  --for-release 0.4.3 --candidate-report dist/candidate-001/steamos/report.json \
-  --candidate-package /path/to/signalsquirrel-steamos-0.4.3-1-x86_64.pkg.tar.zst \
+  --for-release 0.4.4 --candidate-report dist/candidate-001/steamos/report.json \
+  --candidate-package /path/to/signalsquirrel-steamos-0.4.4-1-x86_64.pkg.tar.zst \
   --statement 'Actual result reported by the tester' \
   --check menu_launch --check wifi_scan --check survey_roundtrip \
   --output desktop-evidence/steamos
