@@ -56,6 +56,11 @@ ene access point naar het andere roamt, met 802.11k, 802.11v en 802.11r.
 - Het signaal van elk access point in een band over de laatste minuten tot een uur, een lijn per access point.
   Zolang de pagina open staat, scant SignalSquirrel elke 5 seconden; pauzeren zet de grafiek stil.
 
+**Snelheidstest**
+- Download, upload, ping en jitter, tegen Cloudflare of je eigen LibreSpeed-server (bijvoorbeeld op het LAN,
+  om alleen de wifi te meten). Elk resultaat wordt bewaard met de SSID, het kanaal en het signaal van dat moment.
+  De test draait alleen als je op Start klikt.
+
 **Roaming**
 - Live signaalgrafiek van je verbinding, met elke roam erin gemarkeerd.
 - Elke roam vastgelegd uit de gebeurtenissen van de Linux-kernel: van welk naar welk access point, de

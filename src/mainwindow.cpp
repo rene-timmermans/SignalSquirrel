@@ -18,6 +18,7 @@
 #include "roamingmonitor.h"
 #include "scanner.h"
 #include "signalchart.h"
+#include "speedtestview.h"
 #include "survey.h"
 #include "timegraph.h"
 
@@ -185,6 +186,28 @@ MainWindow::MainWindow(const Backend &backend, QWidget *parent)
     m_tabs->addTab(createChannelsPage(), QIcon::fromTheme(u"office-chart-area"_s), i18nc("@title:tab", "Channels"));
     m_timePage = createTimeGraphPage();
     m_tabs->addTab(m_timePage, QIcon::fromTheme(u"office-chart-line"_s), i18nc("@title:tab", "Time Graph"));
+    m_speedTestView = new SpeedTestView;
+    m_speedTestView->setContextProvider([this] {
+        SpeedTestResult context;
+        const auto iface = m_scanner->interface();
+        context.interfaceName = iface.name;
+        const StationInfo station = iface.ifindex > 0 ? Nl80211::station(iface.ifindex) : StationInfo{};
+        if (station.valid) {
+            context.bssid = station.bssid;
+            context.signalDbm = station.signalDbm;
+            context.ssid = m_roaming->currentSsid();
+            for (const auto &b : std::as_const(m_lastScan)) {
+                if (b.bssid == station.bssid) {
+                    context.channel = b.channel;
+                    if (context.ssid.isEmpty()) {
+                        context.ssid = b.ssid;
+                    }
+                }
+            }
+        }
+        return context;
+    });
+    m_tabs->addTab(m_speedTestView, QIcon::fromTheme(u"speedometer"_s, QIcon::fromTheme(u"network-transmit-receive"_s)), i18nc("@title:tab", "Speed Test"));
     m_tabs->addTab(createRoamingPage(), QIcon::fromTheme(u"network-wireless-hotspot"_s), i18nc("@title:tab", "Roaming"));
     m_tabs->addTab(createDiagnosticsPage(), QIcon::fromTheme(u"tools-report-bug"_s), i18nc("@title:tab", "Diagnostics"));
     layout->addWidget(m_tabs);

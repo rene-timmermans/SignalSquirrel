@@ -10,7 +10,9 @@
 #include "networkmodel.h"
 #include "nl80211.h"
 #include "scanner.h"
+#include "speedtestview.h"
 #include "survey.h"
+#include "testhttpserver.h"
 #include "timegraph.h"
 
 #include <KAboutData>
@@ -22,13 +24,17 @@
 #include <NetworkManagerQt/Manager>
 
 #include <QAction>
+#include <QApplication>
 #include <QComboBox>
 #include <QDir>
 #include <QDockWidget>
 #include <QFile>
+#include <QHelpEvent>
+#include <QLabel>
 #include <QLineEdit>
 #include <QPersistentModelIndex>
 #include <QPointer>
+#include <QPushButton>
 #include <QSignalSpy>
 #include <QStandardPaths>
 #include <QTabWidget>
@@ -37,6 +43,7 @@
 #include <QTextDocument>
 #include <QTimer>
 #include <QToolButton>
+#include <QTreeWidget>
 
 // Stands in for the Wi-Fi hardware: a scan starts nowhere and ends when the
 // test sends the monitor's "results ready" for the interface. Everything else
@@ -416,6 +423,18 @@ private Q_SLOTS:
         finishScan(window, m_scanner->interface().ifindex);
         QCOMPARE(graph->visibleBssids(), QStringList{QStringLiteral("02:00:00:00:00:02")});
         snapshot(window, QStringLiteral("time-graph"));
+        // Clicking a legend entry highlights that line, clicking again removes it;
+        // a tooltip over the plot must not crash either.
+        const QPoint legendRow(graph->fontMetrics().horizontalAdvance(QStringLiteral("-100 dBm")) + 30,
+                               graph->fontMetrics().height() + 6 + graph->fontMetrics().height() / 2);
+        QTest::mouseClick(graph, Qt::LeftButton, {}, legendRow);
+        QCOMPARE(graph->highlightedBssid(), QStringLiteral("02:00:00:00:00:02"));
+        QTest::mouseClick(graph, Qt::LeftButton, {}, legendRow);
+        QVERIFY(graph->highlightedBssid().isEmpty());
+        for (const QPoint &pos : {QPoint(graph->width() - 20, graph->height() / 2), QPoint(graph->width() / 2, graph->height() / 3), QPoint(5, 5)}) {
+            QHelpEvent tip(QEvent::ToolTip, pos, graph->mapToGlobal(pos));
+            QApplication::sendEvent(graph, &tip);
+        }
 
         starts = m_scanner->starts;
         QSignalSpy fired(live, &QTimer::timeout);
@@ -473,6 +492,67 @@ private Q_SLOTS:
         QCOMPARE(eleven->data(ChannelRatingView::RatingColumn, ChannelRatingView::StarsRole).toDouble(), 10.0);
         snapshot(window, QStringLiteral("channel-rating"));
         discard(window);
+    }
+
+    void speedTestRunsAndIsRemembered()
+    {
+        // A complete run against a local LibreSpeed stand-in; the result is
+        // listed with the interface the traffic went through, and still there
+        // after a restart. Nothing reaches the internet.
+        TestHttpServer server;
+        m_ifaces = {fakeInterface(4100, "wlfake0")};
+        MainWindow *window = fakeWindow();
+        auto *tabs = window->findChild<QTabWidget *>();
+        auto *view = window->findChild<SpeedTestView *>();
+        QVERIFY(view);
+        tabs->setCurrentWidget(view);
+        const int before = view->historyList()->topLevelItemCount();
+
+        // Cloudflare while the default route is a cable: the page says so.
+        view->setRouteProvider([] {
+            return QStringList{QStringLiteral("eth0")};
+        });
+        auto *kind = view->findChild<QComboBox *>(QStringLiteral("speedServerKind"));
+        kind->setCurrentIndex(0);
+        bool warned = false;
+        for (auto *label : view->findChildren<QLabel *>()) {
+            warned = warned || (label->text().contains(QStringLiteral("eth0")) && label->text().contains(QStringLiteral("wlfake0")));
+        }
+        QVERIFY(warned);
+
+        // Own server without an address: Start is disabled.
+        kind->setCurrentIndex(1);
+        auto *url = view->findChild<QLineEdit *>(QStringLiteral("speedServerUrl"));
+        auto *start = view->findChild<QPushButton *>(QStringLiteral("speedStart"));
+        url->clear();
+        QVERIFY(!start->isEnabled());
+        url->setText(server.baseUrl().toString());
+        QVERIFY(start->isEnabled());
+
+        SpeedTest *test = view->speedTest();
+        test->setPhaseDurationMs(400);
+        test->setPingCount(2);
+        test->setStreams(2);
+        test->setChunkBytes(1048576, 262144);
+        QSignalSpy done(test, &SpeedTest::finished);
+        start->click();
+        QVERIFY(test->isRunning());
+        QVERIFY(done.wait(15000));
+        QCOMPARE(view->historyList()->topLevelItemCount(), before + 1);
+        QTreeWidgetItem *row = view->historyList()->topLevelItem(0);
+        QCOMPARE(row->text(8), QStringLiteral("eth0"));
+        QCOMPARE(row->text(9), QStringLiteral("127.0.0.1"));
+        snapshot(window, QStringLiteral("speed-test"));
+        discard(window);
+
+        MainWindow *again = fakeWindow();
+        auto *reopened = again->findChild<SpeedTestView *>();
+        QCOMPARE(reopened->historyList()->topLevelItemCount(), before + 1);
+        QCOMPARE(reopened->history().first().routeInterface, QStringLiteral("eth0"));
+        QVERIFY(reopened->history().first().downloadMbps > 0);
+        // The server choice is remembered too.
+        QCOMPARE(reopened->findChild<QLineEdit *>(QStringLiteral("speedServerUrl"))->text(), server.baseUrl().toString());
+        discard(again);
     }
 
     void adapterThatComesAndGoesIsFollowed()

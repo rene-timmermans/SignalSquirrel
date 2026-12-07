@@ -16,6 +16,7 @@
 <li><a href="#ch-devices">Apparaten op uw netwerk</a></li>
 <li><a href="#ch-channels">Kanalen: een vrij kanaal vinden</a></li>
 <li><a href="#ch-timegraph">Tijdgrafiek: signaal in de tijd</a></li>
+<li><a href="#ch-speedtest">Snelheidstest</a></li>
 <li><a href="#ch-roaming">Roaming</a>
 <ul><li><a href="#ch-chart">De signaalgrafiek</a></li><li><a href="#ch-roams">De lijst Roams</a></li><li><a href="#ch-events">MLME-gebeurtenissen</a></li><li><a href="#ch-detection">Hoe roams worden herkend</a></li></ul></li>
 <li><a href="#ch-diagnostics">Diagnose</a></li>
@@ -54,7 +55,7 @@
 <ul>
 <li><b>Menubalk</b>: Bestand, Beeld, Survey, Roaming, Instellingen en Help. Elke opdracht staat beschreven in <a href="#ch-menus">Alle menu-opdrachten</a>.</li>
 <li><b>Werkbalk</b>: Openen, Opslaan, Plattegrond laden, Meetmodus, Nu scannen, Doorlopend scannen, de interfacekeuze en de zoomknoppen. Aanpassen kan via <i>Instellingen &gt; Werkbalken configureren</i>.</li>
-<li><b>Tabbladen</b>: Netwerken, Analyse, Apparaten, Sitesurvey, Kanalen, Tijdgrafiek, Roaming en Diagnose. SignalSquirrel start op Netwerken; bij het laden van een plattegrond, het openen van een survey of het aanzetten van de meetmodus gaat u naar Sitesurvey.</li>
+<li><b>Tabbladen</b>: Netwerken, Analyse, Apparaten, Sitesurvey, Kanalen, Tijdgrafiek, Snelheidstest, Roaming en Diagnose. SignalSquirrel start op Netwerken; bij het laden van een plattegrond, het openen van een survey of het aanzetten van de meetmodus gaat u naar Sitesurvey.</li>
 <li><b>Panelen</b> rechts, alleen op het tabblad Sitesurvey: <i>Heatmap</i> en <i>Meetpunten</i>. Sleep ze aan hun titel naar een andere kant of uit het venster. Een gesloten paneel haalt u terug met <i>Beeld &gt; Heatmappaneel tonen</i> of <i>Meetpuntenpaneel tonen</i>.</li>
 <li><b>Statusbalk</b>: links uw verbinding (interface, SSID, BSSID, kanaal, signaal en zendsnelheid), rechts de scanstatus en het aantal gevonden access points.</li>
 <li><b>Meldingsbalk</b>: problemen, zoals een mislukte scan, verschijnen in een gekleurde balk bovenaan. Sluit die met het kruisje.</li>
@@ -209,7 +210,18 @@
 </ul>
 <p><b>Scannen.</b> Zolang deze pagina zichtbaar is en niet gepauzeerd, scant SignalSquirrel elke 5 seconden. Elke scan haalt de adapter kort van zijn kanaal, dus uw verbinding kan intussen iets trager zijn. Op andere pagina's scant hij alleen als u daarom vraagt of met <i>Doorlopend scannen</i>, en ook elk van die scans voegt een punt toe. Wisselt u van interface, dan begint de grafiek opnieuw.</p>
 
-<h2><a name="ch-roaming">11. Roaming</a></h2>
+<h2><a name="ch-speedtest">11. Snelheidstest</a></h2>
+<p>Meet download, upload en ping van de verbinding die u gebruikt, en bewaart de resultaten samen met de wifi-verbinding waarop ze gemeten zijn. De test draait alleen als u op <b>Test starten</b> klikt; <b>Stoppen</b> beëindigt hem.</p>
+<ul>
+<li><b>Server</b>: <i>Cloudflare (internet)</i> meet uw internetverbinding tegen de dichtstbijzijnde server van Cloudflare (speed.cloudflare.com). Cloudflare ziet uw IP-adres, zoals bij elke website. <i>Eigen LibreSpeed-server</i> gebruikt een <a href="https://github.com/librespeed/speedtest">LibreSpeed</a>-server die u zelf draait; vul het adres van de webpagina in. Een server in uw eigen netwerk meet alleen de wifi-verbinding, zonder de internetverbinding ertussen.</li>
+<li><b>Hoe er gemeten wordt</b>: eerst tien kleine verzoeken voor de ping (de mediaan) en de jitter (het gemiddelde verschil tussen opeenvolgende pings). De tijd die de server zegt aan een verzoek te hebben besteed, gaat ervan af. Daarna tien seconden download en tien seconden upload over vier verbindingen tegelijk. De eerste twee seconden tellen niet mee, omdat de verbinding dan nog op snelheid komt.</li>
+<li><b>Dataverbruik</b>: op een snelle verbinding verstuurt een test enkele honderden megabytes. Houd daar rekening mee op een verbinding met een databundel.</li>
+<li><b>Eerdere resultaten</b> toont de laatste 100 tests met tijdstip, de resultaten, de SSID, het kanaal en het signaal bij de start, en <i>Via</i>: de interface waarover het verkeer ging. Houd de muis boven de SSID voor de BSSID. <b>Geschiedenis wissen</b> verwijdert ze.</li>
+</ul>
+<p><b>Kabel en wifi tegelijk.</b> De test gebruikt de verbinding die uw computer voor internet gebruikt. Is dat niet de wifi-adapter, bijvoorbeeld omdat er een netwerkkabel in zit, dan staat dat vetgedrukt op de pagina en toont <i>Via</i> de andere interface. Trek de kabel eruit of verbreek die verbinding om de wifi te meten.</p>
+<p><b>Het resultaat lezen.</b> Vergelijk de download met de zend- en ontvangstsnelheid in de statusbalk: een snelheidstest haalt meestal hooguit de helft tot twee derde van de linksnelheid. Veel lager bij een goed signaal wijst op een druk kanaal (zie <a href="#ch-channels">Kanalen</a>) of op de internetverbinding; test tegen een server in uw eigen netwerk om die twee uit elkaar te houden.</p>
+
+<h2><a name="ch-roaming">12. Roaming</a></h2>
 <p>Bovenaan een samenvatting van de huidige verbinding: SSID, BSSID, signaal en gemiddeld signaal, zend- en ontvangstsnelheid, herhalingen, mislukte verzendingen, gemiste beacons, en of het huidige access point 802.11k, v en r ondersteunt.</p>
 <h3><a name="ch-chart">8.1 De signaalgrafiek</a></h3>
 <ul>
@@ -241,7 +253,7 @@
 <li><b>Roaminglogboek wissen</b> maakt de grafiek, de lijsten Roams en MLME-gebeurtenissen en de sticky-clientwaarschuwingen leeg. Roaminggegevens worden niet in het surveybestand opgeslagen; exporteer ze als CSV om ze te bewaren.</li>
 </ul>
 
-<h2><a name="ch-diagnostics">12. Diagnose</a></h2>
+<h2><a name="ch-diagnostics">13. Diagnose</a></h2>
 <p>Bevindingen uit de scanresultaten, de metingen en het roaminglogboek samen. Kies onder <b>Netwerk</b> één netwerk of bekijk ze allemaal. Fouten staan bovenaan, dan waarschuwingen, informatie en ten slotte wat in orde is.</p>
 <table width="100%" border="1" cellspacing="0" cellpadding="4" style="border-collapse: collapse; border-color: #8c8c8c;">
 <tr><th>Bevinding</th><th>Wanneer</th></tr>
@@ -261,7 +273,7 @@
 <tr><td>x roams, gemiddeld y ms</td><td>Samenvatting van de geslaagde roams.</td></tr>
 </table>
 
-<h2><a name="ch-files">13. Bestanden en exporteren</a></h2>
+<h2><a name="ch-files">14. Bestanden en exporteren</a></h2>
 <ul>
 <li>Een survey wordt opgeslagen als <b>.ssq</b>-bestand: de plattegrond, elk meetpunt en de gegevens van elk gezien access point. Dubbelklikken op een .ssq-bestand opent het in SignalSquirrel.</li>
 <li>Surveys van oudere versies worden bij het openen omgezet. Een bestand dat met een nieuwere versie is opgeslagen, wordt geweigerd, zodat er niets verloren gaat.</li>
@@ -271,7 +283,7 @@
 <li><b>Roaminglogboek als CSV exporteren</b>: één regel per roam, met time, from_bssid, to_bssid, auth_algorithm, duration_ms, authorized_ms, signal_before_dbm, signal_after_dbm, success, hard_roam, status, reason en note.</li>
 </ul>
 
-<h2><a name="ch-menus">14. Alle menu-opdrachten</a></h2>
+<h2><a name="ch-menus">15. Alle menu-opdrachten</a></h2>
 <h3><a name="ch-menu-file">11.1 Bestand</a></h3>
 <ul>
 <li><a name="action-file_new"><b>Nieuw</b></a> (Ctrl+N): begint een lege survey.</li>
@@ -314,14 +326,14 @@
 <li><a name="action-help_about_kde"><b>Over KDE</b></a>: over de KDE Frameworks waarmee SignalSquirrel is gebouwd.</li>
 </ul>
 
-<h2><a name="ch-settings">15. Instellingen en taal</a></h2>
+<h2><a name="ch-settings">16. Instellingen en taal</a></h2>
 <ul>
 <li><b>Taal</b>: kies <i>Systeemstandaard</i> om de taal van uw bureaublad te volgen, of gebruik altijd <i>English</i> of <i>Nederlands</i>. SignalSquirrel start dan opnieuw, zodat elk deel van het venster, ook de menu's, de dialoogvensters en dit handboek, de nieuwe taal gebruikt. De geopende survey wordt opnieuw geopend; naar niet-opgeslagen wijzigingen wordt eerst gevraagd. Kies <i>Later</i> om bij de volgende start te wisselen.</li>
 <li>Getal- en datumnotaties blijven de regionale instellingen van uw bureaublad volgen.</li>
 <li>De venstergrootte, de positie van de panelen, de werkbalk en de gekozen interface worden onthouden.</li>
 </ul>
 
-<h2><a name="ch-background">16. Achtergrond: signaalniveaus en 802.11k/v/r</a></h2>
+<h2><a name="ch-background">17. Achtergrond: signaalniveaus en 802.11k/v/r</a></h2>
 <table width="100%" border="1" cellspacing="0" cellpadding="4" style="border-collapse: collapse; border-color: #8c8c8c;">
 <tr><th>Signaal</th><th>In de praktijk</th></tr>
 <tr><td>-55 dBm of beter</td><td>Uitstekend: volle snelheid.</td></tr>
@@ -335,7 +347,7 @@
 <li><b>802.11r</b> (Fast BSS Transition): de sleutels worden binnen een <i>mobility domain</i> vooraf klaargezet, zodat een roam geen volledige authenticatie nodig heeft. Met 802.1X scheelt dat de rondgang naar de RADIUS-server; een roam duurt dan meestal enkele tientallen milliseconden in plaats van honderden. <i>Via de lucht</i> praat direct met het nieuwe access point, <i>via DS</i> loopt via het huidige.</li>
 </ul>
 
-<h2><a name="ch-trouble">17. Problemen oplossen</a></h2>
+<h2><a name="ch-trouble">18. Problemen oplossen</a></h2>
 <ul>
 <li><b>Apparaten toont alleen de router en deze computer</b>: het netwerk schermt clients van elkaar af (gastnetwerken, veel bedrijfsnetwerken), of het access point blokkeert ARP tussen clients.</li>
 <li><b>Apparaten toont geen fabrikanten</b>: installeer het pakket <i>hwdata</i> (Arch, Fedora) of <i>ieee-data</i> (Debian, Ubuntu).</li>

@@ -41,6 +41,7 @@ class Scanner;
 class HandbookWindow;
 class SignalChart;
 class TimeGraph;
+class SpeedTestView;
 class QToolButton;
 class Survey;
 
@@ -148,6 +149,7 @@ private:
     SignalHistory m_history;
     QWidget *m_timePage = nullptr;
     TimeGraph *m_timeGraph = nullptr;
+    SpeedTestView *m_speedTestView = nullptr;
     QComboBox *m_timeBand = nullptr;
     QToolButton *m_timePause = nullptr;
     bool m_timeBandChosen = false;

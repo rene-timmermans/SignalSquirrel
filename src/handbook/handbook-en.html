@@ -16,6 +16,7 @@
 <li><a href="#ch-devices">Devices on your network</a></li>
 <li><a href="#ch-channels">Channels: finding a free channel</a></li>
 <li><a href="#ch-timegraph">Time Graph: signal over time</a></li>
+<li><a href="#ch-speedtest">Speed Test</a></li>
 <li><a href="#ch-roaming">Roaming</a>
 <ul><li><a href="#ch-chart">The signal chart</a></li><li><a href="#ch-roams">The Roams list</a></li><li><a href="#ch-events">MLME Events</a></li><li><a href="#ch-detection">How roams are detected</a></li></ul></li>
 <li><a href="#ch-diagnostics">Diagnostics</a></li>
@@ -54,7 +55,7 @@
 <ul>
 <li><b>Menu bar</b>: File, View, Survey, Roaming, Settings and Help. Every command is described in <a href="#ch-menus">All menu commands</a>.</li>
 <li><b>Toolbar</b>: Open, Save, Load Floor Plan, Measure Mode, Scan Now, Scan Continuously, the interface selector and the zoom buttons. Change it with <i>Settings &gt; Configure Toolbars</i>.</li>
-<li><b>Tabs</b>: Networks, Analysis, Devices, Site Survey, Channels, Time Graph, Roaming and Diagnostics. SignalSquirrel starts on Networks; loading a floor plan, opening a survey or switching on Measure Mode takes you to Site Survey.</li>
+<li><b>Tabs</b>: Networks, Analysis, Devices, Site Survey, Channels, Time Graph, Speed Test, Roaming and Diagnostics. SignalSquirrel starts on Networks; loading a floor plan, opening a survey or switching on Measure Mode takes you to Site Survey.</li>
 <li><b>Panels</b> on the right, only on the Site Survey tab: <i>Heatmap</i> and <i>Measurement Points</i>. Drag them by their title to another side or out of the window. A closed panel comes back with <i>View &gt; Show Heatmap Panel</i> or <i>Show Measurement Points Panel</i>.</li>
 <li><b>Status bar</b>: on the left your connection (interface, SSID, BSSID, channel, signal and transmit rate), on the right the scan status and the number of access points found.</li>
 <li><b>Message bar</b>: problems, such as a scan that failed, appear in a coloured bar at the top. Close it with the cross.</li>
@@ -209,7 +210,18 @@
 </ul>
 <p><b>Scanning.</b> While this page is shown and not paused, SignalSquirrel scans every 5 seconds. Each scan briefly takes the adapter off its channel, so your connection can be a little slower meanwhile. On other pages it only scans when you ask it to or with <i>Scan Continuously</i>, and every one of those scans also adds a point. Switching to another interface starts the graph over.</p>
 
-<h2><a name="ch-roaming">11. Roaming</a></h2>
+<h2><a name="ch-speedtest">11. Speed Test</a></h2>
+<p>Measures download, upload and ping of the connection you are using, and keeps the results together with the Wi-Fi connection they were measured on. The test only runs when you click <b>Start Test</b>; <b>Stop</b> ends it.</p>
+<ul>
+<li><b>Server</b>: <i>Cloudflare (internet)</i> measures your internet connection against the nearest Cloudflare server (speed.cloudflare.com). Cloudflare sees your IP address, as with any website. <i>Own LibreSpeed server</i> uses a <a href="https://github.com/librespeed/speedtest">LibreSpeed</a> server you run yourself; enter the address of its web page. A server on your own network measures only the Wi-Fi link, without the internet connection in between.</li>
+<li><b>How it measures</b>: first ten small requests for the ping (the median) and the jitter (the average difference between consecutive pings). The time the server says it spent on a request is subtracted. Then ten seconds of download and ten seconds of upload over four connections at once. The first two seconds do not count, while the connection speeds up.</li>
+<li><b>Data use</b>: on a fast connection a test transfers a few hundred megabytes. Keep that in mind on a metered connection.</li>
+<li><b>Earlier results</b> lists the last 100 tests with time, the results, the SSID, channel and signal at the start, and <i>Via</i>: the interface the traffic went through. Hover over the SSID for the BSSID. <b>Clear History</b> removes them.</li>
+</ul>
+<p><b>Cable and Wi-Fi at the same time.</b> The test uses the connection your computer uses for the internet. When that is not the Wi-Fi adapter, for example because a network cable is plugged in, the page says so in bold and <i>Via</i> shows the other interface. Unplug the cable or disconnect it to measure Wi-Fi.</p>
+<p><b>Reading the result.</b> Compare the download with the transmit and receive rate in the status bar: the speed test usually reaches half to two thirds of the link rate at best. Much lower with a good signal points to a busy channel (see <a href="#ch-channels">Channels</a>) or to the internet connection; test against a server on your own network to tell them apart.</p>
+
+<h2><a name="ch-roaming">12. Roaming</a></h2>
 <p>At the top a summary of the current connection: SSID, BSSID, signal and average signal, transmit and receive rate, retries, failed transmissions, lost beacons, and whether the current access point supports 802.11k, v and r.</p>
 <h3><a name="ch-chart">8.1 The signal chart</a></h3>
 <ul>
@@ -241,7 +253,7 @@
 <li><b>Clear Roaming Log</b> empties the chart, the Roams and MLME Events lists and the sticky client warnings. Roaming data is not saved in the survey file; export it as CSV to keep it.</li>
 </ul>
 
-<h2><a name="ch-diagnostics">12. Diagnostics</a></h2>
+<h2><a name="ch-diagnostics">13. Diagnostics</a></h2>
 <p>Findings from the scan results, the measurements and the roaming log together. Choose one network under <b>Network</b> or look at all of them. Errors come first, then warnings, information and finally what is in order.</p>
 <table width="100%" border="1" cellspacing="0" cellpadding="4" style="border-collapse: collapse; border-color: #8c8c8c;">
 <tr><th>Finding</th><th>When</th></tr>
@@ -261,7 +273,7 @@
 <tr><td>x roams, average y ms</td><td>Summary of the successful roams.</td></tr>
 </table>
 
-<h2><a name="ch-files">13. Files and export</a></h2>
+<h2><a name="ch-files">14. Files and export</a></h2>
 <ul>
 <li>A survey is saved as a <b>.ssq</b> file: the floor plan, every measurement point and the details of every access point seen. Double-clicking a .ssq file opens it in SignalSquirrel.</li>
 <li>Surveys from older versions are converted when opened. A file saved by a newer version is refused, so nothing gets lost.</li>
@@ -271,7 +283,7 @@
 <li><b>Export Roaming Log as CSV</b>: one row per roam, with time, from_bssid, to_bssid, auth_algorithm, duration_ms, authorized_ms, signal_before_dbm, signal_after_dbm, success, hard_roam, status, reason and note.</li>
 </ul>
 
-<h2><a name="ch-menus">14. All menu commands</a></h2>
+<h2><a name="ch-menus">15. All menu commands</a></h2>
 <h3><a name="ch-menu-file">11.1 File</a></h3>
 <ul>
 <li><a name="action-file_new"><b>New</b></a> (Ctrl+N): starts an empty survey.</li>
@@ -314,14 +326,14 @@
 <li><a name="action-help_about_kde"><b>About KDE</b></a>: about the KDE Frameworks that SignalSquirrel is built with.</li>
 </ul>
 
-<h2><a name="ch-settings">15. Settings and language</a></h2>
+<h2><a name="ch-settings">16. Settings and language</a></h2>
 <ul>
 <li><b>Language</b>: choose <i>System Default</i> to follow the language of your desktop, or always use <i>English</i> or <i>Nederlands</i>. SignalSquirrel then restarts, so every part of the window, including the menus, dialogs and this handbook, uses the new language. The open survey is opened again; unsaved changes are asked about first. Choose <i>Later</i> to switch at the next start.</li>
 <li>Number and date formats keep following the regional settings of your desktop.</li>
 <li>The window size, the position of the panels, the toolbar and the chosen interface are remembered.</li>
 </ul>
 
-<h2><a name="ch-background">16. Background: signal levels and 802.11k/v/r</a></h2>
+<h2><a name="ch-background">17. Background: signal levels and 802.11k/v/r</a></h2>
 <table width="100%" border="1" cellspacing="0" cellpadding="4" style="border-collapse: collapse; border-color: #8c8c8c;">
 <tr><th>Signal</th><th>In practice</th></tr>
 <tr><td>-55 dBm or better</td><td>Excellent: full speed.</td></tr>
@@ -335,7 +347,7 @@
 <li><b>802.11r</b> (Fast BSS Transition): the keys are prepared in advance within a <i>mobility domain</i>, so a roam needs no full authentication. With 802.1X this saves the round trip to the RADIUS server; a roam then typically takes a few tens of milliseconds instead of hundreds. <i>Over the air</i> talks to the new access point directly, <i>over DS</i> goes through the current one.</li>
 </ul>
 
-<h2><a name="ch-trouble">17. Troubleshooting</a></h2>
+<h2><a name="ch-trouble">18. Troubleshooting</a></h2>
 <ul>
 <li><b>Devices shows only the router and this computer</b>: the network isolates clients from each other (guest networks, many company networks), or the access point blocks ARP between clients.</li>
 <li><b>Devices has no manufacturers</b>: install the <i>hwdata</i> package (Arch, Fedora) or <i>ieee-data</i> (Debian, Ubuntu).</li>

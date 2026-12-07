@@ -11,6 +11,10 @@
 - Channel rating on the Channels page: every channel the advice considers, with
   0 to 10 stars, the number of overlapping access points and the interference.
   Green stars mark the same recommended channels as the graph.
+- Speed Test page: download, upload, ping and jitter against Cloudflare
+  (speed.cloudflare.com) or your own LibreSpeed server. Runs only when started;
+  the last 100 results are kept with the Wi-Fi connection they were measured on,
+  and the page warns when internet traffic does not go through the Wi-Fi adapter.
 
 ## 0.4.4 (2026-12-07)
 

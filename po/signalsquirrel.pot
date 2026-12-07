@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: signalsquirrel\n"
 "Report-Msgid-Bugs-To: rene.timmermans@gmail.com\n"
-"POT-Creation-Date: 2026-12-07 15:24+0100\n"
+"POT-Creation-Date: 2026-12-07 15:51+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -18,22 +18,22 @@ msgstr ""
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=INTEGER; plural=EXPRESSION;\n"
 
-#: /tmp/tmp.6X3nAdolFq/rc.cpp:1
+#: /tmp/tmp.gC9V1TBNjZ/rc.cpp:1
 #, kde-format
 msgid "&Export"
 msgstr ""
 
-#: /tmp/tmp.6X3nAdolFq/rc.cpp:2
+#: /tmp/tmp.gC9V1TBNjZ/rc.cpp:2
 #, kde-format
 msgid "&Survey"
 msgstr ""
 
-#: /tmp/tmp.6X3nAdolFq/rc.cpp:3
+#: /tmp/tmp.gC9V1TBNjZ/rc.cpp:3
 #, kde-format
 msgid "&Roaming"
 msgstr ""
 
-#: /tmp/tmp.6X3nAdolFq/rc.cpp:4
+#: /tmp/tmp.gC9V1TBNjZ/rc.cpp:4
 #, kde-format
 msgid "Main Toolbar"
 msgstr ""
@@ -134,7 +134,7 @@ msgctxt "@info:tooltip ssid, bssid, channel, width, signal"
 msgid "<b>%1</b> %2<br/>channel %3, %4 MHz, %5 dBm"
 msgstr ""
 
-#: src/channelgraph.cpp:316 src/heatmappanel.cpp:151 src/mainwindow.cpp:1297
+#: src/channelgraph.cpp:316 src/heatmappanel.cpp:151 src/mainwindow.cpp:1320
 #, kde-format
 msgid "(hidden)"
 msgstr ""
@@ -145,7 +145,7 @@ msgctxt "@title:column"
 msgid "Channel Rating"
 msgstr ""
 
-#: src/channelrating.cpp:110 src/networkmodel.cpp:258
+#: src/channelrating.cpp:110 src/networkmodel.cpp:258 src/speedtestview.cpp:238
 #, kde-format
 msgctxt "@title:column"
 msgid "Channel"
@@ -192,23 +192,23 @@ msgctxt "@item channel block, first and last channel"
 msgid "%1–%2"
 msgstr ""
 
-#: src/channelrating.cpp:146 src/mainwindow.cpp:749
+#: src/channelrating.cpp:146 src/mainwindow.cpp:772
 #, kde-format
 msgctxt "@info suffix for radar channels"
 msgid " DFS"
 msgstr ""
 
-#: src/channelrating.cpp:152 src/mainwindow.cpp:746
+#: src/channelrating.cpp:152 src/mainwindow.cpp:769 src/speedtestview.cpp:471
 #, kde-format
 msgid "%1 dBm"
 msgstr ""
 
-#: src/channelrating.cpp:152 src/mainwindow.cpp:746
+#: src/channelrating.cpp:152 src/mainwindow.cpp:769
 #, kde-format
 msgid "free"
 msgstr ""
 
-#: src/connectionanalysis.cpp:21 src/mainwindow.cpp:82 src/networkmodel.cpp:145
+#: src/connectionanalysis.cpp:21 src/mainwindow.cpp:83 src/networkmodel.cpp:145
 #, kde-format
 msgctxt "@item signal"
 msgid "%1 dBm"
@@ -624,7 +624,7 @@ msgctxt "@title:column"
 msgid "MAC Address"
 msgstr ""
 
-#: src/devicesview.cpp:68 src/mainwindow.cpp:600 src/mainwindow.cpp:910
+#: src/devicesview.cpp:68 src/mainwindow.cpp:623 src/mainwindow.cpp:933
 #, kde-format
 msgctxt "@title:column"
 msgid "Details"
@@ -938,7 +938,7 @@ msgid ""
 "have no roaming candidate until the current link is already poor."
 msgstr ""
 
-#: src/diagnostics.cpp:236 src/mainwindow.cpp:1578
+#: src/diagnostics.cpp:236 src/mainwindow.cpp:1601
 #, kde-format
 msgctxt "@item scope of a finding"
 msgid "Roaming"
@@ -1191,7 +1191,7 @@ msgctxt "@label:listbox"
 msgid "Show:"
 msgstr ""
 
-#: src/heatmappanel.cpp:63 src/mainwindow.cpp:642 src/mainwindow.cpp:808
+#: src/heatmappanel.cpp:63 src/mainwindow.cpp:665 src/mainwindow.cpp:831
 #, kde-format
 msgctxt "@label:listbox"
 msgid "Band:"
@@ -1215,7 +1215,7 @@ msgctxt "@label:slider"
 msgid "Spread:"
 msgstr ""
 
-#: src/heatmappanel.cpp:154 src/mainwindow.cpp:1560
+#: src/heatmappanel.cpp:154 src/mainwindow.cpp:1583
 #, kde-format
 msgctxt "@item:inlistbox"
 msgid "All networks"
@@ -1227,13 +1227,13 @@ msgctxt "@label:listbox"
 msgid "Access point:"
 msgstr ""
 
-#: src/heatmappanel.cpp:186 src/mainwindow.cpp:895
+#: src/heatmappanel.cpp:186 src/mainwindow.cpp:918
 #, kde-format
 msgctxt "@label:listbox"
 msgid "Network:"
 msgstr ""
 
-#: src/installationcheck.cpp:50 src/mainwindow.cpp:175
+#: src/installationcheck.cpp:50 src/mainwindow.cpp:176
 #, kde-format
 msgctxt "@title:tab"
 msgid "Networks"
@@ -1265,235 +1265,241 @@ msgstr ""
 msgid "Survey file to open"
 msgstr ""
 
-#: src/mainwindow.cpp:72
+#: src/mainwindow.cpp:73
 #, kde-format
 msgid "SignalSquirrel Survey (*.ssq)"
 msgstr ""
 
-#: src/mainwindow.cpp:105
+#: src/mainwindow.cpp:106
 #, kde-format
 msgid "%1 already exists. Do you want to replace it?"
 msgstr ""
 
-#: src/mainwindow.cpp:106
+#: src/mainwindow.cpp:107
 #, kde-format
 msgctxt "@title:window"
 msgid "Replace File"
 msgstr ""
 
-#: src/mainwindow.cpp:180
+#: src/mainwindow.cpp:181
 #, kde-format
 msgctxt "@title:tab"
 msgid "Analysis"
 msgstr ""
 
-#: src/mainwindow.cpp:182
+#: src/mainwindow.cpp:183
 #, kde-format
 msgctxt "@title:tab"
 msgid "Devices"
 msgstr ""
 
-#: src/mainwindow.cpp:184
+#: src/mainwindow.cpp:185
 #, kde-format
 msgctxt "@title:tab"
 msgid "Site Survey"
 msgstr ""
 
-#: src/mainwindow.cpp:185
+#: src/mainwindow.cpp:186
 #, kde-format
 msgctxt "@title:tab"
 msgid "Channels"
 msgstr ""
 
-#: src/mainwindow.cpp:187
+#: src/mainwindow.cpp:188
 #, kde-format
 msgctxt "@title:tab"
 msgid "Time Graph"
 msgstr ""
 
-#: src/mainwindow.cpp:188
+#: src/mainwindow.cpp:210
+#, kde-format
+msgctxt "@title:tab"
+msgid "Speed Test"
+msgstr ""
+
+#: src/mainwindow.cpp:211
 #, kde-format
 msgctxt "@title:tab"
 msgid "Roaming"
 msgstr ""
 
-#: src/mainwindow.cpp:189
+#: src/mainwindow.cpp:212
 #, kde-format
 msgctxt "@title:tab"
 msgid "Diagnostics"
 msgstr ""
 
-#: src/mainwindow.cpp:210
+#: src/mainwindow.cpp:233
 #, kde-format
 msgctxt "@info:status"
 msgid "Scanning…"
 msgstr ""
 
-#: src/mainwindow.cpp:276
+#: src/mainwindow.cpp:299
 #, kde-format
 msgid ""
 "Cannot listen to nl80211 events (%1). Roaming detection falls back to "
 "polling."
 msgstr ""
 
-#: src/mainwindow.cpp:305
+#: src/mainwindow.cpp:328
 #, kde-format
 msgctxt "@action"
 msgid "Load &Floor Plan…"
 msgstr ""
 
-#: src/mainwindow.cpp:309
+#: src/mainwindow.cpp:332
 #, kde-format
 msgctxt "@action"
 msgid "&Measure Mode"
 msgstr ""
 
-#: src/mainwindow.cpp:310
+#: src/mainwindow.cpp:333
 #, kde-format
 msgid "Click on the floor plan to take a measurement at that spot"
 msgstr ""
 
-#: src/mainwindow.cpp:321
+#: src/mainwindow.cpp:344
 #, kde-format
 msgctxt "@action"
 msgid "&Scan Now"
 msgstr ""
 
-#: src/mainwindow.cpp:325
+#: src/mainwindow.cpp:348
 #, kde-format
 msgctxt "@action"
 msgid "Scan &Continuously"
 msgstr ""
 
-#: src/mainwindow.cpp:326
+#: src/mainwindow.cpp:349
 #, kde-format
 msgid "Scan every %1 seconds"
 msgstr ""
 
-#: src/mainwindow.cpp:340
+#: src/mainwindow.cpp:363
 #, kde-format
 msgctxt "@action"
 msgid "&Delete Measurement Point"
 msgstr ""
 
-#: src/mainwindow.cpp:345
+#: src/mainwindow.cpp:368
 #, kde-format
 msgctxt "@action"
 msgid "&Interface"
 msgstr ""
 
-#: src/mainwindow.cpp:347
+#: src/mainwindow.cpp:370
 #, kde-format
 msgid "Wireless interface used for scanning and roaming diagnostics"
 msgstr ""
 
-#: src/mainwindow.cpp:356
+#: src/mainwindow.cpp:379
 #, kde-format
 msgctxt "@action"
 msgid "Export &Heatmap as Image…"
 msgstr ""
 
-#: src/mainwindow.cpp:360
+#: src/mainwindow.cpp:383
 #, kde-format
 msgctxt "@action"
 msgid "Export &Measurements as CSV…"
 msgstr ""
 
-#: src/mainwindow.cpp:364
+#: src/mainwindow.cpp:387
 #, kde-format
 msgctxt "@action"
 msgid "Export &Roaming Log as CSV…"
 msgstr ""
 
-#: src/mainwindow.cpp:368
+#: src/mainwindow.cpp:391
 #, kde-format
 msgctxt "@action"
 msgid "&Clear Roaming Log"
 msgstr ""
 
-#: src/mainwindow.cpp:371
+#: src/mainwindow.cpp:394
 #, kde-format
 msgctxt "@action"
 msgid "Chart &Time Span"
 msgstr ""
 
-#: src/mainwindow.cpp:374 src/mainwindow.cpp:781
+#: src/mainwindow.cpp:397 src/mainwindow.cpp:804
 #, kde-format
 msgid "%1 hour"
 msgid_plural "%1 hours"
 msgstr[0] ""
 msgstr[1] ""
 
-#: src/mainwindow.cpp:374 src/mainwindow.cpp:781
+#: src/mainwindow.cpp:397 src/mainwindow.cpp:804
 #, kde-format
 msgid "%1 minute"
 msgid_plural "%1 minutes"
 msgstr[0] ""
 msgstr[1] ""
 
-#: src/mainwindow.cpp:384
+#: src/mainwindow.cpp:407
 #, kde-format
 msgctxt "@action:inmenu"
 msgid "Show &Heatmap Panel"
 msgstr ""
 
-#: src/mainwindow.cpp:388
+#: src/mainwindow.cpp:411
 #, kde-format
 msgctxt "@action:inmenu"
 msgid "Show &Measurement Points Panel"
 msgstr ""
 
-#: src/mainwindow.cpp:394
+#: src/mainwindow.cpp:417
 #, kde-format
 msgctxt "@action"
 msgid "&Language"
 msgstr ""
 
-#: src/mainwindow.cpp:427
+#: src/mainwindow.cpp:450
 #, kde-format
 msgctxt "@action:inmenu"
 msgid "SignalSquirrel &Handbook"
 msgstr ""
 
-#: src/mainwindow.cpp:450
+#: src/mainwindow.cpp:473
 #, kde-format
 msgid ""
 "SignalSquirrel restarts to show every part of the window in the new "
 "language. Restart now?"
 msgstr ""
 
-#: src/mainwindow.cpp:451
+#: src/mainwindow.cpp:474
 #, kde-format
 msgctxt "@title:window"
 msgid "Change Language"
 msgstr ""
 
-#: src/mainwindow.cpp:452
+#: src/mainwindow.cpp:475
 #, kde-format
 msgctxt "@action:button"
 msgid "Restart Now"
 msgstr ""
 
-#: src/mainwindow.cpp:453
+#: src/mainwindow.cpp:476
 #, kde-format
 msgctxt "@action:button"
 msgid "Later"
 msgstr ""
 
-#: src/mainwindow.cpp:464
+#: src/mainwindow.cpp:487
 #, kde-format
 msgid ""
 "Could not restart SignalSquirrel. The new language is used the next time it "
 "starts."
 msgstr ""
 
-#: src/mainwindow.cpp:484
+#: src/mainwindow.cpp:507
 #, kde-format
 msgctxt "@info:placeholder"
 msgid "No floor plan loaded"
 msgstr ""
 
-#: src/mainwindow.cpp:491
+#: src/mainwindow.cpp:514
 #, kde-format
 msgctxt "@info:placeholder"
 msgid ""
@@ -1501,137 +1507,138 @@ msgid ""
 "standing."
 msgstr ""
 
-#: src/mainwindow.cpp:495
+#: src/mainwindow.cpp:518
 #, kde-format
 msgctxt "@action:button"
 msgid "Load Floor Plan…"
 msgstr ""
 
-#: src/mainwindow.cpp:522
+#: src/mainwindow.cpp:545
 #, kde-format
 msgctxt "@info:placeholder"
 msgid "Filter by SSID, BSSID, channel or security…"
 msgstr ""
 
-#: src/mainwindow.cpp:546
+#: src/mainwindow.cpp:569
 #, kde-format
 msgid "Double-click an access point to show its coverage on the heatmap"
 msgstr ""
 
-#: src/mainwindow.cpp:550
+#: src/mainwindow.cpp:573
 #, kde-format
 msgid "%1 has not been seen at any measurement point yet."
 msgstr ""
 
-#: src/mainwindow.cpp:583 src/mainwindow.cpp:600 src/mainwindow.cpp:933
+#: src/mainwindow.cpp:606 src/mainwindow.cpp:623 src/mainwindow.cpp:956
+#: src/speedtestview.cpp:232
 #, kde-format
 msgctxt "@title:column"
 msgid "Time"
 msgstr ""
 
-#: src/mainwindow.cpp:584
+#: src/mainwindow.cpp:607
 #, kde-format
 msgctxt "@title:column"
 msgid "From"
 msgstr ""
 
-#: src/mainwindow.cpp:585
+#: src/mainwindow.cpp:608
 #, kde-format
 msgctxt "@title:column"
 msgid "To"
 msgstr ""
 
-#: src/mainwindow.cpp:586
+#: src/mainwindow.cpp:609
 #, kde-format
 msgctxt "@title:column"
 msgid "Method"
 msgstr ""
 
-#: src/mainwindow.cpp:587
+#: src/mainwindow.cpp:610
 #, kde-format
 msgctxt "@title:column"
 msgid "Duration"
 msgstr ""
 
-#: src/mainwindow.cpp:588
+#: src/mainwindow.cpp:611
 #, kde-format
 msgctxt "@title:column"
 msgid "Authorized"
 msgstr ""
 
-#: src/mainwindow.cpp:589
+#: src/mainwindow.cpp:612
 #, kde-format
 msgctxt "@title:column"
 msgid "Signal Before"
 msgstr ""
 
-#: src/mainwindow.cpp:590
+#: src/mainwindow.cpp:613
 #, kde-format
 msgctxt "@title:column"
 msgid "Signal After"
 msgstr ""
 
-#: src/mainwindow.cpp:591
+#: src/mainwindow.cpp:614
 #, kde-format
 msgctxt "@title:column"
 msgid "Notes"
 msgstr ""
 
-#: src/mainwindow.cpp:593
+#: src/mainwindow.cpp:616
 #, kde-format
 msgctxt "@title:tab"
 msgid "Roams"
 msgstr ""
 
-#: src/mainwindow.cpp:600 src/mainwindow.cpp:944 src/networkmodel.cpp:254
+#: src/mainwindow.cpp:623 src/mainwindow.cpp:967 src/networkmodel.cpp:254
 #, kde-format
 msgctxt "@title:column"
 msgid "BSSID"
 msgstr ""
 
-#: src/mainwindow.cpp:600
+#: src/mainwindow.cpp:623
 #, kde-format
 msgctxt "@title:column"
 msgid "Event"
 msgstr ""
 
-#: src/mainwindow.cpp:602
+#: src/mainwindow.cpp:625
 #, kde-format
 msgctxt "@title:tab"
 msgid "MLME Events"
 msgstr ""
 
-#: src/mainwindow.cpp:626
+#: src/mainwindow.cpp:649
 #, kde-format
 msgctxt "@item:inlistbox channel width"
 msgid "%1 MHz"
 msgstr ""
 
-#: src/mainwindow.cpp:628
+#: src/mainwindow.cpp:651
 #, kde-format
 msgid ""
 "Channel width you plan to use; the advice looks for free blocks of this width"
 msgstr ""
 
-#: src/mainwindow.cpp:632 src/mainwindow.cpp:784
+#: src/mainwindow.cpp:655 src/mainwindow.cpp:807
 #, kde-format
 msgctxt "@option:check"
 msgid "Show hidden networks"
 msgstr ""
 
-#: src/mainwindow.cpp:643
+#: src/mainwindow.cpp:666
 #, kde-format
 msgctxt "@label:listbox"
 msgid "Plan for width:"
 msgstr ""
 
-#: src/mainwindow.cpp:644
+#: src/mainwindow.cpp:667
 #, kde-format
 msgctxt "@label:listbox"
 msgid "Highlight:"
 msgstr ""
 
-#: src/mainwindow.cpp:701 src/mainwindow.cpp:867
+#: src/mainwindow.cpp:724 src/mainwindow.cpp:890
 #, kde-format
 msgctxt "@item:inlistbox band (network count)"
 msgid "%2 (%1 network)"
@@ -1639,57 +1646,57 @@ msgid_plural "%2 (%1 networks)"
 msgstr[0] ""
 msgstr[1] ""
 
-#: src/mainwindow.cpp:715
+#: src/mainwindow.cpp:738
 #, kde-format
 msgctxt "@item:inlistbox no highlight"
 msgid "All networks"
 msgstr ""
 
-#: src/mainwindow.cpp:737
+#: src/mainwindow.cpp:760
 #, kde-format
 msgid "No %1 MHz channels available in this band."
 msgstr ""
 
-#: src/mainwindow.cpp:744
+#: src/mainwindow.cpp:767
 #, kde-format
 msgctxt ""
 "@info channel advice item: channel, interference, overlapping network count"
 msgid "<b>%1</b> (%2, %3)"
 msgstr ""
 
-#: src/mainwindow.cpp:747
+#: src/mainwindow.cpp:770
 #, kde-format
 msgid "%1 network"
 msgid_plural "%1 networks"
 msgstr[0] ""
 msgstr[1] ""
 
-#: src/mainwindow.cpp:753
+#: src/mainwindow.cpp:776
 #, kde-format
 msgctxt "@info"
 msgid "Least used %1 MHz channels: %2"
 msgstr ""
 
-#: src/mainwindow.cpp:755
+#: src/mainwindow.cpp:778
 #, kde-format
 msgid ""
 "Only 1, 6 and 11 are considered: other 2.4 GHz channels overlap with them."
 msgstr ""
 
-#: src/mainwindow.cpp:759
+#: src/mainwindow.cpp:782
 #, kde-format
 msgid ""
 "DFS channels need radar detection: the AP waits up to a minute before "
 "transmitting and must move on radar."
 msgstr ""
 
-#: src/mainwindow.cpp:791 src/mainwindow.cpp:840
+#: src/mainwindow.cpp:814 src/mainwindow.cpp:863
 #, kde-format
 msgctxt "@action:button"
 msgid "Pause"
 msgstr ""
 
-#: src/mainwindow.cpp:793
+#: src/mainwindow.cpp:816
 #, kde-format
 msgid ""
 "Stop scanning and freeze the graph. While this page is shown and not paused, "
@@ -1697,156 +1704,156 @@ msgid ""
 "off its channel."
 msgstr ""
 
-#: src/mainwindow.cpp:799
+#: src/mainwindow.cpp:822
 #, kde-format
 msgctxt "@action:button"
 msgid "Clear"
 msgstr ""
 
-#: src/mainwindow.cpp:809
+#: src/mainwindow.cpp:832
 #, kde-format
 msgctxt "@label:listbox"
 msgid "Time span:"
 msgstr ""
 
-#: src/mainwindow.cpp:840
+#: src/mainwindow.cpp:863
 #, kde-format
 msgctxt "@action:button"
 msgid "Resume"
 msgstr ""
 
-#: src/mainwindow.cpp:910
+#: src/mainwindow.cpp:933
 #, kde-format
 msgctxt "@title:column"
 msgid "Finding"
 msgstr ""
 
-#: src/mainwindow.cpp:910
+#: src/mainwindow.cpp:933
 #, kde-format
 msgctxt "@title:column"
 msgid "Scope"
 msgstr ""
 
-#: src/mainwindow.cpp:920
+#: src/mainwindow.cpp:943
 #, kde-format
 msgctxt "@title:window"
 msgid "Heatmap"
 msgstr ""
 
-#: src/mainwindow.cpp:927
+#: src/mainwindow.cpp:950
 #, kde-format
 msgctxt "@title:window"
 msgid "Measurement Points"
 msgstr ""
 
-#: src/mainwindow.cpp:933
+#: src/mainwindow.cpp:956
 #, kde-format
 msgctxt "@title:column"
 msgid "#"
 msgstr ""
 
-#: src/mainwindow.cpp:933
+#: src/mainwindow.cpp:956
 #, kde-format
 msgctxt "@title:column"
 msgid "Value"
 msgstr ""
 
-#: src/mainwindow.cpp:944
+#: src/mainwindow.cpp:967
 #, kde-format
 msgctxt "@title:column"
 msgid "Ch"
 msgstr ""
 
-#: src/mainwindow.cpp:944 src/networkmodel.cpp:252
+#: src/mainwindow.cpp:967 src/networkmodel.cpp:252 src/speedtestview.cpp:237
 #, kde-format
 msgctxt "@title:column"
 msgid "SSID"
 msgstr ""
 
-#: src/mainwindow.cpp:944 src/networkmodel.cpp:262
+#: src/mainwindow.cpp:967 src/networkmodel.cpp:262 src/speedtestview.cpp:239
 #, kde-format
 msgctxt "@title:column"
 msgid "Signal"
 msgstr ""
 
-#: src/mainwindow.cpp:1024
+#: src/mainwindow.cpp:1047
 #, kde-format
 msgctxt "@item interface (connected ssid)"
 msgid "%1 (%2)"
 msgstr ""
 
-#: src/mainwindow.cpp:1035
+#: src/mainwindow.cpp:1058
 #, kde-format
 msgid "Cannot list wireless interfaces: %1"
 msgstr ""
 
-#: src/mainwindow.cpp:1035
+#: src/mainwindow.cpp:1058
 #, kde-format
 msgid "No wireless interface in station mode was found."
 msgstr ""
 
-#: src/mainwindow.cpp:1100
+#: src/mainwindow.cpp:1123
 #, kde-format
 msgctxt "@title:window"
 msgid "Untitled Survey"
 msgstr ""
 
-#: src/mainwindow.cpp:1110
+#: src/mainwindow.cpp:1133
 #, kde-format
 msgid "The survey has unsaved changes. Do you want to save them?"
 msgstr ""
 
-#: src/mainwindow.cpp:1111
+#: src/mainwindow.cpp:1134
 #, kde-format
 msgctxt "@title:window"
 msgid "Unsaved Changes"
 msgstr ""
 
-#: src/mainwindow.cpp:1136
+#: src/mainwindow.cpp:1159
 #, kde-format
 msgctxt "@title:window"
 msgid "Open Survey"
 msgstr ""
 
-#: src/mainwindow.cpp:1146
+#: src/mainwindow.cpp:1169
 #, kde-format
 msgid ""
 "Could not open %1:\n"
 "%2"
 msgstr ""
 
-#: src/mainwindow.cpp:1166
+#: src/mainwindow.cpp:1189
 #, kde-format
 msgctxt "@title:window"
 msgid "Save Survey"
 msgstr ""
 
-#: src/mainwindow.cpp:1178
+#: src/mainwindow.cpp:1201
 #, kde-format
 msgid ""
 "Could not save %1:\n"
 "%2"
 msgstr ""
 
-#: src/mainwindow.cpp:1195
+#: src/mainwindow.cpp:1218
 #, kde-format
 msgctxt "@title:window"
 msgid "Load Floor Plan"
 msgstr ""
 
-#: src/mainwindow.cpp:1197
+#: src/mainwindow.cpp:1220
 #, kde-format
 msgid "Images (%1)"
 msgstr ""
 
-#: src/mainwindow.cpp:1205
+#: src/mainwindow.cpp:1228
 #, kde-format
 msgid ""
 "Could not load %1:\n"
 "%2"
 msgstr ""
 
-#: src/mainwindow.cpp:1210
+#: src/mainwindow.cpp:1233
 #, kde-format
 msgid ""
 "The survey already has %1 measurement point. Its position will not match a "
@@ -1857,23 +1864,23 @@ msgid_plural ""
 msgstr[0] ""
 msgstr[1] ""
 
-#: src/mainwindow.cpp:1213
+#: src/mainwindow.cpp:1236
 #, kde-format
 msgctxt "@title:window"
 msgid "Replace Floor Plan"
 msgstr ""
 
-#: src/mainwindow.cpp:1232
+#: src/mainwindow.cpp:1255
 #, kde-format
 msgid "A measurement is still in progress."
 msgstr ""
 
-#: src/mainwindow.cpp:1238
+#: src/mainwindow.cpp:1261
 #, kde-format
 msgid "Measuring, stay at this spot…"
 msgstr ""
 
-#: src/mainwindow.cpp:1378
+#: src/mainwindow.cpp:1401
 #, kde-format
 msgctxt "@info:status"
 msgid "%1 access point"
@@ -1881,51 +1888,51 @@ msgid_plural "%1 access points"
 msgstr[0] ""
 msgstr[1] ""
 
-#: src/mainwindow.cpp:1389
+#: src/mainwindow.cpp:1412
 #, kde-format
 msgid ""
 "The scan did not complete in time and no recent results were available, so "
 "no measurement was recorded. Try again."
 msgstr ""
 
-#: src/mainwindow.cpp:1396
+#: src/mainwindow.cpp:1419
 #, kde-format
 msgid "Measurement %1 recorded."
 msgstr ""
 
-#: src/mainwindow.cpp:1397
+#: src/mainwindow.cpp:1420
 #, kde-format
 msgid ""
 "Measurement %1 recorded from cached results; the scan did not complete in "
 "time."
 msgstr ""
 
-#: src/mainwindow.cpp:1408
+#: src/mainwindow.cpp:1431
 #, kde-format
 msgctxt "@info:status"
 msgid "Scan failed"
 msgstr ""
 
-#: src/mainwindow.cpp:1437
+#: src/mainwindow.cpp:1460
 #, kde-format
 msgctxt "@info:status"
 msgid "%1: not connected"
 msgstr ""
 
-#: src/mainwindow.cpp:1438
+#: src/mainwindow.cpp:1461
 #, kde-format
 msgid ""
 "<b>Not connected.</b> Roaming events are still recorded once the interface "
 "associates."
 msgstr ""
 
-#: src/mainwindow.cpp:1449
+#: src/mainwindow.cpp:1472
 #, kde-format
 msgctxt "@info:status interface: ssid, bssid, channel, signal, bitrate"
 msgid "%1: %2 · %3 · channel %4 · %5 · %6 Mbit/s"
 msgstr ""
 
-#: src/mainwindow.cpp:1461
+#: src/mainwindow.cpp:1484
 #, kde-format
 msgid ""
 "<b>%1</b> on %2 · signal %3 (avg %4) · TX %5 Mbit/s, RX %6 Mbit/s · retries "
@@ -1933,96 +1940,97 @@ msgid ""
 "802.11r %12 · %13"
 msgstr ""
 
-#: src/mainwindow.cpp:1475
+#: src/mainwindow.cpp:1498
 #, kde-format
 msgid "not in last scan"
 msgstr ""
 
-#: src/mainwindow.cpp:1499
+#: src/mainwindow.cpp:1522
 #, kde-format
 msgctxt "@item suffix"
 msgid " (after disconnect)"
 msgstr ""
 
-#: src/mainwindow.cpp:1500 src/mainwindow.cpp:1501
+#: src/mainwindow.cpp:1523 src/mainwindow.cpp:1524 src/speedtestview.cpp:466
+#: src/speedtestview.cpp:467
 #, kde-format
 msgctxt "@item milliseconds"
 msgid "%1 ms"
 msgstr ""
 
-#: src/mainwindow.cpp:1518
+#: src/mainwindow.cpp:1541
 #, kde-format
 msgid "algorithm: %1"
 msgstr ""
 
-#: src/mainwindow.cpp:1521
+#: src/mainwindow.cpp:1544
 #, kde-format
 msgid "frequency %1 MHz"
 msgstr ""
 
-#: src/mainwindow.cpp:1521
+#: src/mainwindow.cpp:1544
 #, kde-format
 msgid "status %1"
 msgstr ""
 
-#: src/mainwindow.cpp:1524
+#: src/mainwindow.cpp:1547
 #, kde-format
 msgid "reason %1"
 msgstr ""
 
-#: src/mainwindow.cpp:1527
+#: src/mainwindow.cpp:1550
 #, kde-format
 msgid "initiated by AP"
 msgstr ""
 
-#: src/mainwindow.cpp:1530
+#: src/mainwindow.cpp:1553
 #, kde-format
 msgid "timed out"
 msgstr ""
 
-#: src/mainwindow.cpp:1588
+#: src/mainwindow.cpp:1611
 #, kde-format
 msgid "Nothing to report yet"
 msgstr ""
 
-#: src/mainwindow.cpp:1588
+#: src/mainwindow.cpp:1611
 #, kde-format
 msgid "Scan, take measurements or walk around to collect roaming data."
 msgstr ""
 
-#: src/mainwindow.cpp:1600
+#: src/mainwindow.cpp:1623
 #, kde-format
 msgid "Load a floor plan and take measurements before exporting a heatmap."
 msgstr ""
 
-#: src/mainwindow.cpp:1603
+#: src/mainwindow.cpp:1626
 #, kde-format
 msgctxt "@title:window"
 msgid "Export Heatmap"
 msgstr ""
 
-#: src/mainwindow.cpp:1603
+#: src/mainwindow.cpp:1626
 #, kde-format
 msgid "PNG Image (*.png)"
 msgstr ""
 
-#: src/mainwindow.cpp:1635
+#: src/mainwindow.cpp:1658
 #, kde-format
 msgid "Could not write %1."
 msgstr ""
 
-#: src/mainwindow.cpp:1641 src/mainwindow.cpp:1668
+#: src/mainwindow.cpp:1664 src/mainwindow.cpp:1691
 #, kde-format
 msgid "CSV File (*.csv)"
 msgstr ""
 
-#: src/mainwindow.cpp:1641
+#: src/mainwindow.cpp:1664
 #, kde-format
 msgctxt "@title:window"
 msgid "Export Measurements"
 msgstr ""
 
-#: src/mainwindow.cpp:1668
+#: src/mainwindow.cpp:1691
 #, kde-format
 msgctxt "@title:window"
 msgid "Export Roaming Log"
@@ -2268,6 +2276,255 @@ msgstr ""
 #, kde-format
 msgctxt "@label axis"
 msgid "now"
+msgstr ""
+
+#: src/speedtest.cpp:320 src/speedtest.cpp:389 src/speedtest.cpp:420
+#, kde-format
+msgid "Could not reach %1: %2"
+msgstr ""
+
+#: src/speedtest.cpp:419
+#, kde-format
+msgid "No data was transferred to or from %1."
+msgstr ""
+
+#: src/speedtestview.cpp:40
+#, kde-format
+msgctxt "@label unit"
+msgid "Gbps"
+msgstr ""
+
+#: src/speedtestview.cpp:42 src/speedtestview.cpp:280 src/speedtestview.cpp:281
+#: src/speedtestview.cpp:400 src/speedtestview.cpp:401
+#, kde-format
+msgctxt "@label unit"
+msgid "Mbps"
+msgstr ""
+
+#: src/speedtestview.cpp:170
+#, kde-format
+msgctxt "@label:listbox"
+msgid "Server:"
+msgstr ""
+
+#: src/speedtestview.cpp:173
+#, kde-format
+msgctxt "@item:inlistbox speed test server"
+msgid "Cloudflare (internet)"
+msgstr ""
+
+#: src/speedtestview.cpp:174
+#, kde-format
+msgctxt "@item:inlistbox speed test server"
+msgid "Own LibreSpeed server"
+msgstr ""
+
+#: src/speedtestview.cpp:178
+#, kde-format
+msgctxt "@info:placeholder"
+msgid "http://server.lan/ (address of the LibreSpeed page)"
+msgstr ""
+
+#: src/speedtestview.cpp:220
+#, kde-format
+msgctxt "@title:group"
+msgid "Earlier results"
+msgstr ""
+
+#: src/speedtestview.cpp:224
+#, kde-format
+msgctxt "@action:button"
+msgid "Clear History"
+msgstr ""
+
+#: src/speedtestview.cpp:233
+#, kde-format
+msgctxt "@title:column"
+msgid "Download"
+msgstr ""
+
+#: src/speedtestview.cpp:234
+#, kde-format
+msgctxt "@title:column"
+msgid "Upload"
+msgstr ""
+
+#: src/speedtestview.cpp:235
+#, kde-format
+msgctxt "@title:column"
+msgid "Ping"
+msgstr ""
+
+#: src/speedtestview.cpp:236
+#, kde-format
+msgctxt "@title:column"
+msgid "Jitter"
+msgstr ""
+
+#: src/speedtestview.cpp:240
+#, kde-format
+msgctxt "@title:column network interface"
+msgid "Via"
+msgstr ""
+
+#: src/speedtestview.cpp:241
+#, kde-format
+msgctxt "@title:column"
+msgid "Server"
+msgstr ""
+
+#: src/speedtestview.cpp:272
+#, kde-format
+msgctxt "@info:status speed test"
+msgid "Stopped"
+msgstr ""
+
+#: src/speedtestview.cpp:280 src/speedtestview.cpp:400
+#: src/speedtestview.cpp:418 src/speedtestview.cpp:435
+#, kde-format
+msgctxt "@label speed test result"
+msgid "Download"
+msgstr ""
+
+#: src/speedtestview.cpp:281 src/speedtestview.cpp:401
+#: src/speedtestview.cpp:423 src/speedtestview.cpp:436
+#, kde-format
+msgctxt "@label speed test result"
+msgid "Upload"
+msgstr ""
+
+#: src/speedtestview.cpp:282 src/speedtestview.cpp:402
+#: src/speedtestview.cpp:413
+#, kde-format
+msgctxt "@label speed test result"
+msgid "Ping"
+msgstr ""
+
+#: src/speedtestview.cpp:282 src/speedtestview.cpp:402
+#: src/speedtestview.cpp:403 src/speedtestview.cpp:412
+#: src/speedtestview.cpp:413 src/speedtestview.cpp:438
+#, kde-format
+msgctxt "@label unit"
+msgid "ms"
+msgstr ""
+
+#: src/speedtestview.cpp:283
+#, kde-format
+msgctxt "@info:status speed test"
+msgid "Ready"
+msgstr ""
+
+#: src/speedtestview.cpp:327
+#, kde-format
+msgid ""
+"Enter the address of your LibreSpeed server, for example http://"
+"speedtest.lan/."
+msgstr ""
+
+#: src/speedtestview.cpp:340
+#, kde-format
+msgctxt "@action:button"
+msgid "Start Test"
+msgstr ""
+
+#: src/speedtestview.cpp:340
+#, kde-format
+msgctxt "@action:button"
+msgid "Stop"
+msgstr ""
+
+#: src/speedtestview.cpp:351
+#, kde-format
+msgid ""
+"Measures download, upload and ping to the nearest Cloudflare server "
+"(speed.cloudflare.com). Cloudflare sees your IP address. The test only runs "
+"when you click Start and transfers up to a few hundred megabytes on a fast "
+"connection."
+msgstr ""
+
+#: src/speedtestview.cpp:353
+#, kde-format
+msgid ""
+"Measures against your own LibreSpeed server. A server on your own network "
+"measures the Wi-Fi link without the internet connection."
+msgstr ""
+
+#: src/speedtestview.cpp:358
+#, kde-format
+msgid ""
+"Internet traffic goes via %1, not via the Wi-Fi adapter %2: the test "
+"measures that connection. Unplug the cable or disconnect %1 to measure Wi-Fi."
+msgstr ""
+
+#: src/speedtestview.cpp:389
+#, kde-format
+msgctxt "@info speed test connection: SSID, BSSID, channel, signal"
+msgid "Connected to %1 (%2), channel %3, %4 dBm"
+msgstr ""
+
+#: src/speedtestview.cpp:395
+#, kde-format
+msgid "Not connected to a Wi-Fi network."
+msgstr ""
+
+#: src/speedtestview.cpp:399 src/speedtestview.cpp:411
+#, kde-format
+msgctxt "@info:status speed test"
+msgid "Measuring ping…"
+msgstr ""
+
+#: src/speedtestview.cpp:403 src/speedtestview.cpp:412
+#, kde-format
+msgctxt "@label speed test phase"
+msgid "ping"
+msgstr ""
+
+#: src/speedtestview.cpp:416
+#, kde-format
+msgctxt "@info:status speed test"
+msgid "Measuring download…"
+msgstr ""
+
+#: src/speedtestview.cpp:417 src/speedtestview.cpp:434
+#, kde-format
+msgctxt "@label speed test phase"
+msgid "down"
+msgstr ""
+
+#: src/speedtestview.cpp:421
+#, kde-format
+msgctxt "@info:status speed test"
+msgid "Measuring upload…"
+msgstr ""
+
+#: src/speedtestview.cpp:422
+#, kde-format
+msgctxt "@label speed test phase"
+msgid "up"
+msgstr ""
+
+#: src/speedtestview.cpp:433
+#, kde-format
+msgctxt "@info:status speed test"
+msgid "Speed test completed"
+msgstr ""
+
+#: src/speedtestview.cpp:439
+#, kde-format
+msgctxt "@label speed test result with jitter"
+msgid "Ping (jitter %1 ms)"
+msgstr ""
+
+#: src/speedtestview.cpp:454
+#, kde-format
+msgctxt "@info:status speed test"
+msgid "Speed test failed"
+msgstr ""
+
+#: src/speedtestview.cpp:464 src/speedtestview.cpp:465
+#, kde-format
+msgctxt "@item speed: value, unit"
+msgid "%1 %2"
 msgstr ""
 
 #: src/survey.cpp:320

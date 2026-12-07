@@ -15,6 +15,7 @@ add_library(signalsquirrel_core STATIC
     devicediscovery.cpp
     devicescanner.cpp
     signalhistory.cpp
+    speedtest.cpp
 )
 target_include_directories(signalsquirrel_core PUBLIC ${CMAKE_CURRENT_SOURCE_DIR})
 target_compile_definitions(signalsquirrel_core PRIVATE TRANSLATION_DOMAIN="signalsquirrel")
@@ -40,6 +41,7 @@ add_library(signalsquirrel_ui STATIC
     channelgraph.cpp
     channelrating.cpp
     timegraph.cpp
+    speedtestview.cpp
     analysisview.cpp
     devicesview.cpp
     language.cpp
