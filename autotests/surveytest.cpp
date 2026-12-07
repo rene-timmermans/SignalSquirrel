@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "survey.h"
+#include "filenames.h"
 #include "testhelpers.h"
 
 #include <QBuffer>
@@ -14,6 +15,33 @@ class SurveyTest : public QObject
 {
     Q_OBJECT
 private Q_SLOTS:
+    void saveNameGetsItsExtension()
+    {
+        // Review B6 and N13: the extension is added to a name with a dot, and
+        // replacing an existing file with the full name needs a confirmation.
+        QTemporaryDir tmp;
+        const QString base = tmp.filePath(QStringLiteral("survey v1.2"));
+        QStringList asked;
+        auto answer = [&asked](bool replace) {
+            return [&asked, replace](const QString &existing) {
+                asked << existing;
+                return replace;
+            };
+        };
+        QCOMPARE(FileNames::withSuffix(base, QStringLiteral("ssq"), answer(true)), base + QStringLiteral(".ssq"));
+        QVERIFY(asked.isEmpty()); // nothing to replace yet
+        QCOMPARE(FileNames::withSuffix(base + QStringLiteral(".SSQ"), QStringLiteral("ssq"), answer(false)), base + QStringLiteral(".SSQ"));
+        QCOMPARE(FileNames::withSuffix(QString(), QStringLiteral("ssq"), answer(false)), QString());
+
+        QFile existing(base + QStringLiteral(".ssq"));
+        QVERIFY(existing.open(QIODevice::WriteOnly));
+        existing.close();
+        QCOMPARE(FileNames::withSuffix(base, QStringLiteral("ssq"), answer(false)), QString());
+        QCOMPARE(asked, QStringList{existing.fileName()});
+        QCOMPARE(FileNames::withSuffix(base, QStringLiteral("ssq"), answer(true)), existing.fileName());
+        QCOMPARE(asked.size(), 2);
+    }
+
     void roundTrip()
     {
         Survey survey;

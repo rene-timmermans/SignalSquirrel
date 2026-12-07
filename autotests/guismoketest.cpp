@@ -3,20 +3,27 @@
 // in widget code show up under ASan. Optional screenshots for visual review.
 #include "devicescanner.h"
 #include "devicesview.h"
+#include "floorplanview.h"
 #include "handbookwindow.h"
 #include "mainwindow.h"
 #include "networkmodel.h"
+#include "nl80211.h"
+#include "scanner.h"
 #include "survey.h"
 
 #include <KAboutData>
 #include <KActionCollection>
 #include <KLocalizedString>
+#include <KSelectAction>
 #include <KStandardAction>
+
+#include <NetworkManagerQt/Manager>
 
 #include <QAction>
 #include <QComboBox>
 #include <QDir>
 #include <QDockWidget>
+#include <QFile>
 #include <QLineEdit>
 #include <QPersistentModelIndex>
 #include <QPointer>
@@ -26,6 +33,56 @@
 #include <QTemporaryDir>
 #include <QTest>
 #include <QTextDocument>
+
+// Stands in for the Wi-Fi hardware: a scan starts nowhere and ends when the
+// test sends the monitor's "results ready" for the interface. Everything else
+// is the real Scanner.
+class FakeScanner : public Scanner
+{
+public:
+    using Scanner::Scanner;
+    int starts = 0;
+    QList<BssInfo> results;
+
+protected:
+    void startScan() override
+    {
+        ++starts;
+    }
+    QList<BssInfo> readResults(QString *) const override
+    {
+        return results;
+    }
+};
+
+WifiInterface fakeInterface(int ifindex, const char *name)
+{
+    WifiInterface iface;
+    iface.ifindex = ifindex;
+    iface.name = QString::fromLatin1(name);
+    iface.ssid = QStringLiteral("Example");
+    return iface;
+}
+
+// A survey file with a floor plan and the given number of points.
+QString writeSurvey(const QTemporaryDir &dir, const char *name, int points)
+{
+    Survey survey;
+    QImage plan(400, 300, QImage::Format_ARGB32);
+    plan.fill(Qt::white);
+    survey.setFloorPlan(plan);
+    BssInfo bss;
+    bss.bssid = QStringLiteral("02:00:00:00:00:01");
+    bss.ssid = QStringLiteral("Example");
+    bss.freqMhz = 5180;
+    bss.channel = 36;
+    for (int i = 0; i < points; ++i) {
+        bss.signalDbm = -45 - 5 * i;
+        survey.addPoint(QPointF(40 + 50 * i, 60), {bss}, {});
+    }
+    const QString path = dir.filePath(QString::fromLatin1(name));
+    return survey.save(path, nullptr) ? path : QString();
+}
 
 // Index of the tab with this (untranslated) title.
 int tabIndex(QTabWidget *tabs, const char *title)
@@ -52,11 +109,58 @@ class GuiSmokeTest : public QObject
         }
     }
 
+    // The window with fake hardware; the test changes m_ifaces to plug adapters.
+    QList<WifiInterface> m_ifaces;
+    FakeScanner *m_scanner = nullptr;
+
+    MainWindow *fakeWindow()
+    {
+        MainWindow::Backend backend;
+        backend.createScanner = [this](Nl80211Monitor *monitor, QObject *parent) {
+            m_scanner = new FakeScanner(monitor, parent);
+            return m_scanner;
+        };
+        backend.interfaces = [this](QString *) {
+            return m_ifaces;
+        };
+        auto *window = new MainWindow(backend);
+        window->resize(1200, 800);
+        window->show();
+        return window;
+    }
+
+    // Ends the running scan as the kernel would.
+    void finishScan(MainWindow *window, int ifindex)
+    {
+        Q_EMIT window->findChild<Nl80211Monitor *>()->scanResultsReady(ifindex);
+    }
+
+    static QList<BssInfo> someResults()
+    {
+        BssInfo b;
+        b.bssid = QStringLiteral("02:00:00:00:00:02");
+        b.ssid = QStringLiteral("Example");
+        b.freqMhz = 2412;
+        b.channel = 1;
+        b.signalDbm = -50;
+        return {b};
+    }
+
+    static void discard(MainWindow *window)
+    {
+        window->findChild<Survey *>()->setModified(false);
+        delete window;
+    }
+
 private Q_SLOTS:
     void initTestCase()
     {
         // Never read or write the user's own window and dock layout.
         QStandardPaths::setTestModeEnabled(true);
+        // Start from nothing: a run that failed halfway leaves its layout behind,
+        // and the first case checks what a fresh installation shows.
+        QFile::remove(QStandardPaths::writableLocation(QStandardPaths::GenericConfigLocation) + QStringLiteral("/signalsquirrelrc"));
+        QFile::remove(QStandardPaths::writableLocation(QStandardPaths::GenericStateLocation) + QStringLiteral("/signalsquirrelstaterc"));
         // Translations from the build tree, as the application itself does.
         KLocalizedString::setApplicationDomain("signalsquirrel");
         KLocalizedString::addDomainLocaleDir("signalsquirrel", QStringLiteral(SSQ_BUILD_LOCALE_DIR));
@@ -196,6 +300,114 @@ private Q_SLOTS:
 
         // Do not ask to save on close.
         window.findChild<Survey *>()->setModified(false);
+    }
+
+    void measurementCompletesWithFakeScanner()
+    {
+        // Control for the cases below: the fake hardware records a point.
+        QTemporaryDir tmp;
+        m_ifaces = {fakeInterface(4100, "wlfake0")};
+        MainWindow *window = fakeWindow();
+        QVERIFY(window->openFile(writeSurvey(tmp, "a.ssq", 2)));
+        finishScan(window, 4100); // the scan started when the interface was chosen
+        auto *survey = window->findChild<Survey *>();
+        m_scanner->results = someResults();
+
+        const int starts = m_scanner->starts;
+        Q_EMIT window->findChild<FloorPlanView *>()->measureRequested(QPointF(100, 100));
+        QCOMPARE(m_scanner->starts, starts + 1);
+        finishScan(window, 4100);
+        QCOMPARE(survey->points().size(), 3);
+        QVERIFY(window->actionCollection()->action(QStringLiteral("delete_point"))->isEnabled()); // the new point is selected
+        discard(window);
+    }
+
+    void measurementDoesNotLandInAnotherSurvey_data()
+    {
+        QTest::addColumn<bool>("open");
+        QTest::newRow("new") << false;
+        QTest::newRow("open") << true;
+    }
+
+    void measurementDoesNotLandInAnotherSurvey()
+    {
+        // Review B1: a measurement still waiting for its scan is dropped by New
+        // and Open; review B7: so is the selected point.
+        QFETCH(bool, open);
+        QTemporaryDir tmp;
+        m_ifaces = {fakeInterface(4100, "wlfake0")};
+        MainWindow *window = fakeWindow();
+        QVERIFY(window->openFile(writeSurvey(tmp, "a.ssq", 2)));
+        finishScan(window, 4100);
+        auto *survey = window->findChild<Survey *>();
+        auto *view = window->findChild<FloorPlanView *>();
+        QAction *deletePoint = window->actionCollection()->action(QStringLiteral("delete_point"));
+
+        Q_EMIT view->pointActivated(survey->points().first().id);
+        QVERIFY(deletePoint->isEnabled());
+        Q_EMIT view->measureRequested(QPointF(100, 100));
+
+        if (open) {
+            QVERIFY(window->openFile(writeSurvey(tmp, "b.ssq", 1)));
+        } else {
+            window->actionCollection()->action(KStandardAction::name(KStandardAction::New))->trigger();
+        }
+        QVERIFY(!deletePoint->isEnabled());
+        m_scanner->results = someResults();
+        finishScan(window, 4100);
+        QCOMPARE(survey->points().size(), open ? 1 : 0);
+        discard(window);
+    }
+
+    void interfaceSwitchDropsScanAndMeasurement()
+    {
+        // Review N11: the scan of the previous interface is cancelled and its
+        // results are not used; the waiting measurement is dropped.
+        QTemporaryDir tmp;
+        m_ifaces = {fakeInterface(4100, "wlfake0"), fakeInterface(4101, "wlfake1")};
+        MainWindow *window = fakeWindow();
+        QVERIFY(window->openFile(writeSurvey(tmp, "a.ssq", 2)));
+        finishScan(window, m_scanner->interface().ifindex);
+        auto *survey = window->findChild<Survey *>();
+        const int before = m_scanner->interface().ifindex;
+        const int other = before == 4100 ? 4101 : 4100;
+
+        Q_EMIT window->findChild<FloorPlanView *>()->measureRequested(QPointF(100, 100));
+        QVERIFY(m_scanner->isScanning());
+        QSignalSpy cancelled(m_scanner, &Scanner::scanCancelled);
+        auto *select = qobject_cast<KSelectAction *>(window->actionCollection()->action(QStringLiteral("interface")));
+        Q_EMIT select->indexTriggered(other == 4100 ? 0 : 1);
+        QCOMPARE(cancelled.size(), 1);
+        QCOMPARE(m_scanner->interface().ifindex, other);
+
+        m_scanner->results = someResults();
+        finishScan(window, before); // the old interface: ignored
+        QVERIFY(m_scanner->isScanning());
+        finishScan(window, other); // the scan started for the new interface
+        QVERIFY(!m_scanner->isScanning());
+        QCOMPARE(survey->points().size(), 2);
+        discard(window);
+    }
+
+    void adapterThatComesAndGoesIsFollowed()
+    {
+        // Review N10: NetworkManager reports a device change; a removed adapter
+        // is no longer used, a replugged one (new index) is selected again.
+        m_ifaces = {fakeInterface(4100, "wlfake0")};
+        MainWindow *window = fakeWindow();
+        QCOMPARE(m_scanner->interface().ifindex, 4100);
+        QAction *scan = window->actionCollection()->action(QStringLiteral("scan_now"));
+
+        m_ifaces.clear();
+        Q_EMIT NetworkManager::notifier()->deviceRemoved(QStringLiteral("/org/freedesktop/NetworkManager/Devices/99"));
+        QTRY_COMPARE(m_scanner->interface().ifindex, 0);
+        QVERIFY(!scan->isEnabled());
+
+        m_ifaces = {fakeInterface(4107, "wlfake0")};
+        Q_EMIT NetworkManager::notifier()->deviceAdded(QStringLiteral("/org/freedesktop/NetworkManager/Devices/100"));
+        QTRY_COMPARE(m_scanner->interface().ifindex, 4107);
+        QVERIFY(m_scanner->isScanning()); // a fresh picture of the new adapter
+        discard(window);
     }
 
     void networkNamesAreNotRenderedAsRichText()

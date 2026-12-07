@@ -6,6 +6,7 @@
 #include "channelplan.h"
 #include "devicesview.h"
 #include "diagnostics.h"
+#include "filenames.h"
 #include "floorplanview.h"
 #include "handbookwindow.h"
 #include "heatmap.h"
@@ -91,24 +92,16 @@ QIcon severityIcon(Finding::Severity s)
     return {};
 }
 
-// Appends the extension when the name does not end in it ("survey v1.2" has
-// a dot, but no .ssq). The dialog checked the name without the extension for
-// an existing file, so ask here when the full name exists.
+// Appends the extension, asking before it replaces an existing file.
 QString withSuffix(QWidget *parent, const QString &path, const QString &suffix)
 {
-    if (path.isEmpty() || path.endsWith(u'.' + suffix, Qt::CaseInsensitive)) {
-        return path;
-    }
-    QString full = path + u'.' + suffix;
-    if (QFileInfo::exists(full)
-        && KMessageBox::warningContinueCancel(parent,
-                                              i18n("%1 already exists. Do you want to replace it?", full),
-                                              i18nc("@title:window", "Replace File"),
-                                              KStandardGuiItem::overwrite())
-            != KMessageBox::Continue) {
-        return {};
-    }
-    return full;
+    return FileNames::withSuffix(path, suffix, [parent](const QString &existing) {
+        return KMessageBox::warningContinueCancel(parent,
+                                                  i18n("%1 already exists. Do you want to replace it?", existing),
+                                                  i18nc("@title:window", "Replace File"),
+                                                  KStandardGuiItem::overwrite())
+            == KMessageBox::Continue;
+    });
 }
 // Local time with its UTC offset written out ("+01:00"), so a CSV is
 // unambiguous in another time zone and around a DST change.
@@ -138,13 +131,21 @@ public:
 } // namespace
 
 MainWindow::MainWindow(QWidget *parent)
+    : MainWindow(Backend{}, parent)
+{
+}
+
+MainWindow::MainWindow(const Backend &backend, QWidget *parent)
     : KXmlGuiWindow(parent)
     , m_survey(new Survey(this))
     , m_monitor(new Nl80211Monitor(this))
-    , m_scanner(new Scanner(m_monitor, this))
+    , m_scanner(backend.createScanner ? backend.createScanner(m_monitor, this) : new Scanner(m_monitor, this))
     , m_roaming(new RoamingMonitor(this))
     , m_networkModel(new NetworkModel(this))
     , m_networkProxy(new QSortFilterProxyModel(this))
+    , m_listInterfaces(backend.interfaces ? backend.interfaces : [](QString *error) {
+        return Nl80211::interfaces(error);
+    })
 {
     QString error;
     if (!m_monitor->start(&error)) {
@@ -878,7 +879,7 @@ void MainWindow::populateInterfaces()
     const WifiInterface previous = m_scanner->interface();
     const bool hadInterfaces = !m_interfaces.isEmpty();
     QString error;
-    m_interfaces = Nl80211::interfaces(&error);
+    m_interfaces = m_listInterfaces(&error);
     QStringList names;
     for (const auto &i : std::as_const(m_interfaces)) {
         names << (i.ssid.isEmpty() ? i.name : i18nc("@item interface (connected ssid)", "%1 (%2)", i.name, i.ssid));

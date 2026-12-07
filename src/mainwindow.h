@@ -10,6 +10,8 @@
 #include <QPointer>
 #include <QTimer>
 
+#include <functional>
+
 class QComboBox;
 class QDockWidget;
 class QLabel;
@@ -42,7 +44,15 @@ class MainWindow : public KXmlGuiWindow
 {
     Q_OBJECT
 public:
+    // What the window uses of the Wi-Fi hardware; empty members mean the real
+    // thing. Tests stand in for it.
+    struct Backend {
+        std::function<Scanner *(Nl80211Monitor *monitor, QObject *parent)> createScanner;
+        std::function<QList<WifiInterface>(QString *error)> interfaces;
+    };
+
     explicit MainWindow(QWidget *parent = nullptr);
+    explicit MainWindow(const Backend &backend, QWidget *parent = nullptr);
     ~MainWindow() override;
 
     bool openFile(const QString &path);
@@ -115,6 +125,7 @@ private:
     NetworkModel *m_networkModel;
     QSortFilterProxyModel *m_networkProxy;
 
+    std::function<QList<WifiInterface>(QString *error)> m_listInterfaces;
     QList<WifiInterface> m_interfaces;
     QList<BssInfo> m_lastScan;
     QString m_currentPath;
