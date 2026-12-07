@@ -17,9 +17,11 @@
 #include "timegraph.h"
 
 #include <KAboutData>
+#include <KConfigGroup>
 #include <KActionCollection>
 #include <KLocalizedString>
 #include <KSelectAction>
+#include <KSharedConfig>
 #include <KStandardAction>
 
 #include <NetworkManagerQt/Manager>
@@ -609,6 +611,52 @@ private Q_SLOTS:
         QCOMPARE(eleven->data(ChannelRatingView::RatingColumn, ChannelRatingView::StarsRole).toDouble(), 10.0);
         snapshot(window, QStringLiteral("channel-rating"));
         discard(window);
+    }
+
+    void speedTextRoundsBeforeChoosingUnit()
+    {
+        QLocale::setDefault(QLocale::c());
+        QCOMPARE(SpeedTestView::speedText(93.44), QStringLiteral("93.4 Mbps"));
+        QCOMPARE(SpeedTestView::speedText(99.96), QStringLiteral("100 Mbps"));
+        QCOMPARE(SpeedTestView::speedText(940.2), QStringLiteral("940 Mbps"));
+        QCOMPARE(SpeedTestView::speedText(999.96), QStringLiteral("1.00 Gbps"));
+        QCOMPARE(SpeedTestView::speedText(1204), QStringLiteral("1.20 Gbps"));
+        QCOMPARE(SpeedTestView::speedText(NAN), QStringLiteral("– Mbps"));
+    }
+
+    void hostileSpeedTestHistoryIsValidated()
+    {
+        // R9: the state file is not trusted. Out of range numbers must not
+        // reach integer conversions (UBSan) and are not shown as results.
+        KConfigGroup group = KSharedConfig::openStateConfig()->group(QStringLiteral("SpeedTest"));
+        const QByteArray saved = group.readEntry("History", QByteArray());
+        group.writeEntry("History",
+                         QByteArray(R"([
+            {"time": 1e300, "down": 50},
+            {"time": "soon", "down": 50},
+            {"time": -5, "down": 50},
+            {"time": 1765100000000, "down": -3, "up": 1e300, "ping": "x", "jitter": 2,
+             "signal": 1e300, "channel": 1e12, "ssid": "Example", "route": "wlan0"},
+            {"time": 1765100000000, "down": 120.4, "up": 30, "ping": 12, "jitter": 1.5,
+             "signal": -61.4, "channel": 36, "ssid": "Example"},
+            "not an object", 17, null
+        ])"));
+        group.sync();
+        QLocale::setDefault(QLocale::c());
+        SpeedTestView view;
+        QCOMPARE(view.history().size(), 2);
+        QTreeWidgetItem *hostile = view.historyList()->topLevelItem(0);
+        QCOMPARE(hostile->text(1), QStringLiteral("– Mbps"));
+        QCOMPARE(hostile->text(2), QStringLiteral("– Mbps"));
+        QCOMPARE(hostile->text(6), QStringLiteral("–"));
+        QCOMPARE(hostile->text(7), QStringLiteral("–"));
+        QCOMPARE(hostile->text(4), QStringLiteral("2.0 ms"));
+        QTreeWidgetItem *good = view.historyList()->topLevelItem(1);
+        QCOMPARE(good->text(1), QStringLiteral("120 Mbps"));
+        QCOMPARE(good->text(6), QStringLiteral("36"));
+        QCOMPARE(good->text(7), QStringLiteral("-61 dBm"));
+        group.writeEntry("History", saved);
+        group.sync();
     }
 
     void speedTestRunsAndIsRemembered()

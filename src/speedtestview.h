@@ -36,6 +36,9 @@ public:
 
     static constexpr int MaxHistory = 100;
 
+    // "93.4 Mbps", "940 Mbps", "1.20 Gbps": rounded first, then the unit.
+    static QString speedText(double mbps);
+
 protected:
     void showEvent(QShowEvent *event) override;
 
@@ -55,7 +58,7 @@ private:
     std::function<SpeedTestResult()> m_context;
     std::function<QStringList()> m_routes;
     QList<SpeedTestResult> m_history;
-    SpeedTestResult m_running;
+    QString m_resolvedRoute; // interface the test traffic actually uses
 
     QComboBox *m_serverKind;
     QLineEdit *m_serverUrl;
