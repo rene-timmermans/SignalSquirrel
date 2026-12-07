@@ -117,6 +117,10 @@ gewoon weer open.
 
 ## Wat er nieuw is
 
+**0.4.4** Nauwkeurigere metingen. Een meting gebruikt nu altijd een scan die na je klik begon,
+niet een scan die NetworkManager al aan het doen was en die deels op de vorige plek is opgenomen.
+Zonder NetworkManager wacht een scan op een scan die al loopt, in plaats van te mislukken.
+
 **0.4.3** Verbeteringen na een tweede codereview. Roams worden nauwkeuriger herkend, de heatmap telt
 een access point met meerdere banden of SSID's nog maar één keer, een wifi-adapter die je insteekt of
 verwijdert wordt gevolgd, en meettijden kloppen ook in een andere tijdzone. Netwerknamen worden nooit

@@ -114,6 +114,10 @@ including the menus, dialogs and the handbook, uses the new language. Your open 
 
 ## What's new
 
+**0.4.4** More accurate measurements. A measurement now always uses a scan that started after
+your click, not one that NetworkManager was already running and that was partly collected at
+the previous spot. Without NetworkManager, a scan waits for a scan already in progress instead of failing.
+
 **0.4.3** Fixes from a second code review. Roams are detected more accurately, the heatmap counts an
 access point with several bands or SSIDs once, a Wi-Fi adapter you plug in or remove is followed, and
 measurement times are correct in another time zone. Network names are never shown as formatted text.

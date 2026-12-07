@@ -1,5 +1,5 @@
 Name:           signalsquirrel
-Version:        0.4.3
+Version:        0.4.4
 Release:        1%{?dist}
 Summary:        Wi-Fi site survey, heatmaps and 802.11k/v/r roaming diagnostics
 License:        GPL-3.0-or-later
@@ -72,6 +72,8 @@ cp "%{__cmake_builddir}/Testing/Temporary/LastTest.log" /tmp/%{name}-%{version}-
 %{_datadir}/icons/hicolor/*/apps/com.infodatek.signalsquirrel.png
 
 %changelog
+* Mon Dec 07 2026 René Timmermans <rene.timmermans@gmail.com> - 0.4.4-1
+- Measurements use a scan started after the click; direct scans wait for a running scan
 * Fri Dec 04 2026 René Timmermans <rene.timmermans@gmail.com> - 0.4.3-1
 - Second code review: roam detection, security parsing, adapter changes, heatmap counting, time zones
 * Fri Dec 04 2026 René Timmermans <rene.timmermans@gmail.com> - 0.4.2-1

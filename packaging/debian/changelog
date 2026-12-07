@@ -1,3 +1,10 @@
+signalsquirrel (0.4.4-1) unstable; urgency=medium
+
+  * Measurements use a scan started after the click; direct scans wait for
+    a running scan. Pinned checksums for the upgrade test.
+
+ -- René Timmermans <rene.timmermans@gmail.com>  Mon, 07 Dec 2026 15:00:00 +0100
+
 signalsquirrel (0.4.3-1) unstable; urgency=medium
 
   * Fixes from a second code review: roam detection, security parsing,
