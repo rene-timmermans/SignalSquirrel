@@ -10,6 +10,7 @@
 #include "networkmodel.h"
 #include "nl80211.h"
 #include "scanner.h"
+#include "signalhistory.h"
 #include "speedtestview.h"
 #include "survey.h"
 #include "testhttpserver.h"
@@ -28,6 +29,7 @@
 #include <QComboBox>
 #include <QDir>
 #include <QDockWidget>
+#include <QElapsedTimer>
 #include <QFile>
 #include <QHelpEvent>
 #include <QLabel>
@@ -449,14 +451,129 @@ private Q_SLOTS:
         QVERIFY(graph->isPaused());
         pause->setChecked(false);
         QVERIFY(live->isActive());
-        tabs->setCurrentIndex(0);
-        QVERIFY(!live->isActive());
 
         // Another adapter: the lines of the first one are gone.
         m_scanner->results = {};
         auto *select = qobject_cast<KSelectAction *>(window->actionCollection()->action(QStringLiteral("interface")));
         Q_EMIT select->indexTriggered(m_scanner->interface().ifindex == 4100 ? 1 : 0);
         QVERIFY(graph->visibleBssids().isEmpty());
+
+        // A minimised window is not looked at: no live scans (R8).
+        window->showMinimized();
+        QVERIFY(!live->isActive());
+        window->showNormal();
+        QVERIFY(live->isActive());
+        tabs->setCurrentIndex(0);
+        QVERIFY(!live->isActive());
+        discard(window);
+    }
+
+    void timeGraphCapsLines()
+    {
+        // R2: a beacon flood fills the history up to its cap; the graph draws
+        // the strongest lines plus the connection and stays fast.
+        SignalHistory history;
+        QList<BssInfo> flood;
+        for (int i = 0; i < 2000; ++i) {
+            BssInfo b;
+            b.bssid = QStringLiteral("02:00:00:00:%1:%2").arg(i / 256, 2, 16, QLatin1Char('0')).arg(i % 256, 2, 16, QLatin1Char('0'));
+            b.ssid = QStringLiteral("flood%1").arg(i);
+            b.freqMhz = 2412;
+            b.channel = 1;
+            b.signalDbm = -30 - (i % 60);
+            b.associated = i == 1999;
+            if (b.associated) {
+                b.signalDbm = -95;
+            }
+            flood << b;
+        }
+        const qint64 now = SignalHistory::monotonicNowMs();
+        for (int scan = 0; scan < 10; ++scan) {
+            history.addScan(flood, now - (10 - scan) * 5000);
+        }
+        QCOMPARE(history.countInBand(Band::Band24, 0), SignalHistory::MaxSeriesPerBand);
+
+        TimeGraph graph(&history);
+        graph.resize(900, 420);
+        graph.show();
+        QVERIFY(QTest::qWaitForWindowExposed(&graph));
+        QElapsedTimer timer;
+        timer.start();
+        for (int i = 0; i < 10; ++i) {
+            graph.refresh();
+            graph.repaint();
+        }
+        QVERIFY2(timer.elapsed() < 2000, qPrintable(QString::number(timer.elapsed())));
+        const QStringList lines = graph.visibleBssids();
+        QCOMPARE(lines.size(), TimeGraph::MaxLines + 1);
+        QVERIFY(lines.contains(QStringLiteral("02:00:00:00:07:cf"))); // the connection
+        // A highlighted line stays drawn though it is not among the strongest.
+        graph.setHighlightedBssid(QStringLiteral("02:00:00:00:07:ce"));
+        graph.refresh();
+        QVERIFY(!lines.contains(QStringLiteral("02:00:00:00:07:ce")));
+        QVERIFY(graph.visibleBssids().contains(QStringLiteral("02:00:00:00:07:ce")));
+        QCOMPARE(graph.visibleBssids().size(), TimeGraph::MaxLines + 2);
+    }
+
+    void timeGraphWithoutAdapter()
+    {
+        // R8: the live timer must not ask for a scan without an interface;
+        // that would replace the "no interface" message every 5 seconds.
+        m_ifaces = {};
+        MainWindow *window = fakeWindow();
+        QCOMPARE(m_scanner->interface().ifindex, 0);
+        auto *tabs = window->findChild<QTabWidget *>();
+        auto *live = window->findChild<QTimer *>(QStringLiteral("liveScanTimer"));
+        tabs->setCurrentIndex(tabIndex(tabs, "Time Graph"));
+        const int starts = m_scanner->starts;
+        QSignalSpy scanFailed(m_scanner, &Scanner::scanFailed);
+        QSignalSpy fired(live, &QTimer::timeout);
+        live->setInterval(10);
+        QVERIFY(fired.wait(2000));
+        live->stop();
+        QCOMPARE(m_scanner->starts, starts);
+        QCOMPARE(scanFailed.size(), 0);
+        discard(window);
+    }
+
+    void noScansDuringSpeedTest()
+    {
+        // R5: a scan takes the adapter off its channel; neither the live scan
+        // nor "Scan Continuously" may scan while a speed test runs.
+        TestHttpServer server;
+        m_ifaces = {fakeInterface(4100, "wlfake0")};
+        MainWindow *window = fakeWindow();
+        finishScan(window, 4100);
+        auto *tabs = window->findChild<QTabWidget *>();
+        auto *view = window->findChild<SpeedTestView *>();
+        auto *live = window->findChild<QTimer *>(QStringLiteral("liveScanTimer"));
+        auto *autoTimer = window->findChild<QTimer *>(QStringLiteral("autoScanTimer"));
+        QVERIFY(view && live && autoTimer);
+        tabs->setCurrentWidget(view);
+        view->findChild<QComboBox *>(QStringLiteral("speedServerKind"))->setCurrentIndex(1);
+        view->findChild<QLineEdit *>(QStringLiteral("speedServerUrl"))->setText(server.baseUrl().toString());
+        SpeedTest *test = view->speedTest();
+        test->setPhaseDurationMs(3000);
+        test->setPingCount(2);
+        test->setStreams(1);
+        test->setChunkBytes(1048576, 262144);
+        QSignalSpy done(test, &SpeedTest::finished);
+        view->findChild<QPushButton *>(QStringLiteral("speedStart"))->click();
+        QVERIFY(test->isRunning());
+
+        const int starts = m_scanner->starts;
+        tabs->setCurrentIndex(tabIndex(tabs, "Time Graph"));
+        QVERIFY(!live->isActive());
+        window->actionCollection()->action(QStringLiteral("auto_scan"))->setChecked(true);
+        QSignalSpy fired(autoTimer, &QTimer::timeout);
+        autoTimer->setInterval(10);
+        QVERIFY(fired.wait(2000));
+        QCOMPARE(m_scanner->starts, starts);
+        window->actionCollection()->action(QStringLiteral("auto_scan"))->setChecked(false);
+
+        // After the test the live scan picks up again.
+        QVERIFY(done.wait(30000));
+        QVERIFY(live->isActive());
         discard(window);
     }
 

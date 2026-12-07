@@ -44,6 +44,46 @@ private Q_SLOTS:
         h.addScan({bss(u"02:00:00:00:00:01"_s, u"Example"_s, 2412, -50, 0)}, 10000);
         h.addScan({bss(u"02:00:00:00:00:01"_s, u"Example"_s, 2412, -50, 5000)}, 15000);
         QCOMPARE(h.series().value(u"02:00:00:00:00:01"_s).points.size(), 1);
+        // The kernel's age is in jiffies, so the same beacon comes back a few
+        // milliseconds later than computed before (R7).
+        h.addScan({bss(u"02:00:00:00:00:01"_s, u"Example"_s, 2412, -50, 10000)}, 20003);
+        QCOMPARE(h.series().value(u"02:00:00:00:00:01"_s).points.size(), 1);
+        // A new beacon is still a new point.
+        h.addScan({bss(u"02:00:00:00:00:01"_s, u"Example"_s, 2412, -52, 0)}, 25000);
+        QCOMPARE(h.series().value(u"02:00:00:00:00:01"_s).points.size(), 2);
+    }
+
+    // A beacon flood must not grow the history without bound (R2).
+    void seriesAreCapped()
+    {
+        SignalHistory h;
+        BssInfo mine = bss(u"02:00:00:00:ff:ff"_s, u"Mine"_s, 2412, -80);
+        mine.associated = true;
+        h.addScan({mine}, 1000);
+        for (int scan = 0; scan < 3; ++scan) {
+            QList<BssInfo> flood;
+            for (int i = 0; i < 4000; ++i) {
+                flood << bss(u"02:%1:%2:00:00:00"_s.arg(scan, 2, 16, u'0').arg(i, 4, 16, u'0'), u"flood%1"_s.arg(i), 2412, -60);
+            }
+            h.addScan(flood, 2000 + scan * 5000);
+        }
+        h.addScan({bss(u"02:00:00:00:00:05"_s, u"A"_s, 5180, -50)}, 20000);
+        QCOMPARE(h.countInBand(Band::Band24, 0), SignalHistory::MaxSeriesPerBand);
+        QCOMPARE(h.countInBand(Band::Band5, 0), 1);
+        // The connection survives, the newest series are kept.
+        QVERIFY(h.series().contains(mine.bssid));
+        QVERIFY(h.series().contains(u"02:02:%1:00:00:00"_s.arg(3999, 4, 16, u'0')));
+        QVERIFY(!h.series().contains(u"02:00:%1:00:00:00"_s.arg(0, 4, 16, u'0')));
+    }
+
+    void monotonicClockCounts()
+    {
+        const qint64 a = SignalHistory::monotonicNowMs();
+        QTest::qWait(20);
+        const qint64 b = SignalHistory::monotonicNowMs();
+        QVERIFY(a > 0);
+        QVERIFY(b - a >= 15);
+        QVERIFY(b - a < 5000);
     }
 
     void unusableResultsAreSkipped()

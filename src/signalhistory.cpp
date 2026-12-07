@@ -3,6 +3,18 @@
 
 #include <algorithm>
 #include <cmath>
+#include <ctime>
+#include <limits>
+#include <vector>
+
+qint64 SignalHistory::monotonicNowMs()
+{
+    timespec ts{};
+    if (clock_gettime(CLOCK_BOOTTIME, &ts) != 0) {
+        clock_gettime(CLOCK_MONOTONIC, &ts);
+    }
+    return qint64(ts.tv_sec) * 1000 + ts.tv_nsec / 1000000;
+}
 
 void SignalHistory::addScan(const QList<BssInfo> &results, qint64 nowMs)
 {
@@ -12,7 +24,7 @@ void SignalHistory::addScan(const QList<BssInfo> &results, qint64 nowMs)
         }
         const qint64 seenAt = nowMs - std::max(0, b.seenMsAgo);
         Series &s = m_series[b.bssid];
-        if (!s.points.isEmpty() && seenAt <= s.points.constLast().timestampMs) {
+        if (!s.points.isEmpty() && seenAt <= s.points.constLast().timestampMs + SameBeaconMs) {
             continue; // the same beacon again, from the kernel cache
         }
         s.bssid = b.bssid;
@@ -32,6 +44,25 @@ void SignalHistory::addScan(const QList<BssInfo> &results, qint64 nowMs)
         });
         points.erase(points.begin(), keep);
         it = points.isEmpty() ? m_series.erase(it) : std::next(it);
+    }
+
+    // Keep the series count per band bounded.
+    for (const Band band : {Band::Band24, Band::Band5, Band::Band6}) {
+        qsizetype excess = qsizetype(countInBand(band, std::numeric_limits<qint64>::min())) - MaxSeriesPerBand;
+        if (excess <= 0) {
+            continue;
+        }
+        std::vector<std::pair<qint64, QString>> candidates;
+        for (const auto &s : std::as_const(m_series)) {
+            if (s.band == band && !s.associated) {
+                candidates.emplace_back(s.points.constLast().timestampMs, s.bssid);
+            }
+        }
+        excess = std::min(excess, qsizetype(candidates.size()));
+        std::nth_element(candidates.begin(), candidates.begin() + (excess - 1), candidates.end());
+        for (qsizetype i = 0; i < excess; ++i) {
+            m_series.remove(candidates[size_t(i)].second);
+        }
     }
 }
 
@@ -65,6 +96,6 @@ QList<SignalHistory::Series> SignalHistory::seriesInBand(Band band, qint64 fromM
 int SignalHistory::countInBand(Band band, qint64 fromMs) const
 {
     return int(std::count_if(m_series.cbegin(), m_series.cend(), [&](const Series &s) {
-        return s.band == band && s.points.constLast().timestampMs >= fromMs;
+        return s.band == band && !s.points.isEmpty() && s.points.constLast().timestampMs >= fromMs;
     }));
 }

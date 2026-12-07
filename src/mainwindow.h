@@ -67,6 +67,9 @@ public:
 
 protected:
     bool queryClose() override;
+    void changeEvent(QEvent *event) override;
+    void showEvent(QShowEvent *event) override;
+    void hideEvent(QHideEvent *event) override;
 
 private:
     void setupActions();
@@ -116,6 +119,7 @@ private:
     void refreshChannels();
     void refreshTimeGraph();
     void updateLiveScan();
+    bool speedTestRunning() const;
 
     // Export
     void exportHeatmap();
@@ -144,7 +148,7 @@ private:
     bool m_measurementNeedsNewScan = false;
     QPointF m_pendingPos;
     int m_selectedPoint = -1;
-    QTimer m_autoScanTimer;
+    QTimer *m_autoScanTimer = nullptr;
     // Signal over time
     SignalHistory m_history;
     QWidget *m_timePage = nullptr;
