@@ -17,6 +17,7 @@
 #include <QUrlQuery>
 
 #include <algorithm>
+#include <utility>
 
 using namespace Qt::StringLiterals;
 
@@ -546,7 +547,7 @@ void SpeedTest::startStream()
         if (!error.isEmpty()) {
             // This stream stops; the others carry on. When all have stopped,
             // sample() ends the phase as failed.
-            m_lastError = error;
+            m_lastError = std::move(error);
             ++m_failedStreams;
             return;
         }
