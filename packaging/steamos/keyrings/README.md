@@ -17,3 +17,24 @@ Trusted fingerprints, as listed by `gpg --show-keys --with-fingerprint holo.gpg`
 | DA98 F25C 0871 C49A 59EA FF2C 4DE8 FF2A 63C7 CC90 | Simon McVittie |
 
 Update this table with every change to holo-trusted.
+
+## Independent verification (2026-12-07)
+
+The copy from the Steam Deck was compared with sources other than that device:
+
+- `holo-keyring-20250801-2-any.pkg.tar.zst` from
+  `https://steamdeck-packages.steamos.cloud/archlinux-mirror/holo-3.9/os/x86_64/`
+  (SHA256 `cc21dbcbe1b4130438bbb109bb8382a1513c6e116a9e59ad0b139475ccad4252`, equal to the
+  `holo-3.9.db` entry) contains `holo.gpg`, `holo-trusted` and `holo-revoked` byte for byte
+  identical to the files here.
+- All five trusted fingerprints are on keyserver.ubuntu.com with the user IDs above;
+  8703B670… and DA98F25C… are also on keys.openpgp.org, and DA98F25C… (Simon McVittie)
+  is in the Debian developer keyring on keyring.debian.org.
+- Valve's packages are signed by `GitLab CI Package Builder <ci-package-builder-1@steamos.cloud>`
+  (889B 5EBD DD50 5A68 3621 900D AF1D 2199 EF0A 3CCF), which is in `holo.gpg` but not in
+  `holo-trusted`. Pacman trusts it through certifications by four of the five trusted keys
+  (4DE8FF2A, DE5ADAE0, E016D87C, EDAE37B0). The package signature of `holo-keyring` itself
+  verifies against that key.
+
+Repeat this check when `holo-trusted` changes: compare with the package on the mirror,
+and look up any new fingerprint outside Valve's infrastructure.
