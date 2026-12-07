@@ -2,6 +2,8 @@
 #include "speedtest.h"
 #include "testhttpserver.h"
 
+#include <QElapsedTimer>
+#include <QHostAddress>
 #include <QSignalSpy>
 #include <QTest>
 
@@ -54,6 +56,10 @@ private Q_SLOTS:
         QCOMPARE(SpeedTest::serverTimingMs("cfSpeedEdge;dur=7, cfSpeedWorker;dur=20.5"), 27.5);
         QCOMPARE(SpeedTest::serverTimingMs("cfL4;desc=\"?proto=TCP\""), 0.0);
         QCOMPARE(SpeedTest::serverTimingMs(""), 0.0);
+        // Review R12: only the dur parameters of metrics count, never quoted text.
+        QCOMPARE(SpeedTest::serverTimingMs("app;desc=\"a;dur=5, b;dur=9\""), 0.0);
+        QCOMPARE(SpeedTest::serverTimingMs("a;dur=5;desc=\"x,dur=9\", b;DUR=2"), 7.0);
+        QCOMPARE(SpeedTest::serverTimingMs("a;dur=-5, b;dur=1e9, c;dur=abc"), 0.0);
     }
 
     void defaultRoutes()
@@ -102,7 +108,8 @@ private Q_SLOTS:
         QVERIFY(result.pingMs >= 0);
         QVERIFY(!std::isnan(result.jitterMs));
         QCOMPARE(result.ssid, u"Example"_s); // context is kept
-        QCOMPARE(result.routeInterface, u"wlfake0"_s);
+        // Review R10: the interface that really carries the traffic, not the default route.
+        QCOMPARE(result.routeInterface, u"lo"_s);
         QCOMPARE(result.server, u"127.0.0.1"_s);
         QVERIFY(server.bytesReceived > 0);
     }
@@ -134,6 +141,193 @@ private Q_SLOTS:
         test.start(SpeedTestServer::libreSpeed(QUrl(u"http://127.0.0.1:%1/"_s.arg(port))));
         QVERIFY(failed.wait(10000));
         QVERIFY(!test.isRunning());
+    }
+
+    // Review R1: an answer to a ping that never ends is refused, not buffered.
+    void endlessPingBodyFails()
+    {
+        TestHttpServer server;
+        server.misbehaviour = TestHttpServer::EndlessPingBody;
+        SpeedTest test;
+        quick(test);
+        QSignalSpy failed(&test, &SpeedTest::failed);
+        QElapsedTimer clock;
+        clock.start();
+        test.start(SpeedTestServer::libreSpeed(server.baseUrl()));
+        QVERIFY(failed.wait(10000));
+        QVERIFY(clock.elapsed() < 5000);
+        QVERIFY(!test.isRunning());
+        // Only socket buffers fill up before the client gives up.
+        QVERIFY2(server.bytesSent < 64 * 1048576, qPrintable(QString::number(server.bytesSent)));
+    }
+
+    // Review R1: a slow trickle keeps the transfer time-out away; the phase deadline still ends it.
+    void slowPingHitsTheDeadline()
+    {
+        TestHttpServer server;
+        server.misbehaviour = TestHttpServer::DripPingBody;
+        SpeedTest test;
+        quick(test);
+        test.setPingDeadlineMs(1500);
+        QSignalSpy failed(&test, &SpeedTest::failed);
+        QSignalSpy done(&test, &SpeedTest::finished);
+        test.start(SpeedTestServer::libreSpeed(server.baseUrl()));
+        QVERIFY(failed.wait(5000));
+        QVERIFY(done.isEmpty());
+        QCOMPARE(test.phase(), SpeedTest::Idle);
+    }
+
+    // Review R1: the same for the answer to an upload.
+    void endlessUploadAnswerFails()
+    {
+        TestHttpServer server;
+        server.misbehaviour = TestHttpServer::EndlessUploadAnswer;
+        SpeedTest test;
+        quick(test);
+        test.setPhaseDurationMs(3000);
+        QSignalSpy failed(&test, &SpeedTest::failed);
+        QSignalSpy done(&test, &SpeedTest::finished);
+        qint64 sentBeforeUpload = -1;
+        connect(&test, &SpeedTest::phaseChanged, this, [&](SpeedTest::Phase phase) {
+            if (phase == SpeedTest::Upload) {
+                sentBeforeUpload = server.bytesSent;
+            }
+        });
+        test.start(SpeedTestServer::libreSpeed(server.baseUrl()));
+        QVERIFY(failed.wait(15000));
+        QVERIFY(done.isEmpty());
+        QVERIFY(sentBeforeUpload >= 0);
+        const qint64 answer = server.bytesSent - sentBeforeUpload;
+        QVERIFY2(answer < 64 * 1048576, qPrintable(QString::number(answer)));
+    }
+
+    // Review R3: compressed answers are counted as the bytes on the wire.
+    void compressionIsNotRequested()
+    {
+        TestHttpServer server;
+        SpeedTest test;
+        quick(test);
+        QSignalSpy done(&test, &SpeedTest::finished);
+        test.start(SpeedTestServer::libreSpeed(server.baseUrl()));
+        QVERIFY(done.wait(10000));
+        const QByteArray headers = server.lastRequestHeaders.toLower();
+        QVERIFY2(headers.contains("accept-encoding: identity"), headers.constData());
+        QVERIFY(!headers.contains("gzip"));
+        QVERIFY(headers.contains("accept-language: en"));
+    }
+
+    void gzipAnswerIsNotInflated()
+    {
+        // A server that compresses anyway: Qt must not decompress it, so the
+        // result follows what was sent, not 1000 times more.
+        TestHttpServer server;
+        server.misbehaviour = TestHttpServer::GzipDownload;
+        SpeedTest test;
+        quick(test);
+        QSignalSpy done(&test, &SpeedTest::finished);
+        QSignalSpy failed(&test, &SpeedTest::failed);
+        test.start(SpeedTestServer::libreSpeed(server.baseUrl()));
+        QTRY_VERIFY_WITH_TIMEOUT(!done.isEmpty() || !failed.isEmpty(), 10000);
+        if (!done.isEmpty()) {
+            const auto result = done.at(0).at(0).value<SpeedTestResult>();
+            const double wireMbps = SpeedTest::mbps(server.bytesSent, test.phaseDurationMs());
+            QVERIFY2(result.downloadMbps <= wireMbps * 3, qPrintable(u"%1 > %2"_s.arg(result.downloadMbps).arg(wireMbps)));
+        }
+    }
+
+    // Review R4: every upload refused: a failure, never a number.
+    void rejectedUploadFails()
+    {
+        TestHttpServer server;
+        server.postStatus = 413;
+        SpeedTest test;
+        quick(test);
+        QSignalSpy failed(&test, &SpeedTest::failed);
+        QSignalSpy done(&test, &SpeedTest::finished);
+        test.start(SpeedTestServer::libreSpeed(server.baseUrl()));
+        QVERIFY(failed.wait(10000));
+        QVERIFY(done.isEmpty());
+        QCOMPARE(failed.size(), 1);
+        QVERIFY2(failed.at(0).at(0).toString().contains(u"413"_s), qPrintable(failed.at(0).at(0).toString()));
+    }
+
+    // Review R11: empty answers do not make the streams spin.
+    void emptyDownloadsDoNotLoop()
+    {
+        TestHttpServer server;
+        server.misbehaviour = TestHttpServer::EmptyDownload;
+        SpeedTest test;
+        quick(test);
+        test.setPhaseDurationMs(2000);
+        QSignalSpy failed(&test, &SpeedTest::failed);
+        test.start(SpeedTestServer::libreSpeed(server.baseUrl()));
+        QVERIFY(failed.wait(10000));
+        QVERIFY2(server.requests < 20, qPrintable(QString::number(server.requests)));
+    }
+
+    // Redirects are not followed: they would add a hop or move the traffic elsewhere.
+    void redirectFails()
+    {
+        TestHttpServer server;
+        TestHttpServer other;
+        server.status = 302;
+        server.location = other.baseUrl().toEncoded() + "backend/empty.php";
+        SpeedTest test;
+        quick(test);
+        QSignalSpy failed(&test, &SpeedTest::failed);
+        test.start(SpeedTestServer::libreSpeed(server.baseUrl()));
+        QVERIFY(failed.wait(10000));
+        QCOMPARE(other.requests, 0);
+    }
+
+    void cancelInEveryPhase_data()
+    {
+        QTest::addColumn<int>("phase");
+        QTest::newRow("ping") << int(SpeedTest::Ping);
+        QTest::newRow("download") << int(SpeedTest::Download);
+        QTest::newRow("upload") << int(SpeedTest::Upload);
+    }
+
+    void cancelInEveryPhase()
+    {
+        QFETCH(int, phase);
+        TestHttpServer server;
+        SpeedTest test;
+        quick(test);
+        test.setPhaseDurationMs(3000);
+        test.setPingCount(50);
+        QSignalSpy done(&test, &SpeedTest::finished);
+        QSignalSpy failed(&test, &SpeedTest::failed);
+        if (phase == SpeedTest::Ping) {
+            server.misbehaviour = TestHttpServer::DripPingBody; // stays in Ping
+        }
+        test.setPingCount(phase == SpeedTest::Ping ? 50 : 2);
+        test.start(SpeedTestServer::libreSpeed(server.baseUrl()));
+        QTRY_COMPARE_WITH_TIMEOUT(int(test.phase()), phase, 10000);
+        test.cancel();
+        QCOMPARE(test.phase(), SpeedTest::Idle);
+        QTest::qWait(300);
+        QVERIFY(done.isEmpty());
+        QVERIFY(failed.isEmpty());
+    }
+
+    void destroyWhileRunning()
+    {
+        // Under ASan: no slot may run on a destroyed SpeedTest.
+        TestHttpServer server;
+        auto *test = new SpeedTest;
+        quick(*test);
+        test->setPhaseDurationMs(3000);
+        test->start(SpeedTestServer::libreSpeed(server.baseUrl()));
+        QTRY_COMPARE_WITH_TIMEOUT(test->phase(), SpeedTest::Download, 10000);
+        delete test;
+        QTest::qWait(300);
+    }
+
+    void routeToLoopbackIsLo()
+    {
+        // Review R10: the interface comes from the route to the server itself.
+        QCOMPARE(SpeedTest::interfaceForPeer(QHostAddress(QHostAddress::LocalHost)), u"lo"_s);
     }
 
     void cancelStops()

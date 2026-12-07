@@ -540,7 +540,7 @@ private Q_SLOTS:
         QVERIFY(done.wait(15000));
         QCOMPARE(view->historyList()->topLevelItemCount(), before + 1);
         QTreeWidgetItem *row = view->historyList()->topLevelItem(0);
-        QCOMPARE(row->text(8), QStringLiteral("eth0"));
+        QCOMPARE(row->text(8), QStringLiteral("lo")); // the route to the server, not the default route
         QCOMPARE(row->text(9), QStringLiteral("127.0.0.1"));
         snapshot(window, QStringLiteral("speed-test"));
         discard(window);
@@ -548,7 +548,7 @@ private Q_SLOTS:
         MainWindow *again = fakeWindow();
         auto *reopened = again->findChild<SpeedTestView *>();
         QCOMPARE(reopened->historyList()->topLevelItemCount(), before + 1);
-        QCOMPARE(reopened->history().first().routeInterface, QStringLiteral("eth0"));
+        QCOMPARE(reopened->history().first().routeInterface, QStringLiteral("lo"));
         QVERIFY(reopened->history().first().downloadMbps > 0);
         // The server choice is remembered too.
         QCOMPARE(reopened->findChild<QLineEdit *>(QStringLiteral("speedServerUrl"))->text(), server.baseUrl().toString());
