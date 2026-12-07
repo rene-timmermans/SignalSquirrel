@@ -1,0 +1,30 @@
+name: Cloudflare speed test endpoints
+on:
+  schedule:
+    # Mondays 06:17 UTC. The endpoints of speed.cloudflare.com are not an
+    # official API; this notices when they change before users do.
+    - cron: '17 6 * * 1'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: cloudflare-${{ github.event_name }}-${{ github.ref_name }}
+  cancel-in-progress: true
+jobs:
+  measure:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - name: Install Podman
+        run: sudo apt-get update && sudo apt-get install -y podman
+      - name: One short measurement against Cloudflare
+        run: |
+          podman run --rm -v "$PWD:/source" -w /source \
+            docker.io/library/archlinux:latest bash -euo pipefail -c '
+              bash scripts/container-package.sh prepare arch arch > /dev/null
+              pacman -S --noconfirm --needed base-devel cmake ninja extra-cmake-modules gettext git \
+                qt6-base libnl networkmanager-qt kxmlgui kconfigwidgets kiconthemes kcrash ki18n > /dev/null
+              cmake -S . -B /tmp/build -G Ninja -DCMAKE_BUILD_TYPE=RelWithDebInfo > /dev/null
+              cmake --build /tmp/build --target speedtesttest
+              SIGNALSQUIRREL_LIVE_CLOUDFLARE=1 /tmp/build/bin/speedtesttest cloudflareStillAnswers'

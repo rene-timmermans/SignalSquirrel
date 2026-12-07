@@ -419,6 +419,16 @@ class WorkflowConfigurationTest(unittest.TestCase):
             result = subprocess.run(['bash', '-n', str(script)], capture_output=True, text=True)
             self.assertEqual(result.returncode, 0, f'{script}: {result.stderr}')
 
+    def test_cloudflare_endpoints_are_checked_weekly(self):
+        # Decision B2: Cloudflare stays the default server, watched by a weekly run.
+        text = self.workflow('cloudflare.yml')
+        self.assertRegex(text, r"schedule:\n(?:\s+#.*\n)*\s+- cron: '[^']+'")
+        self.assertIn('SIGNALSQUIRREL_LIVE_CLOUDFLARE=1', text)
+        self.assertIn('speedtesttest cloudflareStillAnswers', text)
+        test = (release.ROOT / 'autotests' / 'speedtesttest.cpp').read_text()
+        self.assertIn('void cloudflareStillAnswers()', test)
+        self.assertIn('SIGNALSQUIRREL_LIVE_CLOUDFLARE', test)
+
     def test_publication_requires_a_tag_on_main(self):
         # C4: the publish gate checks out the tag itself and refuses commits off main.
         text = self.workflow('publish.yml')

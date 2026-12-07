@@ -80,6 +80,30 @@ private Q_SLOTS:
         QVERIFY(SpeedTest::defaultRouteInterfaces({}, {}).isEmpty());
     }
 
+    // Run weekly by .github/workflows/cloudflare.yml: the Cloudflare
+    // endpoints are not an official API and may change. Skipped otherwise, so
+    // the normal tests never reach the internet.
+    void cloudflareStillAnswers()
+    {
+        if (qEnvironmentVariable("SIGNALSQUIRREL_LIVE_CLOUDFLARE") != u"1"_s) {
+            QSKIP("set SIGNALSQUIRREL_LIVE_CLOUDFLARE=1 to measure against Cloudflare");
+        }
+        SpeedTest test;
+        test.setPhaseDurationMs(3000);
+        test.setPingCount(3);
+        test.setStreams(2);
+        QSignalSpy done(&test, &SpeedTest::finished);
+        QSignalSpy failed(&test, &SpeedTest::failed);
+        test.start(SpeedTestServer::cloudflare());
+        QVERIFY(done.wait(60000) || !failed.isEmpty());
+        QVERIFY2(failed.isEmpty(), failed.isEmpty() ? "" : qPrintable(failed.at(0).at(0).toString()));
+        const auto r = done.at(0).at(0).value<SpeedTestResult>();
+        qInfo("Cloudflare: ping %.1f ms, down %.1f Mbps, up %.1f Mbps", r.pingMs, r.downloadMbps, r.uploadMbps);
+        QVERIFY(r.pingMs > 0);
+        QVERIFY(r.downloadMbps > 0);
+        QVERIFY(r.uploadMbps > 0);
+    }
+
     void measuresAgainstLocalServer()
     {
         TestHttpServer server;

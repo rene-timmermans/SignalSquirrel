@@ -105,7 +105,7 @@
 </ul></li>
 <li><b>Netwerk</b> beperkt de weergave tot één SSID, of gebruikt alle netwerken.</li>
 <li><b>Band</b>: alle banden, of alleen 2,4, 5 of 6 GHz.</li>
-<li>Een access point telt één keer. De radio's voor 2,4, 5 en 6 GHz zijn aparte BSSID's, maar omdat kandidaat en overlap binnen één band worden vergeleken, is een los access point nooit zijn eigen roamingkandidaat. Meerdere SSID's op één radio tellen ook één keer.</li>
+<li>Een access point telt één keer. De radio's voor 2,4, 5 en 6 GHz zijn aparte BSSID's, maar omdat kandidaat en overlap binnen één band worden vergeleken, is een los access point nooit zijn eigen roamingkandidaat. Meerdere SSID's op één radio tellen ook één keer. De radio's van één access point in verschillende banden worden niet aan elkaar gekoppeld: dat zou raden op aangrenzende MAC-adressen betekenen, en dat gaat mis bij access points met opeenvolgende serienummers. Een client die op hetzelfde access point van 2,4 naar 5 GHz gaat, telt daarom niet als roamingkandidaat.</li>
 <li><b>Drempel</b> (-65 tot -75 dBm, standaard -67 dBm): het minimale signaal voor spraakkwaliteit. Deze wordt gebruikt voor AP-overlap en voor de dekkingsbevindingen op het tabblad Diagnose.</li>
 <li><b>Ondoorzichtigheid</b>: hoe sterk de heatmap de plattegrond bedekt.</li>
 <li><b>Spreiding</b>: hoe ver elke meting reikt, als percentage van de diagonaal van de plattegrond. Groter vult gaten op, kleiner is eerlijker als punten ver uit elkaar liggen.</li>
@@ -207,18 +207,20 @@
 <li>Klik op een regel in de legenda om die lijn uit te lichten; klik er nog eens op, of ergens in de grafiek, om weer alle lijnen te zien.</li>
 <li>Beweeg over een lijn voor SSID, BSSID, kanaal, signaal en hoe lang geleden het gemeten is.</li>
 <li>Een onderbreking betekent dat het access point langer dan 45 seconden niet gezien is. Een losse stip is een access point dat maar in één scan voorkwam.</li>
+<li>Er worden hoogstens 48 lijnen getekend: de sterkste, plus uw eigen verbinding en de gemarkeerde lijn. De legenda telt de overige. Bij heel veel netwerken (bijvoorbeeld een vloed van nepbeacons) bewaart SignalSquirrel per band de 256 access points die het laatst gezien zijn.</li>
 </ul>
-<p><b>Scannen.</b> Zolang deze pagina zichtbaar is en niet gepauzeerd, scant SignalSquirrel elke 5 seconden. Elke scan haalt de adapter kort van zijn kanaal, dus uw verbinding kan intussen iets trager zijn. Op andere pagina's scant hij alleen als u daarom vraagt of met <i>Doorlopend scannen</i>, en ook elk van die scans voegt een punt toe. Wisselt u van interface, dan begint de grafiek opnieuw.</p>
+<p><b>Scannen.</b> Zolang deze pagina zichtbaar is en niet gepauzeerd, scant SignalSquirrel elke 5 seconden. Dat stopt zolang het venster geminimaliseerd is en tijdens een snelheidstest. Elke scan haalt de adapter kort van zijn kanaal, dus uw verbinding kan intussen iets trager zijn. Op andere pagina's scant hij alleen als u daarom vraagt of met <i>Doorlopend scannen</i>, en ook elk van die scans voegt een punt toe. Wisselt u van interface, dan begint de grafiek opnieuw.</p>
 
 <h2><a name="ch-speedtest">11. Snelheidstest</a></h2>
 <p>Meet download, upload en ping van de verbinding die u gebruikt, en bewaart de resultaten samen met de wifi-verbinding waarop ze gemeten zijn. De test draait alleen als u op <b>Test starten</b> klikt; <b>Stoppen</b> beëindigt hem.</p>
 <ul>
 <li><b>Server</b>: <i>Cloudflare (internet)</i> meet uw internetverbinding tegen de dichtstbijzijnde server van Cloudflare (speed.cloudflare.com). Cloudflare ziet uw IP-adres, zoals bij elke website. <i>Eigen LibreSpeed-server</i> gebruikt een <a href="https://github.com/librespeed/speedtest">LibreSpeed</a>-server die u zelf draait; vul het adres van de webpagina in. Een server in uw eigen netwerk meet alleen de wifi-verbinding, zonder de internetverbinding ertussen.</li>
 <li><b>Hoe er gemeten wordt</b>: eerst tien kleine verzoeken voor de ping (de mediaan) en de jitter (het gemiddelde verschil tussen opeenvolgende pings). De tijd die de server zegt aan een verzoek te hebben besteed, gaat ervan af. Daarna tien seconden download en tien seconden upload over vier verbindingen tegelijk. De eerste twee seconden tellen niet mee, omdat de verbinding dan nog op snelheid komt.</li>
+<li><b>Geen scans tijdens de test</b>: een scan haalt de adapter kort van zijn kanaal en zou het resultaat drukken. <i>Doorlopend scannen</i> en de tijdgrafiek pauzeren zolang de test loopt en gaan daarna verder.</li>
 <li><b>Dataverbruik</b>: op een snelle verbinding verstuurt een test enkele honderden megabytes. Houd daar rekening mee op een verbinding met een databundel.</li>
-<li><b>Eerdere resultaten</b> toont de laatste 100 tests met tijdstip, de resultaten, de SSID, het kanaal en het signaal bij de start, en <i>Via</i>: de interface waarover het verkeer ging. Houd de muis boven de SSID voor de BSSID. <b>Geschiedenis wissen</b> verwijdert ze.</li>
+<li><b>Eerdere resultaten</b> toont de laatste 100 tests met tijdstip, de resultaten, de SSID, het kanaal en het signaal bij de start, en <i>Via</i>: de interface waarover het verkeer naar de testserver ging. Houd de muis boven de SSID voor de BSSID. <b>Geschiedenis wissen</b> verwijdert ze.</li>
 </ul>
-<p><b>Kabel en wifi tegelijk.</b> De test gebruikt de verbinding die uw computer voor internet gebruikt. Is dat niet de wifi-adapter, bijvoorbeeld omdat er een netwerkkabel in zit, dan staat dat vetgedrukt op de pagina en toont <i>Via</i> de andere interface. Trek de kabel eruit of verbreek die verbinding om de wifi te meten.</p>
+<p><b>Kabel en wifi tegelijk.</b> De test gebruikt de verbinding die uw computer voor internet gebruikt. Is dat niet de wifi-adapter, bijvoorbeeld omdat er een netwerkkabel in zit, dan staat dat vetgedrukt op de pagina en toont <i>Via</i> de andere interface. Bij een eigen server wordt dat bij de start van de test gecontroleerd, omdat de route naar een server op uw eigen netwerk kan afwijken van de route naar internet. Trek de kabel eruit of verbreek die verbinding om de wifi te meten.</p>
 <p><b>Het resultaat lezen.</b> Vergelijk de download met de zend- en ontvangstsnelheid in de statusbalk: een snelheidstest haalt meestal hooguit de helft tot twee derde van de linksnelheid. Veel lager bij een goed signaal wijst op een druk kanaal (zie <a href="#ch-channels">Kanalen</a>) of op de internetverbinding; test tegen een server in uw eigen netwerk om die twee uit elkaar te houden.</p>
 
 <h2><a name="ch-roaming">12. Roaming</a></h2>

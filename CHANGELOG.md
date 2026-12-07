@@ -1,5 +1,35 @@
 # Changelog
 
+## 0.5.1 (2026-12-07)
+
+Fixes from a code review of 0.5.0.
+
+### Fixed
+
+- Speed test: answers to the ping and to uploads are cut off above 64 KiB and the ping
+  phase has a 20 second deadline, so a broken or hostile server can no longer fill the
+  memory or keep the test waiting. Compression is not requested and a compressed answer
+  is not unpacked, so it cannot inflate the download result. Redirects are refused.
+- Speed test: a connection that fails or moves no data ends the test with an error that
+  names the HTTP status, instead of a result based on the other connections. Empty
+  answers no longer make the test request again in a tight loop.
+- Speed test: no scans run while a test is in progress, neither from *Scan Continuously*
+  nor from the Time Graph page; a scan takes the adapter off its channel.
+- Speed test: *Via* and the warning show the interface towards the test server, not the
+  default route. Only the server's own processing time is subtracted from the ping.
+- Speed test: the stored history is checked when it is read; values out of range are not
+  shown. Speeds are rounded before the unit is chosen (no more "1.000 Mbps").
+- Time Graph: at most 256 access points per band are kept and 48 lines drawn, so a flood
+  of fake beacons can no longer make the window hang. The graph runs on a clock that is
+  not affected when the system time is changed, and a beacon kept in the kernel cache
+  no longer turns into an extra point.
+- Time Graph: the live scan stops while the window is minimised and does not try to
+  scan without a Wi-Fi adapter.
+
+### Changed
+
+- A weekly CI run measures once against Cloudflare, to notice changes to its endpoints.
+
 ## 0.5.0 (2026-12-07)
 
 0.4.4 was prepared but never published; its fixes are part of this release.

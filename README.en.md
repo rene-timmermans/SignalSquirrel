@@ -124,6 +124,12 @@ including the menus, dialogs and the handbook, uses the new language. Your open 
 
 ## What's new
 
+**0.5.1** A sturdier speed test and time graph. The speed test no longer reads without limit what a
+server sends back, refuses compression and redirects, and reports a failed connection as an error
+instead of a result that is too low. No scans run during the test, and *Via* shows the interface
+towards the test server. The time graph stays fast with very many access points and no longer jumps
+when the clock is changed.
+
 **0.5.0** New Time Graph and Speed Test pages, and a channel rating with stars on the Channels page.
 Also more accurate measurements: a measurement now always uses a scan that started after
 your click, not one that NetworkManager was already running and that was partly collected at

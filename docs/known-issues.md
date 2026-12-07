@@ -12,7 +12,8 @@ Triage policy
 Medium and low issues with a security impact are handled like high.
 
 Untrusted inputs: information elements in beacons and probe responses (anyone in radio range),
-`.ssq` survey files (exchanged between people). Trusted inputs: nl80211 messages (only the kernel
+`.ssq` survey files (exchanged between people), HTTP answers of the speed test server (any server
+a user enters, or anything on the path), the speed test history in the state file. Trusted inputs: nl80211 messages (only the kernel
 or root can send to our netlink sockets), local configuration.
 
 ## Open
@@ -84,3 +85,17 @@ None.
 - Fixed: 1 Dec 2026
 - Fix: The MDID is stored and shown in wire order ("a1b2", like hostapd and wpa_supplicant). Survey format version 2; version 1 files are converted on load.
 - Covered by: `surveytest::version1MobilityDomainIsConverted`, `ieparsertest`, integration test against hostapd `mobility_domain=a1b2`
+
+### SSQ-009: speed test reads server answers without a limit
+- Severity: high
+- Found by: code review of v0.5.0 (R1)
+- Fixed: 7 Dec 2026
+- Fix: Answers to the ping and to uploads are cut off above 64 KiB, the ping phase has a deadline, compression and redirects are refused, and a stream that fails or moves no data ends the test with an error.
+- Covered by: `speedtesttest::endlessPingBodyFails`, `slowPingHitsTheDeadline`, `endlessUploadAnswerFails`, `gzipAnswerIsNotInflated`, `emptyDownloadsDoNotLoop`
+
+### SSQ-010: time graph slows down with very many access points
+- Severity: high
+- Found by: code review of v0.5.0 (R2)
+- Fixed: 7 Dec 2026
+- Fix: The signal history keeps at most 256 access points per band, the graph draws at most 48 lines (the strongest, the connection and the highlighted one) and is not rebuilt while hidden. SSID colours come from a hash instead of a list search.
+- Covered by: `signalhistorytest::seriesAreCapped`, `guismoketest::timeGraphCapsLines`

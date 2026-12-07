@@ -11,7 +11,7 @@ Rules:
   the behaviour it guards, and update this table.
 - A finding without an automatic test stays marked as a gap until it has one.
 
-Reviews: first pass on v0.4.1 (S, B, C), second pass on v0.4.2 (N).
+Reviews: first pass on v0.4.1 (S, B, C), second pass on v0.4.2 (N), third pass on v0.5.0 (R).
 
 | Finding | Subject | Test |
 |---|---|---|
@@ -27,21 +27,21 @@ Reviews: first pass on v0.4.1 (S, B, C), second pass on v0.4.2 (N).
 | B6 | Save As overwrites without asking | `surveytest::saveNameGetsItsExtension` |
 | B7 | Stale selection after New or Open | `guismoketest::measurementDoesNotLandInAnotherSurvey` |
 | B8 | Unsaved changes lost on language restart | **gap**: dialog flow, manual check only |
-| B9 | Combo label broken by `%1` in an SSID | **gap** |
+| B9 | Combo label broken by `%1` in an SSID | `guismoketest::placeholdersInSsidStayLiteral` |
 | B10 | Channel ranking not a strict weak ordering | `channelplantest::rankingIsTransitive` |
 | B11 | Channel span without a centre frequency | `channelplantest::spanWithoutChannelNumber`, `surveytest::extremeIdsAndCentres` |
 | B12 | Non deterministic diagnostics | `diagnosticstest::ftCheckDoesNotDependOnOrder` |
 | B13 | Ping pong roaming false positive | `diagnosticstest::noPingPongWithUnknownAccessPoints` |
 | B14 | `std::clamp` with hi < lo in the legend | `heatmaptest::legendNarrowerThanItsLabels` |
 | B15 | Security label and score disagree | `ieparsertest::securityLabels` |
-| B16 | Polling cost and unbounded event list | **gap** |
-| C1 | Concurrency group collision with fork PRs | **gap**: workflow configuration |
-| C2 | Actions pinned by mutable tag | **gap**: workflow configuration |
-| C3 | `bash -n` only checks the first script | **gap**: workflow configuration |
-| C4 | Publish gate does not require main | **gap**: workflow configuration (the draft side: `test_release.py::test_draft_never_tags_stale_main_build`) |
+| B16 | Polling cost and unbounded event list | `roamingtest::ssidLookupIsRetriedWhileEmpty` (lookups stop once known), `roamingtest::eventListIsBounded` |
+| C1 | Concurrency group collision with fork PRs | `test_release.py::test_push_run_on_main_is_never_cancelled_by_a_pull_request` |
+| C2 | Actions pinned by mutable tag | `test_release.py::test_every_action_is_pinned_to_a_commit` |
+| C3 | `bash -n` only checks the first script | `test_release.py::test_every_shell_script_is_syntax_checked` |
+| C4 | Publish gate does not require main | `test_release.py::test_publication_requires_a_tag_on_main`, `test_draft_never_tags_stale_main_build` |
 | C5 | Previous installer asset and checksum | `test_release.py::test_previous_installer_must_be_the_configured_asset`, `test_previous_installer_must_match_pinned_checksum` |
 | N1 | Network text rendered as rich text | `guismoketest::networkNamesAreNotRenderedAsRichText` |
-| N2 | SSID lookup not retried | **gap** |
+| N2 | SSID lookup not retried | `roamingtest::ssidLookupIsRetriedWhileEmpty` |
 | N3 | First connection logged as a roam | `roamingtest::firstConnectionIsNotARoam` |
 | N4 | Plain disconnect becomes a failed roam | `roamingtest::localLeaveWithoutFollowUpIsNoRoam`, `failedReconnectAttemptIsAFailedRoam` |
 | N5 | Polling and MLME events count one roam twice | `roamingtest::pollingAndLateEventCountOnce` |
@@ -60,6 +60,19 @@ Reviews: first pass on v0.4.1 (S, B, C), second pass on v0.4.2 (N).
 | N18 | Handbook test touches the user config | `handbooktest` (isolated configuration) |
 | N19 | Roaming fuzzer never sets `byAp` | `fuzz_roaming` |
 | N20 | Language choice ignored under `LC_ALL=C` | `languagetest::cLocaleDoesNotBlockTheChoice` (`languagetest_nl_C_all`) |
+| R1 | Speed test ping and upload answers read without a limit | `speedtesttest::endlessPingBodyFails`, `slowPingHitsTheDeadline`, `endlessUploadAnswerFails` |
+| R2 | Time graph slows down with very many access points | `signalhistorytest::seriesAreCapped`, `guismoketest::timeGraphCapsLines` |
+| R3 | Compressed download counted as more data | `speedtesttest::compressionIsNotRequested`, `gzipAnswerIsNotInflated` |
+| R4 | Failed streams reported as a result | `speedtesttest::serverErrorFails`, `rejectedUploadFails`, `redirectFails` |
+| R5 | Scans during a speed test | `guismoketest::noScansDuringSpeedTest` |
+| R6 | Signal history on the wall clock | `signalhistorytest::monotonicClockCounts` (history fed from `CLOCK_BOOTTIME`) |
+| R7 | Jittered cache entries become extra points | `signalhistorytest::cachedBeaconIsNotRepeated` |
+| R8 | Live scan without an adapter or while minimised | `guismoketest::timeGraphWithoutAdapter`, `timeGraphFollowsScans` |
+| R9 | Stored speed test history not validated | `guismoketest::hostileSpeedTestHistoryIsValidated` |
+| R10 | "Via" shows the default route, not the route to the server | `speedtesttest::routeToLoopbackIsLo`, `guismoketest::speedTestRunsAndIsRemembered` |
+| R11 | Empty answers make the transfer loop | `speedtesttest::emptyDownloadsDoNotLoop` |
+| R12 | Every `dur=` in Server-Timing summed | `speedtesttest::arithmetic` |
+| R minor | Rounding before the unit, cancel and destroy in every phase | `guismoketest::speedTextRoundsBeforeChoosingUnit`, `speedtesttest::cancelInEveryPhase`, `destroyWhileRunning` |
 
 Later fixes that guard the same areas:
 

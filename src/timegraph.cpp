@@ -4,11 +4,11 @@
 
 #include <KLocalizedString>
 
-#include <QSet>
 #include <QHelpEvent>
 #include <QMouseEvent>
 #include <QPainter>
 #include <QPainterPath>
+#include <QSet>
 #include <QToolTip>
 
 #include <cmath>

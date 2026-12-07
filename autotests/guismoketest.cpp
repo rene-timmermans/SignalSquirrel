@@ -6,6 +6,7 @@
 #include "devicesview.h"
 #include "floorplanview.h"
 #include "handbookwindow.h"
+#include "heatmappanel.h"
 #include "mainwindow.h"
 #include "networkmodel.h"
 #include "nl80211.h"
@@ -17,8 +18,8 @@
 #include "timegraph.h"
 
 #include <KAboutData>
-#include <KConfigGroup>
 #include <KActionCollection>
+#include <KConfigGroup>
 #include <KLocalizedString>
 #include <KSelectAction>
 #include <KSharedConfig>
@@ -613,6 +614,29 @@ private Q_SLOTS:
         discard(window);
     }
 
+    void placeholdersInSsidStayLiteral()
+    {
+        // B9: an SSID with "%1" must not swallow the BSSID or channel in the
+        // label of the access point list.
+        Survey survey;
+        BssInfo b;
+        b.bssid = QStringLiteral("02:00:00:00:00:09");
+        b.ssid = QStringLiteral("%1 %2");
+        b.freqMhz = 2437;
+        b.channel = 6;
+        b.signalDbm = -50;
+        survey.addPoint(QPointF(10, 10), {b}, StationInfo{});
+        HeatmapPanel panel(&survey);
+        panel.selectBssid(b.bssid);
+        QStringList items;
+        for (auto *combo : panel.findChildren<QComboBox *>()) {
+            for (int i = 0; i < combo->count(); ++i) {
+                items << combo->itemText(i);
+            }
+        }
+        QVERIFY2(items.contains(QStringLiteral("%1 %2 — 02:00:00:00:00:09 (ch 6)")), qPrintable(items.join(QLatin1Char('|'))));
+    }
+
     void speedTextRoundsBeforeChoosingUnit()
     {
         QLocale::setDefault(QLocale::c());
@@ -630,8 +654,7 @@ private Q_SLOTS:
         // reach integer conversions (UBSan) and are not shown as results.
         KConfigGroup group = KSharedConfig::openStateConfig()->group(QStringLiteral("SpeedTest"));
         const QByteArray saved = group.readEntry("History", QByteArray());
-        group.writeEntry("History",
-                         QByteArray(R"([
+        group.writeEntry("History", QByteArray(R"([
             {"time": 1e300, "down": 50},
             {"time": "soon", "down": 50},
             {"time": -5, "down": 50},
