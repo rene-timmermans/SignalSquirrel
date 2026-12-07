@@ -26,7 +26,7 @@ DESKTOP_CHECKS = ('menu_launch', 'file_association', 'visible_pages', 'languages
                   'wifi_scan', 'unprivileged', 'survey_roundtrip', 'upgrade')
 REQUIRED_TESTS = ('ieparsertest', 'nl80211parsetest', 'surveytest', 'roamingtest',
                   'diagnosticstest', 'heatmaptest', 'channelplantest', 'connectionanalysistest',
-                  'devicediscoverytest', 'scannertest', 'guismoketest', 'languagetest_nl_en_US',
+                  'devicediscoverytest', 'scannertest', 'signalhistorytest', 'speedtesttest', 'guismoketest', 'languagetest_nl_en_US',
                   'languagetest_en_US_nl_NL', 'languagetest_system_nl_NL',
                   'languagetest_system_en_US', 'languagetest_nl_C', 'translationstest', 'handbooktest')
 GUI_CHECKS = ('mime_registration', 'desktop_entry_launch', 'survey_save',

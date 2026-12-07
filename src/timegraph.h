@@ -1,0 +1,65 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+#pragma once
+
+#include "signalhistory.h"
+
+#include <QHash>
+#include <QTimer>
+#include <QWidget>
+
+// Signal of every access point in one band over time, one line per BSS.
+// Lines of the same SSID share a colour and differ in dash pattern; the
+// current connection is drawn thicker. Click a legend entry to highlight it.
+class TimeGraph : public QWidget
+{
+    Q_OBJECT
+public:
+    explicit TimeGraph(const SignalHistory *history, QWidget *parent = nullptr);
+
+    void setBand(Band band);
+    void setWindowSeconds(int seconds);
+    void setShowHidden(bool show);
+    // While paused the time axis stands still; samples keep being recorded.
+    void setPaused(bool paused);
+    bool isPaused() const;
+    // Call after the history changed.
+    void refresh();
+
+    QString highlightedBssid() const;
+    void setHighlightedBssid(const QString &bssid);
+    // BSSIDs drawn in the current view, in legend order.
+    QStringList visibleBssids() const;
+
+    QSize sizeHint() const override;
+    QSize minimumSizeHint() const override;
+
+protected:
+    void paintEvent(QPaintEvent *event) override;
+    void mousePressEvent(QMouseEvent *event) override;
+    bool event(QEvent *event) override;
+    void showEvent(QShowEvent *event) override;
+    void hideEvent(QHideEvent *event) override;
+
+private:
+    struct Line {
+        SignalHistory::Series series;
+        QColor color;
+        Qt::PenStyle style = Qt::SolidLine;
+        QString label;
+    };
+    qint64 now() const;
+    QRectF plotRect() const;
+    void rebuild();
+    void layoutLegend();
+
+    const SignalHistory *m_history;
+    QList<Line> m_lines;
+    QList<QRectF> m_legendRects; // parallel to m_lines, empty rect when not shown
+    QRectF m_legendFrame;
+    Band m_band = Band::Band24;
+    int m_windowSeconds = 300;
+    bool m_showHidden = true;
+    qint64 m_pausedAt = 0;
+    QString m_highlight;
+    QTimer m_tick;
+};

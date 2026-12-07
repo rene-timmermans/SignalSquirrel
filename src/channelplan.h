@@ -50,4 +50,12 @@ bool isDfs(const Span &span);
 // Candidate channels for a new network of widthMhz, least interference first.
 // 2.4 GHz only considers 1, 6 and 11; 6 GHz 20 MHz only Preferred Scanning Channels.
 QList<Candidate> rank(const QList<BssInfo> &networks, Band band, int widthMhz);
+
+// Score of 0 to 10 in half steps for the channel rating: 10 when free,
+// 5 at -65 dBm of interference, 0 at -30 dBm or more.
+double stars(const Candidate &candidate);
+
+// Whether ranked.at(index) is recommended: one of the three best, and an
+// alternative only when within 6 dB of the best one.
+bool isRecommended(const QList<Candidate> &ranked, qsizetype index);
 }

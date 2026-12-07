@@ -1,0 +1,46 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+#pragma once
+
+#include "wifitypes.h"
+
+#include <QHash>
+#include <QList>
+#include <QString>
+
+// Signal of every access point over time, built from scan results. Each BSS is
+// a series; a scan that did not see a BSS leaves a gap in its series.
+class SignalHistory
+{
+public:
+    struct Point {
+        qint64 timestampMs = 0;
+        double signalDbm = 0;
+    };
+    struct Series {
+        QString bssid;
+        QString ssid;
+        int channel = 0;
+        Band band = Band::Band24;
+        bool associated = false;
+        QList<Point> points;
+    };
+
+    // How long samples are kept.
+    static constexpr qint64 MaxAgeMs = qint64(60) * 60 * 1000;
+    // Two points further apart than this are not joined by a line.
+    static constexpr qint64 MaxGapMs = qint64(45) * 1000;
+
+    // Adds one scan. A BSS is placed at the time it was last seen; results the
+    // kernel kept from an earlier scan (not newer than the last point) are ignored.
+    void addScan(const QList<BssInfo> &results, qint64 nowMs);
+    void clear();
+
+    const QHash<QString, Series> &series() const;
+    // Series of one band with at least one point at or after fromMs, strongest
+    // latest signal first.
+    QList<Series> seriesInBand(Band band, qint64 fromMs) const;
+    int countInBand(Band band, qint64 fromMs) const;
+
+private:
+    QHash<QString, Series> m_series;
+};

@@ -69,7 +69,7 @@ void ChannelGraph::setHighlightedSsid(const QString &ssid)
     update();
 }
 
-QColor ChannelGraph::colorForSsid(const QString &ssid) const
+QColor ChannelGraph::seriesColor(int index)
 {
     // Qualitative palette (Breeze accents and friends), distinct in light and dark themes.
     static const QList<QColor> palette{
@@ -86,9 +86,13 @@ QColor ChannelGraph::colorForSsid(const QString &ssid) const
         QColor(0xc0, 0x6c, 0x34),
         QColor(0x95, 0xa5, 0xa6),
     };
+    return palette.at(int(unsigned(index) % unsigned(palette.size())));
+}
+
+QColor ChannelGraph::colorForSsid(const QString &ssid) const
+{
     const auto it = m_colorIndex.constFind(ssid);
-    const int idx = it != m_colorIndex.cend() ? *it : int(qHash(ssid) % palette.size());
-    return palette.at(idx % palette.size());
+    return seriesColor(it != m_colorIndex.cend() ? *it : int(qHash(ssid) % 12));
 }
 
 QRectF ChannelGraph::plotRect() const
@@ -224,7 +228,7 @@ void ChannelGraph::paintEvent(QPaintEvent *)
     for (int i = 0; i < std::min<qsizetype>(3, m_best.size()); ++i) {
         const auto &c = m_best.at(i);
         // Only mark alternatives that are nearly as quiet as the best one.
-        if (i > 0 && c.interferenceDbm > m_best.first().interferenceDbm + 6) {
+        if (!ChannelPlan::isRecommended(m_best, i)) {
             continue;
         }
         const double x0 = xFor(c.span.lowMhz(), plot);

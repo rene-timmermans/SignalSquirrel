@@ -200,4 +200,21 @@ QList<Candidate> rank(const QList<BssInfo> &networks, Band band, int widthMhz)
     });
     return candidates;
 }
+
+double stars(const Candidate &candidate)
+{
+    if (candidate.overlapping == 0) {
+        return 10;
+    }
+    const double score = std::clamp((-30.0 - candidate.interferenceDbm) / 7.0, 0.0, 10.0);
+    return std::round(score * 2) / 2;
+}
+
+bool isRecommended(const QList<Candidate> &ranked, qsizetype index)
+{
+    if (index < 0 || index >= std::min<qsizetype>(3, ranked.size())) {
+        return false;
+    }
+    return index == 0 || ranked.at(index).interferenceDbm <= ranked.first().interferenceDbm + 6;
+}
 }

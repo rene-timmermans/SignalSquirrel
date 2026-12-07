@@ -22,10 +22,13 @@
   </categories>
   <launchable type="desktop-id">com.infodatek.signalsquirrel.desktop</launchable>
   <releases>
-    <release version="0.4.4" date="2026-12-07">
+    <release version="0.5.0" date="2026-12-07">
       <description>
-        <p>More accurate measurements.</p>
+        <p>Signal over time, channel rating and a speed test, and more accurate measurements.</p>
         <ul>
+          <li>Time Graph page: the signal of every access point over time</li>
+          <li>Channel rating with stars beside the spectrum on the Channels page</li>
+          <li>Speed Test page: download, upload and ping against Cloudflare or your own LibreSpeed server</li>
           <li>A measurement uses a scan that started after the click, not one that was already running</li>
           <li>Without NetworkManager, a scan waits for a scan already in progress instead of failing</li>
         </ul>

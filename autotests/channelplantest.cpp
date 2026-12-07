@@ -132,6 +132,47 @@ private Q_SLOTS:
         QCOMPARE(ranked.last().channel, 1);
     }
 
+    void starsFollowInterference()
+    {
+        ChannelPlan::Candidate c;
+        QCOMPARE(ChannelPlan::stars(c), 10.0); // nothing overlaps
+        c.overlapping = 1;
+        c.interferenceDbm = -100;
+        QCOMPARE(ChannelPlan::stars(c), 10.0);
+        c.interferenceDbm = -65;
+        QCOMPARE(ChannelPlan::stars(c), 5.0);
+        c.interferenceDbm = -30;
+        QCOMPARE(ChannelPlan::stars(c), 0.0);
+        c.interferenceDbm = -20;
+        QCOMPARE(ChannelPlan::stars(c), 0.0);
+        c.interferenceDbm = -61; // 4.43 rounds to half a star
+        QCOMPARE(ChannelPlan::stars(c), 4.5);
+    }
+
+    void starsOrderMatchesRanking()
+    {
+        const QList<BssInfo> nets{at(Band::Band24, 1, 20, -40), at(Band::Band24, 11, 20, -85), at(Band::Band24, 3, 20, -70)};
+        const auto ranked = ChannelPlan::rank(nets, Band::Band24, 20);
+        for (qsizetype i = 1; i < ranked.size(); ++i) {
+            QVERIFY(ChannelPlan::stars(ranked.at(i - 1)) >= ChannelPlan::stars(ranked.at(i)));
+        }
+    }
+
+    void recommendedWithinSixDb()
+    {
+        QList<ChannelPlan::Candidate> ranked(4);
+        ranked[0].interferenceDbm = -80;
+        ranked[1].interferenceDbm = -74;
+        ranked[2].interferenceDbm = -73;
+        ranked[3].interferenceDbm = -80; // fourth: never recommended
+        QVERIFY(ChannelPlan::isRecommended(ranked, 0));
+        QVERIFY(ChannelPlan::isRecommended(ranked, 1));
+        QVERIFY(!ChannelPlan::isRecommended(ranked, 2));
+        QVERIFY(!ChannelPlan::isRecommended(ranked, 3));
+        QVERIFY(!ChannelPlan::isRecommended(ranked, -1));
+        QVERIFY(!ChannelPlan::isRecommended({}, 0));
+    }
+
     void recommendsFree80MhzBlock()
     {
         const QList<BssInfo> nets{at(Band::Band5, 36, 80, -45), at(Band::Band5, 52, 20, -60), at(Band::Band5, 100, 80, -80)};

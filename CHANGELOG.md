@@ -1,6 +1,22 @@
 # Changelog
 
-## 0.4.4 (2026-12-07)
+## 0.5.0 (2026-12-07)
+
+0.4.4 was prepared but never published; its fixes are part of this release.
+
+### Added
+
+- Time Graph page: the signal of every access point in a band over time, one line
+  per access point, coloured by SSID like the Channels page. While the page is shown
+  and not paused it scans every 5 seconds; a legend entry can be clicked to highlight
+  a line. The history covers the last hour and starts over on another interface.
+- Channel rating on the Channels page: every channel the advice considers, with
+  0 to 10 stars, the number of overlapping access points and the interference.
+  Green stars mark the same recommended channels as the graph.
+- Speed Test page: download, upload, ping and jitter against Cloudflare
+  (speed.cloudflare.com) or your own LibreSpeed server. Runs only when started;
+  the last 100 results are kept with the Wi-Fi connection they were measured on,
+  and the page warns when internet traffic does not go through the Wi-Fi adapter.
 
 ### Fixed
 

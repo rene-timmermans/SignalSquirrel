@@ -49,6 +49,16 @@ your connection roams from one access point to the next, with 802.11k, 802.11v a
   channel really occupies, as high as its signal, with a colour per SSID.
 - Advice on the least used channels for the channel width you want to use. In 2.4 GHz only 1, 6 and 11, in
   6 GHz only the preferred scanning channels; DFS channels are marked.
+- Channel rating beside the graph: every channel with 0 to 10 stars, the number of access points and the interference.
+
+**Time Graph**
+- The signal of every access point in a band over the last minutes up to an hour, one line per access point.
+  While the page is open, SignalSquirrel scans every 5 seconds; pausing freezes the graph.
+
+**Speed Test**
+- Download, upload, ping and jitter, against Cloudflare or your own LibreSpeed server (for example on the LAN,
+  to measure only the Wi-Fi). Every result is kept with the SSID, channel and signal at that moment. The test only
+  runs when you click Start.
 
 **Roaming**
 - Live signal chart of your connection, with every roam marked.
@@ -114,7 +124,8 @@ including the menus, dialogs and the handbook, uses the new language. Your open 
 
 ## What's new
 
-**0.4.4** More accurate measurements. A measurement now always uses a scan that started after
+**0.5.0** New Time Graph and Speed Test pages, and a channel rating with stars on the Channels page.
+Also more accurate measurements: a measurement now always uses a scan that started after
 your click, not one that NetworkManager was already running and that was partly collected at
 the previous spot. Without NetworkManager, a scan waits for a scan already in progress instead of failing.
 

@@ -50,6 +50,16 @@ ene access point naar het andere roamt, met 802.11k, 802.11v en 802.11r.
   die zijn (brede) kanaal echt beslaat, zo hoog als zijn signaal, met een eigen kleur per SSID.
 - Advies voor de minst gebruikte kanalen bij de kanaalbreedte die je wilt gebruiken. In 2,4 GHz alleen 1, 6
   en 11, in 6 GHz alleen de preferred scanning channels; DFS-kanalen worden gemarkeerd.
+- Kanaalbeoordeling naast de grafiek: elk kanaal met 0 tot 10 sterren, het aantal access points en de storing.
+
+**Tijdgrafiek**
+- Het signaal van elk access point in een band over de laatste minuten tot een uur, een lijn per access point.
+  Zolang de pagina open staat, scant SignalSquirrel elke 5 seconden; pauzeren zet de grafiek stil.
+
+**Snelheidstest**
+- Download, upload, ping en jitter, tegen Cloudflare of je eigen LibreSpeed-server (bijvoorbeeld op het LAN,
+  om alleen de wifi te meten). Elk resultaat wordt bewaard met de SSID, het kanaal en het signaal van dat moment.
+  De test draait alleen als je op Start klikt.
 
 **Roaming**
 - Live signaalgrafiek van je verbinding, met elke roam erin gemarkeerd.
@@ -117,7 +127,8 @@ gewoon weer open.
 
 ## Wat er nieuw is
 
-**0.4.4** Nauwkeurigere metingen. Een meting gebruikt nu altijd een scan die na je klik begon,
+**0.5.0** Nieuwe pagina's Tijdgrafiek en Snelheidstest, en een kanaalbeoordeling met sterren op de
+pagina Kanalen. Daarnaast nauwkeurigere metingen: een meting gebruikt nu altijd een scan die na je klik begon,
 niet een scan die NetworkManager al aan het doen was en die deels op de vorige plek is opgenomen.
 Zonder NetworkManager wacht een scan op een scan die al loopt, in plaats van te mislukken.
 

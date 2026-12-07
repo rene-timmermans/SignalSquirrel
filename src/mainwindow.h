@@ -2,6 +2,7 @@
 #pragma once
 
 #include "connectionanalysis.h"
+#include "signalhistory.h"
 #include "wifitypes.h"
 
 #include <KXmlGuiWindow>
@@ -30,6 +31,7 @@ class KToggleAction;
 class AnalysisView;
 class DevicesView;
 class ChannelGraph;
+class ChannelRatingView;
 class FloorPlanView;
 class HeatmapPanel;
 class NetworkModel;
@@ -38,6 +40,9 @@ class RoamingMonitor;
 class Scanner;
 class HandbookWindow;
 class SignalChart;
+class TimeGraph;
+class SpeedTestView;
+class QToolButton;
 class Survey;
 
 class MainWindow : public KXmlGuiWindow
@@ -70,6 +75,7 @@ private:
     QWidget *createRoamingPage();
     QWidget *createDiagnosticsPage();
     QWidget *createChannelsPage();
+    QWidget *createTimeGraphPage();
     void createDocks();
     void updateSurveyDocks();
     void showSurveyPage();
@@ -108,6 +114,8 @@ private:
     void updateAnalysis();
     void refreshDiagnostics();
     void refreshChannels();
+    void refreshTimeGraph();
+    void updateLiveScan();
 
     // Export
     void exportHeatmap();
@@ -137,6 +145,15 @@ private:
     QPointF m_pendingPos;
     int m_selectedPoint = -1;
     QTimer m_autoScanTimer;
+    // Signal over time
+    SignalHistory m_history;
+    QWidget *m_timePage = nullptr;
+    TimeGraph *m_timeGraph = nullptr;
+    SpeedTestView *m_speedTestView = nullptr;
+    QComboBox *m_timeBand = nullptr;
+    QToolButton *m_timePause = nullptr;
+    bool m_timeBandChosen = false;
+    QTimer *m_liveScanTimer = nullptr; // scans while the time graph is shown
     QTimer m_interfaceRefresh;
     QList<QDockWidget *> m_hiddenDocks;
     bool m_surveyDocksRestored = false;
@@ -161,6 +178,7 @@ private:
     QLabel *m_linkSummary;
     QTreeWidget *m_diagnostics;
     ChannelGraph *m_channelGraph;
+    ChannelRatingView *m_channelRating = nullptr;
     QComboBox *m_channelBand;
     QComboBox *m_channelWidth;
     QComboBox *m_channelHighlight;
