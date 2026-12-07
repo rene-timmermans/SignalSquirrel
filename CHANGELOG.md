@@ -1,5 +1,13 @@
 # Changelog
 
+## Unreleased
+
+### Fixed
+
+- A measurement no longer takes the results of a scan that NetworkManager or
+  wpa_supplicant had already started before the click; those were partly collected
+  at the previous spot. The scanner asks again, at most twice, within the same time-out.
+
 ## 0.4.3 (2026-12-04)
 
 ### Security

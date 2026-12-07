@@ -10,12 +10,13 @@ ecm_add_tests(
     channelplantest.cpp
     connectionanalysistest.cpp
     devicediscoverytest.cpp
+    scannertest.cpp
     LINK_LIBRARIES signalsquirrel_core Qt6::Test
 )
 
 # These tests compare English messages. Run them in the C locale so an
 # installed translation (/usr/share/locale) cannot change the outcome.
-set_tests_properties(ieparsertest nl80211parsetest surveytest roamingtest diagnosticstest heatmaptest channelplantest connectionanalysistest devicediscoverytest PROPERTIES
+set_tests_properties(ieparsertest nl80211parsetest surveytest roamingtest diagnosticstest heatmaptest channelplantest connectionanalysistest devicediscoverytest scannertest PROPERTIES
     ENVIRONMENT "LC_ALL=C.UTF-8"
     ENVIRONMENT_MODIFICATION "LANGUAGE=unset:")
 # Heatmap and survey tests touch QImage/QPainter; run without a display.

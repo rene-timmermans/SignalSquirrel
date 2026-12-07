@@ -502,6 +502,9 @@ int Nl80211Monitor::handleMessage(nl_msg *msg, void *arg)
     const int cmd = Nl80211::Parse::genlAttributes(msg, tb);
     MlmeEvent ev;
     switch (Nl80211::Parse::eventAttrs(cmd, tb, ev)) {
+    case Nl80211::Parse::EventKind::ScanTriggered:
+        Q_EMIT self->scanTriggered(ev.ifindex);
+        break;
     case Nl80211::Parse::EventKind::ScanResults:
         Q_EMIT self->scanResultsReady(ev.ifindex);
         break;
@@ -546,6 +549,8 @@ Nl80211::Parse::EventKind Nl80211::Parse::eventAttrs(int cmd, nlattr **tb, MlmeE
     }
 
     switch (cmd) {
+    case NL80211_CMD_TRIGGER_SCAN:
+        return EventKind::ScanTriggered;
     case NL80211_CMD_NEW_SCAN_RESULTS:
         return EventKind::ScanResults;
     case NL80211_CMD_SCAN_ABORTED:
