@@ -181,7 +181,7 @@ QStringList SpeedTest::defaultRouteInterfaces(const QByteArray &ipv4Routes, cons
 {
     struct Route {
         QString iface;
-        quint64 metric;
+        quint64 metric = 0;
     };
     QList<Route> v4;
     QList<Route> v6;
@@ -199,7 +199,8 @@ QStringList SpeedTest::defaultRouteInterfaces(const QByteArray &ipv4Routes, cons
         }
     }
     // /proc/net/ipv6_route: dest prefixlen src srclen nexthop metric refcnt use flags iface
-    for (const auto &line : ipv6Routes.split('\n')) {
+    const auto lines6 = ipv6Routes.split('\n');
+    for (const auto &line : lines6) {
         const auto f = line.simplified().split(' ');
         if (f.size() < 10) {
             continue;
@@ -217,7 +218,8 @@ QStringList SpeedTest::defaultRouteInterfaces(const QByteArray &ipv4Routes, cons
     std::stable_sort(v4.begin(), v4.end(), byMetric);
     std::stable_sort(v6.begin(), v6.end(), byMetric);
     QStringList result;
-    for (const auto &r : v4 + v6) {
+    const auto all = v4 + v6;
+    for (const auto &r : all) {
         if (!result.contains(r.iface)) {
             result << r.iface;
         }
