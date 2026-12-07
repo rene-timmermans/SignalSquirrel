@@ -11,6 +11,11 @@
 
 using namespace Qt::StringLiterals;
 
+namespace
+{
+constexpr int ScanTimeoutMs = 10000;
+}
+
 void ScanTracker::requested()
 {
     m_startedSinceRequest = false;
@@ -21,6 +26,16 @@ void ScanTracker::started()
 {
     m_seenStart = true;
     m_startedSinceRequest = true;
+}
+
+void ScanTracker::busy()
+{
+    m_seenStart = true;
+}
+
+bool ScanTracker::startedSinceRequest() const
+{
+    return m_startedSinceRequest;
 }
 
 bool ScanTracker::shouldRetry()
@@ -37,15 +52,32 @@ bool ScanTracker::shouldRetry()
 Scanner::Scanner(Nl80211Monitor *monitor, QObject *parent)
     : QObject(parent)
     , m_monitor(monitor)
+    , m_timeoutMs(ScanTimeoutMs)
 {
     m_timeout.setSingleShot(true);
-    m_timeout.setInterval(10000);
+    m_timeout.setInterval(m_timeoutMs);
+    // A refused direct scan is tried again while no scan of ours has started:
+    // the kernel may still be finishing the previous one.
+    m_busyRetry.setSingleShot(true);
+    m_busyRetry.setInterval(250);
+    connect(&m_busyRetry, &QTimer::timeout, this, [this] {
+        if (m_scanning && !m_tracker.startedSinceRequest()) {
+            startScan();
+        }
+    });
     connect(&m_timeout, &QTimer::timeout, this, [this] {
         finish(false);
     });
     connect(m_monitor, &Nl80211Monitor::scanTriggered, this, [this](int ifindex) {
-        if (ifindex == m_iface.ifindex) {
-            m_tracker.started();
+        if (ifindex != m_iface.ifindex) {
+            return;
+        }
+        const bool first = !m_tracker.startedSinceRequest();
+        m_tracker.started();
+        if (m_scanning && first) {
+            // The time-out is for the scan itself, not for waiting on a scan
+            // that was already running.
+            m_timeout.start(m_timeoutMs);
         }
     });
     connect(m_monitor, &Nl80211Monitor::scanResultsReady, this, [this](int ifindex) {
@@ -72,6 +104,7 @@ void Scanner::setInterface(const WifiInterface &iface)
         // be taken for the new one, and requestScan() must not wait for it.
         m_scanning = false;
         m_timeout.stop();
+        m_busyRetry.stop();
         Q_EMIT scanCancelled();
     }
 }
@@ -79,6 +112,12 @@ void Scanner::setInterface(const WifiInterface &iface)
 WifiInterface Scanner::interface() const
 {
     return m_iface;
+}
+
+void Scanner::setTimeout(int ms)
+{
+    m_timeoutMs = ms;
+    m_timeout.setInterval(ms);
 }
 
 bool Scanner::isScanning() const
@@ -94,6 +133,11 @@ QList<BssInfo> Scanner::cachedResults(QString *error) const
         }
         return {};
     }
+    return readResults(error);
+}
+
+QList<BssInfo> Scanner::readResults(QString *error) const
+{
     return Nl80211::scanDump(m_iface.ifindex, error);
 }
 
@@ -106,6 +150,9 @@ void Scanner::requestScan()
         Q_EMIT scanFailed(i18n("No wireless interface selected."));
         return;
     }
+    // A start notification still queued belongs to a scan that began before
+    // this request: handle it first.
+    m_monitor->drain();
     m_scanning = true;
     m_tracker.requested();
     m_timeout.start();
@@ -138,15 +185,24 @@ void Scanner::startScan()
     }
 
     QString error;
-    if (!Nl80211::triggerScan(m_iface.ifindex, &error)) {
-        m_scanning = false;
-        m_timeout.stop();
-        Q_EMIT scanFailed(
-            i18n("Cannot start a scan on %1: %2. The interface is not managed by NetworkManager and a direct scan "
-                 "requires CAP_NET_ADMIN.",
-                 m_iface.name,
-                 error));
+    bool busy = false;
+    if (Nl80211::triggerScan(m_iface.ifindex, &error, &busy)) {
+        return;
     }
+    if (busy) {
+        // Someone else is scanning: ask again when that scan ends, or shortly.
+        m_tracker.busy();
+        m_busyRetry.start();
+        return;
+    }
+    m_scanning = false;
+    m_timeout.stop();
+    m_busyRetry.stop();
+    Q_EMIT scanFailed(
+        i18n("Cannot start a scan on %1: %2. The interface is not managed by NetworkManager and a direct scan "
+             "requires CAP_NET_ADMIN.",
+             m_iface.name,
+             error));
 }
 
 void Scanner::scanEnded(bool fresh)
@@ -168,8 +224,9 @@ void Scanner::finish(bool fresh)
     }
     m_scanning = false;
     m_timeout.stop();
+    m_busyRetry.stop();
     QString error;
-    const auto results = Nl80211::scanDump(m_iface.ifindex, &error);
+    const auto results = readResults(&error);
     if (!error.isEmpty() && results.isEmpty()) {
         Q_EMIT scanFailed(error);
         return;

@@ -24,7 +24,8 @@ QList<WifiInterface> interfaces(QString *error = nullptr, bool ssidFromScan = tr
 QString associatedSsid(int ifindex, int *freqMhz = nullptr);
 QList<BssInfo> scanDump(int ifindex, QString *error = nullptr);
 StationInfo station(int ifindex, QString *error = nullptr);
-bool triggerScan(int ifindex, QString *error = nullptr);
+// busy: set when the interface is already scanning (EBUSY).
+bool triggerScan(int ifindex, QString *error = nullptr, bool *busy = nullptr);
 
 // Pure parsers for nl80211 replies and notifications (no I/O).
 // tb must hold NL80211_ATTR_MAX + 1 entries.
@@ -56,6 +57,9 @@ public:
 
     bool start(QString *error = nullptr);
     bool isRunning() const;
+    // Handles the notifications that are already queued, now instead of in a
+    // later event loop pass, so that their order relative to a request is kept.
+    void drain();
 
 Q_SIGNALS:
     // A scan started on the interface, requested by anyone (us, NetworkManager, wpa_supplicant).

@@ -22,9 +22,14 @@ public:
 
     void requested();
     void started();
+    // Our request was refused because a scan is already running: that scan
+    // started before the request, whether or not its start was seen.
+    void busy();
     // True when the ended scan started before the request and a new scan
     // should be requested. Counts the retry.
     bool shouldRetry();
+    // A scan started since the last request.
+    bool startedSinceRequest() const;
 
 private:
     bool m_seenStart = false;
@@ -44,6 +49,8 @@ public:
     WifiInterface interface() const;
 
     bool isScanning() const;
+    // How long a scan may take, counted from its start (default 10 s).
+    void setTimeout(int ms);
 
     // Starts an active scan; scanFinished() is emitted when results are in.
     void requestScan();
@@ -57,14 +64,22 @@ Q_SIGNALS:
     // A running scan was dropped because the interface changed.
     void scanCancelled();
 
+protected:
+    // Asks the hardware for a scan; the end is reported by the monitor.
+    // Virtual so that tests can stand in for the hardware.
+    virtual void startScan();
+    // The current kernel scan results of the interface.
+    virtual QList<BssInfo> readResults(QString *error) const;
+
 private:
-    void startScan();
     void scanEnded(bool fresh);
     void finish(bool fresh);
 
     Nl80211Monitor *m_monitor;
     WifiInterface m_iface;
     QTimer m_timeout;
+    int m_timeoutMs;
+    QTimer m_busyRetry;
     ScanTracker m_tracker;
     bool m_scanning = false;
 };

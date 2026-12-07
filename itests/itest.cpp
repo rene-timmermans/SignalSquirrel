@@ -5,7 +5,9 @@
 #include "diagnostics.h"
 #include "nl80211.h"
 #include "roamingmonitor.h"
+#include "scanner.h"
 
+#include <QElapsedTimer>
 #include <QProcess>
 #include <QSignalSpy>
 #include <QTest>
@@ -52,10 +54,16 @@ class IntegrationTest : public QObject
             return {};
         }
         QSignalSpy ready(&monitor, &Nl80211Monitor::scanResultsReady);
-        if (!Nl80211::triggerScan(sta.ifindex, &error)) {
-            qWarning() << "trigger scan:" << error;
-            return {};
+        // wpa_supplicant may be scanning itself: wait for that scan to end.
+        bool busy = false;
+        for (int attempt = 0; !Nl80211::triggerScan(sta.ifindex, &error, &busy); ++attempt) {
+            if (!busy || attempt == 40) {
+                qWarning() << "trigger scan:" << error;
+                return {};
+            }
+            QTest::qWait(250);
         }
+        ready.clear();
         ready.wait(15000);
         return Nl80211::scanDump(sta.ifindex);
     }
@@ -112,10 +120,37 @@ private Q_SLOTS:
         QVERIFY2(monitor.start(&error), qPrintable(error));
         QSignalSpy triggered(&monitor, &Nl80211Monitor::scanTriggered);
         QSignalSpy ready(&monitor, &Nl80211Monitor::scanResultsReady);
+        QElapsedTimer clock;
+        clock.start();
         QVERIFY2(Nl80211::triggerScan(sta.ifindex, &error), qPrintable(error));
         QVERIFY(ready.wait(15000));
+        qInfo() << "scan took" << clock.elapsed() << "ms";
         QVERIFY(!triggered.isEmpty());
         QCOMPARE(triggered.first().first().toInt(), sta.ifindex);
+    }
+
+    void scannerWaitsForScanAlreadyRunning()
+    {
+        // Without NetworkManager the scanner triggers directly. A scan that is
+        // already running refuses it with EBUSY; the scanner must not fail and
+        // must not take that scan's results, but scan again after it.
+        Nl80211Monitor monitor;
+        QString error;
+        QVERIFY2(monitor.start(&error), qPrintable(error));
+        Scanner scanner(&monitor);
+        scanner.setInterface(sta);
+        scanner.setTimeout(30000); // a scan takes about 12 s in the KASAN guest
+        QSignalSpy triggered(&monitor, &Nl80211Monitor::scanTriggered);
+        QSignalSpy finished(&scanner, &Scanner::scanFinished);
+        QSignalSpy failed(&scanner, &Scanner::scanFailed);
+        QVERIFY2(Nl80211::triggerScan(sta.ifindex, &error), qPrintable(error));
+        scanner.requestScan();
+        const bool done = finished.wait(70000);
+        qInfo() << "starts seen" << triggered.size() << "failed" << (failed.isEmpty() ? QString() : failed.first().first().toString());
+        QVERIFY(done);
+        QVERIFY(failed.isEmpty());
+        QVERIFY(finished.first().at(1).toBool()); // fresh, not the time-out
+        QVERIFY2(triggered.size() >= 2, "the scanner did not start a scan of its own");
     }
 
     void scanSeesBothApsWithRoamingFeatures()

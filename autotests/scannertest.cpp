@@ -54,6 +54,18 @@ private Q_SLOTS:
         QVERIFY(t.shouldRetry());
     }
 
+    void busyInterfaceWaitsForItsOwnScan()
+    {
+        // A direct scan was refused with EBUSY; the running scan's start was
+        // never seen (it began before the application listened).
+        ScanTracker t;
+        t.requested();
+        t.busy();
+        QVERIFY(t.shouldRetry());
+        t.started();
+        QVERIFY(!t.shouldRetry());
+    }
+
     void withoutStartNotificationsResultsAreTaken()
     {
         // No start seen at all (monitor not running, or the scan began before
