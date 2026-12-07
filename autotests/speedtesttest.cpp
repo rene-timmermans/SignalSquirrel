@@ -151,6 +151,38 @@ private Q_SLOTS:
         QVERIFY(failed.at(0).at(0).toString().contains(u"127.0.0.1"_s));
     }
 
+    void dataPerDirectionIsLimited()
+    {
+        // A fast connection ends the phase on the data limit, long before the
+        // time is up, and still reports a speed measured after the warm-up.
+        TestHttpServer server;
+        SpeedTest test;
+        test.setPhaseDurationMs(20000);
+        test.setPingCount(2);
+        test.setStreams(2);
+        test.setChunkBytes(1048576, 262144);
+        test.setPhaseByteLimit(30 * 1048576, 10 * 1048576);
+        QSignalSpy done(&test, &SpeedTest::finished);
+        QElapsedTimer clock;
+        clock.start();
+        test.start(SpeedTestServer::libreSpeed(server.baseUrl()));
+        QVERIFY(done.wait(30000));
+        QVERIFY2(clock.elapsed() < 15000, qPrintable(QString::number(clock.elapsed())));
+        const auto r = done.at(0).at(0).value<SpeedTestResult>();
+        QVERIFY(r.downloadMbps > 0);
+        QVERIFY(r.uploadMbps > 0);
+        // What crossed the wire stays near the limits: a few chunks in flight
+        // at the moment the limit is noticed at most.
+        QVERIFY2(server.bytesSent < qint64(60) * 1048576, qPrintable(QString::number(server.bytesSent)));
+        QVERIFY2(server.bytesReceived < qint64(30) * 1048576, qPrintable(QString::number(server.bytesReceived)));
+    }
+
+    void defaultLimitsStayModest()
+    {
+        // About 300 MB per test at most, whatever the speed.
+        QVERIFY(SpeedTest::DefaultDownloadLimit + SpeedTest::DefaultUploadLimit <= 300'000'000);
+    }
+
     void rateLimitIsExplained()
     {
         TestHttpServer server;

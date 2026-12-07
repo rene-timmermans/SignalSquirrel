@@ -127,7 +127,7 @@ gewoon weer open.
 
 ## Wat er nieuw is
 
-**0.5.1** Een robuustere snelheidstest en tijdgrafiek. De snelheidstest leest niet meer onbeperkt wat
+**0.5.1** Een robuustere snelheidstest en tijdgrafiek. De snelheidstest verstuurt hoogstens ongeveer 300 MB per test, leest niet meer onbeperkt wat
 een server terugstuurt, weigert compressie en doorverwijzingen en meldt een mislukte verbinding als
 fout in plaats van een te lage uitslag. Tijdens de test wordt niet gescand, en *Via* toont de interface
 richting de testserver. De tijdgrafiek blijft vlot bij heel veel access points en verspringt niet meer

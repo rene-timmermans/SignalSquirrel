@@ -377,7 +377,7 @@ void SpeedTestView::updateRouteWarning()
     if (m_serverKind->currentData().toInt() == SpeedTestServer::Cloudflare) {
         parts << i18n(
             "Measures download, upload and ping to the nearest Cloudflare server (speed.cloudflare.com). Cloudflare sees your IP address. The test only runs "
-            "when you click Start and transfers up to a few hundred megabytes on a fast connection.");
+            "when you click Start and transfers at most about 300 megabytes.");
     } else {
         parts << i18n("Measures against your own LibreSpeed server. A server on your own network measures the Wi-Fi link without the internet connection.");
     }

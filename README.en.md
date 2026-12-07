@@ -124,7 +124,7 @@ including the menus, dialogs and the handbook, uses the new language. Your open 
 
 ## What's new
 
-**0.5.1** A sturdier speed test and time graph. The speed test no longer reads without limit what a
+**0.5.1** A sturdier speed test and time graph. The speed test transfers at most about 300 MB per test, no longer reads without limit what a
 server sends back, refuses compression and redirects, and reports a failed connection as an error
 instead of a result that is too low. No scans run during the test, and *Via* shows the interface
 towards the test server. The time graph stays fast with very many access points and no longer jumps
