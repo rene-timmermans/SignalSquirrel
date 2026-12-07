@@ -63,7 +63,7 @@ private Q_SLOTS:
         for (int scan = 0; scan < 3; ++scan) {
             QList<BssInfo> flood;
             for (int i = 0; i < 4000; ++i) {
-                flood << bss(u"02:%1:%2:00:00:00"_s.arg(scan, 2, 16, u'0').arg(i, 4, 16, u'0'), u"flood%1"_s.arg(i), 2412, -60);
+                flood << bss(u"02:%1:%2:00:00:00"_s.arg(scan, 2, 16, QLatin1Char('0')).arg(i, 4, 16, QLatin1Char('0')), u"flood%1"_s.arg(i), 2412, -60);
             }
             h.addScan(flood, 2000 + scan * 5000);
         }
@@ -72,8 +72,8 @@ private Q_SLOTS:
         QCOMPARE(h.countInBand(Band::Band5, 0), 1);
         // The connection survives, the newest series are kept.
         QVERIFY(h.series().contains(mine.bssid));
-        QVERIFY(h.series().contains(u"02:02:%1:00:00:00"_s.arg(3999, 4, 16, u'0')));
-        QVERIFY(!h.series().contains(u"02:00:%1:00:00:00"_s.arg(0, 4, 16, u'0')));
+        QVERIFY(h.series().contains(u"02:02:%1:00:00:00"_s.arg(3999, 4, 16, QLatin1Char('0'))));
+        QVERIFY(!h.series().contains(u"02:00:%1:00:00:00"_s.arg(0, 4, 16, QLatin1Char('0'))));
     }
 
     void monotonicClockCounts()
