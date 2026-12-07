@@ -26,7 +26,7 @@ DESKTOP_CHECKS = ('menu_launch', 'file_association', 'visible_pages', 'languages
                   'wifi_scan', 'unprivileged', 'survey_roundtrip', 'upgrade')
 REQUIRED_TESTS = ('ieparsertest', 'nl80211parsetest', 'surveytest', 'roamingtest',
                   'diagnosticstest', 'heatmaptest', 'channelplantest', 'connectionanalysistest',
-                  'devicediscoverytest', 'guismoketest', 'languagetest_nl_en_US',
+                  'devicediscoverytest', 'scannertest', 'guismoketest', 'languagetest_nl_en_US',
                   'languagetest_en_US_nl_NL', 'languagetest_system_nl_NL',
                   'languagetest_system_en_US', 'languagetest_nl_C', 'translationstest', 'handbooktest')
 GUI_CHECKS = ('mime_registration', 'desktop_entry_launch', 'survey_save',
@@ -302,6 +302,8 @@ def verify_ci(dist):
         previous = gui['previous_installer']
         if digest(folder / previous['asset']) != previous['sha256']:
             raise ValueError(f'{target}: previous installer checksum mismatch')
+        if previous['sha256'] != matrix['acceptance'].get('previous_sha256', {}).get(target):
+            raise ValueError(f'{target}: previous installer does not match the pinned checksum')
         for phase in ('clean', 'previous', 'upgrade'):
             observed = gui['phases'][phase]
             if observed['mode'] != 'container-x11' or observed['uid'] <= 0:

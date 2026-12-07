@@ -32,6 +32,7 @@ namespace Parse
 {
 enum class EventKind {
     None,
+    ScanTriggered,
     ScanResults,
     ScanAborted,
     Mlme
@@ -57,6 +58,8 @@ public:
     bool isRunning() const;
 
 Q_SIGNALS:
+    // A scan started on the interface, requested by anyone (us, NetworkManager, wpa_supplicant).
+    void scanTriggered(int ifindex);
     void scanResultsReady(int ifindex);
     void scanAborted(int ifindex);
     void mlmeEvent(const MlmeEvent &event);

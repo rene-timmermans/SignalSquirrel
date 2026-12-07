@@ -7,6 +7,7 @@
 | Language switching | one process per case (Dutch on an English system, English on a Dutch system, system default both ways); checks this application, KDE Frameworks and Qt strings | part of `ctest` (`languagetest_*`) | every change |
 | Connection analysis | scores, link rate maxima per Wi-Fi generation, rate history, idle detection and remarks | part of `ctest` (`connectionanalysistest`) | every change |
 | Device discovery | mDNS/NetBIOS/ARP/route parsers with truncated and looping input, OUI list, classification; `SSQ_LIVE_DEVICES=<interface>` also scans that real network and prints the result | part of `ctest` (`devicediscoverytest`) | every change |
+| Scan freshness | a scan that was already running when a scan was requested is not taken for it (bounded retries) | part of `ctest` (`scannertest`) | every change |
 | Translations | every source string present and translated in each catalog | part of `ctest` (`translationstest`) | every change |
 | Handbook | same topics in every language, no broken links, every menu command described, navigation and search | part of `ctest` (`handbooktest`) | every change |
 | Sanitized unit tests | ASan + UBSan (clang) | `scripts/quality.sh` | every change |

@@ -245,6 +245,14 @@ private Q_SLOTS:
             QCOMPARE(ev.ifindex, 9);
         }
         {
+            Message m(NL80211_CMD_TRIGGER_SCAN);
+            nla_put_u32(m.msg, NL80211_ATTR_IFINDEX, 9);
+            const int cmd = m.parse();
+            MlmeEvent ev;
+            QCOMPARE(Nl80211::Parse::eventAttrs(cmd, m.tb, ev), Nl80211::Parse::EventKind::ScanTriggered);
+            QCOMPARE(ev.ifindex, 9);
+        }
+        {
             Message m(NL80211_CMD_GET_WIPHY);
             const int cmd = m.parse();
             MlmeEvent ev;

@@ -103,6 +103,21 @@ private Q_SLOTS:
         QVERIFY(!std::isnan(st.signalDbm));
     }
 
+    void scanStartIsNotified()
+    {
+        // The scanner relies on this notification to refuse results of a scan
+        // that was already running when it asked for one.
+        Nl80211Monitor monitor;
+        QString error;
+        QVERIFY2(monitor.start(&error), qPrintable(error));
+        QSignalSpy triggered(&monitor, &Nl80211Monitor::scanTriggered);
+        QSignalSpy ready(&monitor, &Nl80211Monitor::scanResultsReady);
+        QVERIFY2(Nl80211::triggerScan(sta.ifindex, &error), qPrintable(error));
+        QVERIFY(ready.wait(15000));
+        QVERIFY(!triggered.isEmpty());
+        QCOMPARE(triggered.first().first().toInt(), sta.ifindex);
+    }
+
     void scanSeesBothApsWithRoamingFeatures()
     {
         const auto results = freshScan();

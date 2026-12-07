@@ -11,6 +11,29 @@
 
 using namespace Qt::StringLiterals;
 
+void ScanTracker::requested()
+{
+    m_startedSinceRequest = false;
+    m_retries = 0;
+}
+
+void ScanTracker::started()
+{
+    m_seenStart = true;
+    m_startedSinceRequest = true;
+}
+
+bool ScanTracker::shouldRetry()
+{
+    // Without any start notification (monitor not running, or the scan began
+    // before we listened) there is nothing to judge: take the results.
+    if (!m_seenStart || m_startedSinceRequest || m_retries >= MaxRetries) {
+        return false;
+    }
+    ++m_retries;
+    return true;
+}
+
 Scanner::Scanner(Nl80211Monitor *monitor, QObject *parent)
     : QObject(parent)
     , m_monitor(monitor)
@@ -20,14 +43,19 @@ Scanner::Scanner(Nl80211Monitor *monitor, QObject *parent)
     connect(&m_timeout, &QTimer::timeout, this, [this] {
         finish(false);
     });
+    connect(m_monitor, &Nl80211Monitor::scanTriggered, this, [this](int ifindex) {
+        if (ifindex == m_iface.ifindex) {
+            m_tracker.started();
+        }
+    });
     connect(m_monitor, &Nl80211Monitor::scanResultsReady, this, [this](int ifindex) {
         if (m_scanning && ifindex == m_iface.ifindex) {
-            finish(true);
+            scanEnded(true);
         }
     });
     connect(m_monitor, &Nl80211Monitor::scanAborted, this, [this](int ifindex) {
         if (m_scanning && ifindex == m_iface.ifindex) {
-            finish(false);
+            scanEnded(false);
         }
     });
 }
@@ -36,6 +64,9 @@ void Scanner::setInterface(const WifiInterface &iface)
 {
     const bool changed = iface.ifindex != m_iface.ifindex;
     m_iface = iface;
+    if (changed) {
+        m_tracker = {};
+    }
     if (changed && m_scanning) {
         // The running scan belongs to the old interface; its results must not
         // be taken for the new one, and requestScan() must not wait for it.
@@ -76,9 +107,14 @@ void Scanner::requestScan()
         return;
     }
     m_scanning = true;
+    m_tracker.requested();
     m_timeout.start();
     Q_EMIT scanStarted();
+    startScan();
+}
 
+void Scanner::startScan()
+{
     NetworkManager::WirelessDevice::Ptr device;
     const auto devices = NetworkManager::networkInterfaces();
     for (const auto &d : devices) {
@@ -111,6 +147,18 @@ void Scanner::requestScan()
                  m_iface.name,
                  error));
     }
+}
+
+void Scanner::scanEnded(bool fresh)
+{
+    if (m_tracker.shouldRetry()) {
+        // A scan of NetworkManager or wpa_supplicant ended that was already
+        // running when we asked; ours was refused or queued. Ask again within
+        // the same time-out.
+        startScan();
+        return;
+    }
+    finish(fresh);
 }
 
 void Scanner::finish(bool fresh)
