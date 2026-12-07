@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Regression tests for the publication gate (no containers or network needed)."""
 from pathlib import Path
+import hashlib
 import tempfile
 import unittest
 
@@ -15,6 +16,13 @@ class ReleaseGateTest(unittest.TestCase):
         self.dist = self.root / 'dist'
         self.evidence = self.root / 'evidence'
         self.matrix = release.read_json(release.MATRIX)
+        # Pin the fake previous installers written below, in a private copy of the matrix.
+        fake_previous = hashlib.sha256(b'actual previous installer').hexdigest()
+        self.matrix['acceptance']['previous_sha256'] = {
+            target: fake_previous for target in self.matrix['acceptance']['automated_gui_targets']}
+        self.addCleanup(setattr, release, 'MATRIX', release.MATRIX)
+        release.MATRIX = self.root / 'platforms.json'
+        release.write_json(release.MATRIX, self.matrix)
         xml = '<testsuite>' + ''.join(f'<testcase name="{name}"/>' for name in release.REQUIRED_TESTS) + '</testsuite>'
         for target in self.matrix['targets']:
             folder = self.dist / target
@@ -213,6 +221,23 @@ class ReleaseGateTest(unittest.TestCase):
         release.write_json(folder / 'report.json', report)
         self.edit_gui('debian', 'previous_installer', other)
         with self.assertRaisesRegex(ValueError, 'wrong previous installer asset'):
+            self.verify()
+
+    def test_previous_installer_must_match_pinned_checksum(self):
+        # GitHub serves a different file under the configured name: its own digest
+        # agrees, the checksum pinned in the repository does not.
+        folder = self.dist / 'debian'
+        asset = self.matrix['acceptance']['previous_assets']['debian']
+        (folder / asset).write_text('replaced previous installer')
+        previous = dict(tag=self.matrix['acceptance']['previous_release_tag'], asset=asset,
+                        sha256=release.digest(folder / asset))
+        release.write_json(folder / 'previous-installer.json', previous)
+        report = release.read_json(folder / 'report.json')
+        for name in (asset, 'previous-installer.json'):
+            report['files'][name] = release.digest(folder / name)
+        release.write_json(folder / 'report.json', report)
+        self.edit_gui('debian', 'previous_installer', previous)
+        with self.assertRaisesRegex(ValueError, 'does not match the pinned checksum'):
             self.verify()
 
     def test_missing_gui_evidence_is_blocked(self):
