@@ -17,6 +17,9 @@ Fixes from a code review of 0.5.0.
   nor from the Time Graph page; a scan takes the adapter off its channel.
 - Speed test: *Via* and the warning show the interface towards the test server, not the
   default route. Only the server's own processing time is subtracted from the ping.
+- Speed test: no cookies are sent or kept, and every test opens new connections.
+  Cloudflare could otherwise keep answering "429 Too Many Requests" for the rest of the
+  session once it had limited one test. A 429 answer now says to try again later.
 - Speed test: the stored history is checked when it is read; values out of range are not
   shown. Speeds are rounded before the unit is chosen (no more "1.000 Mbps").
 - Time Graph: at most 256 access points per band are kept and 48 lines drawn, so a flood

@@ -37,6 +37,7 @@ public:
     qint64 bytesReceived = 0;
     qint64 bytesSent = 0;
     QByteArray lastRequestHeaders;
+    int requestsWithCookie = 0; // every answer sets a cookie; none may come back
 
     explicit TestHttpServer(QObject *parent = nullptr)
         : QObject(parent)
@@ -84,6 +85,9 @@ private:
                 const QByteArray head = st.buffer.left(end);
                 st.buffer.remove(0, end + 4);
                 lastRequestHeaders = head;
+                if (head.toLower().contains("\ncookie:")) {
+                    ++requestsWithCookie;
+                }
                 const auto lines = head.split('\n');
                 const auto request = lines.value(0).trimmed().split(' ');
                 st.method = request.value(0);
@@ -129,7 +133,7 @@ private:
         const bool download = !post && url.path().endsWith(QLatin1String("garbage.php"));
         const bool ping = !post && !download;
         const int code = post && postStatus != 0 ? postStatus : status;
-        QByteArray extra = "Server-Timing: app;dur=1\r\n";
+        QByteArray extra = "Server-Timing: app;dur=1\r\nSet-Cookie: session=abc; Path=/\r\n";
         if (!location.isEmpty()) {
             extra += "Location: " + location + "\r\n";
         }
