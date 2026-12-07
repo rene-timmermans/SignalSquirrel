@@ -66,10 +66,9 @@ private Q_SLOTS:
     void bandSelectionStrongestFirst()
     {
         SignalHistory h;
-        h.addScan({bss(u"02:00:00:00:00:01"_s, u"A"_s, 2412, -70),
-                   bss(u"02:00:00:00:00:02"_s, u"B"_s, 2412, -40),
-                   bss(u"02:00:00:00:00:03"_s, u"C"_s, 5180, -30)},
-                  10000);
+        h.addScan(
+            {bss(u"02:00:00:00:00:01"_s, u"A"_s, 2412, -70), bss(u"02:00:00:00:00:02"_s, u"B"_s, 2412, -40), bss(u"02:00:00:00:00:03"_s, u"C"_s, 5180, -30)},
+            10000);
         const auto list = h.seriesInBand(Band::Band24, 0);
         QCOMPARE(list.size(), 2);
         QCOMPARE(list.at(0).ssid, u"B"_s);

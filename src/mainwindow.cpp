@@ -779,8 +779,10 @@ QWidget *MainWindow::createTimeGraphPage()
     m_timePause->setToolButtonStyle(Qt::ToolButtonTextBesideIcon);
     m_timePause->setIcon(QIcon::fromTheme(u"media-playback-pause"_s));
     m_timePause->setText(i18nc("@action:button", "Pause"));
-    m_timePause->setToolTip(i18n("Stop scanning and freeze the graph. While this page is shown and not paused, SignalSquirrel scans every %1 seconds; each scan briefly takes the adapter off its channel.",
-                                 LiveScanIntervalMs / 1000));
+    m_timePause->setToolTip(
+        i18n("Stop scanning and freeze the graph. While this page is shown and not paused, SignalSquirrel scans every %1 seconds; each scan briefly takes the "
+             "adapter off its channel.",
+             LiveScanIntervalMs / 1000));
     auto *clear = new QToolButton(page);
     clear->setToolButtonStyle(Qt::ToolButtonTextBesideIcon);
     clear->setIcon(QIcon::fromTheme(u"edit-clear-history"_s));
@@ -851,7 +853,8 @@ void MainWindow::refreshTimeGraph()
     for (int i = 0; i < m_timeBand->count(); ++i) {
         const auto bnd = Band(m_timeBand->itemData(i).toInt());
         const QString name = bnd == Band::Band24 ? u"2.4 GHz"_s : (bnd == Band::Band5 ? u"5 GHz"_s : u"6 GHz"_s);
-        m_timeBand->setItemText(i, i18ncp("@item:inlistbox band (network count)", "%2 (%1 network)", "%2 (%1 networks)", m_history.countInBand(bnd, from), name));
+        m_timeBand->setItemText(i,
+                                i18ncp("@item:inlistbox band (network count)", "%2 (%1 network)", "%2 (%1 networks)", m_history.countInBand(bnd, from), name));
     }
     m_timeGraph->setBand(Band(m_timeBand->currentData().toInt()));
 }

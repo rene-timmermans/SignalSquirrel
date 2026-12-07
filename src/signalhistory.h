@@ -26,9 +26,9 @@ public:
     };
 
     // How long samples are kept.
-    static constexpr qint64 MaxAgeMs = 60 * 60 * 1000;
+    static constexpr qint64 MaxAgeMs = qint64(60) * 60 * 1000;
     // Two points further apart than this are not joined by a line.
-    static constexpr qint64 MaxGapMs = 45 * 1000;
+    static constexpr qint64 MaxGapMs = qint64(45) * 1000;
 
     // Adds one scan. A BSS is placed at the time it was last seen; results the
     // kernel kept from an earlier scan (not newer than the last point) are ignored.

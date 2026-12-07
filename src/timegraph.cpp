@@ -134,7 +134,8 @@ void TimeGraph::rebuild()
 {
     const qint64 from = now() - qint64(m_windowSeconds) * 1000;
     QList<SignalHistory::Series> list;
-    for (const auto &s : m_history->seriesInBand(m_band, from)) {
+    const auto inBand = m_history->seriesInBand(m_band, from);
+    for (const auto &s : inBand) {
         if (m_showHidden || !s.ssid.isEmpty()) {
             list << s;
         }
@@ -329,7 +330,9 @@ void TimeGraph::paintEvent(QPaintEvent *)
             f.setBold(l.series.associated);
             p.setFont(f);
             p.setPen(t);
-            p.drawText(r.adjusted(LegendSwatch + 8, 0, 0, 0), Qt::AlignLeft | Qt::AlignVCenter, fm.elidedText(l.label, Qt::ElideRight, int(r.width()) - LegendSwatch - 10));
+            p.drawText(r.adjusted(LegendSwatch + 8, 0, 0, 0),
+                       Qt::AlignLeft | Qt::AlignVCenter,
+                       fm.elidedText(l.label, Qt::ElideRight, int(r.width()) - LegendSwatch - 10));
             p.setFont(font());
         }
         const int hiddenCount = int(std::count_if(m_legendRects.cbegin(), m_legendRects.cend(), [](const QRectF &r) {
