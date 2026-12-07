@@ -117,9 +117,11 @@ def check_tests(path):
 
 
 def check_test_log(path):
-    # This optional test scans the developer's LAN and is intentionally disabled
-    # in containers. Actual Wi-Fi operation is part of the Steam Deck confirmation.
-    optional = {'DeviceDiscoveryTest::liveScan()'}
+    # These optional tests reach real networks and are intentionally disabled in
+    # containers. liveScan scans the developer's LAN; actual Wi-Fi operation is
+    # part of the Steam Deck confirmation. cloudflareStillAnswers measures against
+    # Cloudflare and runs weekly in .github/workflows/cloudflare.yml.
+    optional = {'DeviceDiscoveryTest::liveScan()', 'SpeedTestTest::cloudflareStillAnswers()'}
     skipped = re.findall(r'^SKIP\s+:\s+(\S+)', path.read_text(), re.MULTILINE)
     unexpected = set(skipped) - optional
     if unexpected:
