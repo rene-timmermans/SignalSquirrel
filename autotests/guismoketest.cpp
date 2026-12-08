@@ -682,6 +682,52 @@ private Q_SLOTS:
         group.sync();
     }
 
+    void speedServerRowKeepsItsShape()
+    {
+        // Switching between Cloudflare and an own server must not move the
+        // server list or resize Start: the list stays next to its label with
+        // the same width, Start keeps one size at the right edge, and the
+        // address field has a fixed width instead of filling the row.
+        m_ifaces = {fakeInterface(4100, "wlfake0")};
+        MainWindow *window = fakeWindow();
+        auto *tabs = window->findChild<QTabWidget *>();
+        auto *view = window->findChild<SpeedTestView *>();
+        QVERIFY(view);
+        tabs->setCurrentWidget(view);
+        auto *kind = view->findChild<QComboBox *>(QStringLiteral("speedServerKind"));
+        auto *url = view->findChild<QLineEdit *>(QStringLiteral("speedServerUrl"));
+        auto *start = view->findChild<QPushButton *>(QStringLiteral("speedStart"));
+
+        kind->setCurrentIndex(1);
+        QTRY_VERIFY(url->isVisible());
+        QApplication::processEvents();
+        url->setText(QStringLiteral("http://speedtest.example/"));
+        snapshot(window, QStringLiteral("speed-row-own"));
+        const QRect ownKind = kind->geometry();
+        const QRect ownStart = start->geometry();
+        const int urlWidth = url->width();
+
+        kind->setCurrentIndex(0);
+        QTRY_VERIFY(!url->isVisible());
+        QApplication::processEvents();
+        QCOMPARE(kind->geometry(), ownKind);
+        QCOMPARE(start->geometry(), ownStart);
+        snapshot(window, QStringLiteral("speed-row-cloudflare"));
+
+        // Start ends where the history list below ends: the right edge.
+        QCOMPARE(start->geometry().right(), view->historyList()->geometry().right());
+        // Wider than its text, but far from the whole row.
+        QVERIFY(start->width() > start->sizeHint().width());
+        QVERIFY(start->width() < view->width() / 3);
+        // The address field does not grow with the window.
+        window->resize(1600, 800);
+        kind->setCurrentIndex(1);
+        QTRY_VERIFY(url->isVisible());
+        QCOMPARE(url->width(), urlWidth);
+        QVERIFY(urlWidth < view->width() / 2);
+        discard(window);
+    }
+
     void speedTestRunsAndIsRemembered()
     {
         // A complete run against a local LibreSpeed stand-in; the result is

@@ -193,9 +193,18 @@ SpeedTestView::SpeedTestView(QWidget *parent)
     m_serverUrl->setClearButtonEnabled(true);
     m_start = new QPushButton(this);
     m_start->setObjectName(u"speedStart"_s);
+    // The row looks the same for both server kinds: the server list keeps its
+    // width next to the label, the address field has a fixed width, and Start
+    // sits at the right with one size, so nothing jumps when the kind changes.
+    m_serverKind->setSizeAdjustPolicy(QComboBox::AdjustToContents);
+    m_serverKind->setSizePolicy(QSizePolicy::Fixed, QSizePolicy::Fixed);
+    const int charWidth = fontMetrics().averageCharWidth();
+    m_serverUrl->setFixedWidth(charWidth * UrlFieldChars);
+    m_start->setFixedWidth(charWidth * StartButtonChars);
     row->addWidget(label);
     row->addWidget(m_serverKind);
-    row->addWidget(m_serverUrl, 1);
+    row->addWidget(m_serverUrl);
+    row->addStretch(1);
     row->addWidget(m_start);
     layout->addLayout(row);
 

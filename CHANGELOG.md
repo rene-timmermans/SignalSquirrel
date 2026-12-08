@@ -23,6 +23,9 @@ Fixes from a code review of 0.5.0.
 - Speed test: no cookies are sent or kept, and every test opens new connections.
   Cloudflare could otherwise keep answering "429 Too Many Requests" for the rest of the
   session once it had limited one test. A 429 answer now says to try again later.
+- Speed test: the server row keeps its shape when you switch between Cloudflare and an
+  own server. The server list stays next to its label, the address field has a fixed
+  width and *Start Test* has one size at the right edge.
 - Speed test: the stored history is checked when it is read; values out of range are not
   shown. Speeds are rounded before the unit is chosen (no more "1.000 Mbps").
 - Time Graph: at most 256 access points per band are kept and 48 lines drawn, so a flood
