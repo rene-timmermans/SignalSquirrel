@@ -180,6 +180,15 @@ double SpeedTest::mbps(qint64 bytes, qint64 elapsedMs)
     return double(bytes) * 8.0 / 1000.0 / double(elapsedMs);
 }
 
+double SpeedTest::phaseMbps(qint64 bytes, qint64 elapsedMs, qint64 bytesAtWarmup, qint64 warmupMs)
+{
+    const qint64 window = elapsedMs - warmupMs;
+    if (bytesAtWarmup >= 0 && window >= SampleIntervalMs / 2 && bytes > bytesAtWarmup) {
+        return mbps(bytes - bytesAtWarmup, window);
+    }
+    return mbps(bytes, elapsedMs);
+}
+
 double SpeedTest::serverTimingMs(const QByteArray &header)
 {
     // Metrics are separated by commas, parameters by semicolons; quoted
@@ -589,7 +598,7 @@ void SpeedTest::sample()
         m_bytesAtWarmup = m_bytes;
         m_warmupMs = elapsed;
     }
-    const double value = m_bytesAtWarmup >= 0 && elapsed > m_warmupMs ? mbps(m_bytes - m_bytesAtWarmup, elapsed - m_warmupMs) : mbps(m_bytes, elapsed);
+    const double value = phaseMbps(m_bytes, elapsed, m_bytesAtWarmup, m_warmupMs);
     Q_EMIT progress(m_phase, value, std::min(1.0, std::max(double(elapsed) / m_durationMs, double(m_bytes) / double(limit))));
     if (elapsed >= m_durationMs || m_bytes >= limit || m_replies.isEmpty()) {
         endTransfer();
@@ -615,7 +624,7 @@ void SpeedTest::endTransfer()
                                            m_lastError));
         return;
     }
-    const double value = m_bytesAtWarmup >= 0 && elapsed > m_warmupMs ? mbps(m_bytes - m_bytesAtWarmup, elapsed - m_warmupMs) : mbps(m_bytes, elapsed);
+    const double value = phaseMbps(m_bytes, elapsed, m_bytesAtWarmup, m_warmupMs);
     if (phase == Download) {
         m_result.downloadMbps = value;
         startTransfer(Upload);
