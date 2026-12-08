@@ -48,6 +48,12 @@ private Q_SLOTS:
     {
         QCOMPARE(SpeedTest::mbps(1250000, 1000), 10.0);
         QCOMPARE(SpeedTest::mbps(100, 0), 0.0);
+        // After the warm-up: 1 250 000 bytes in the second second.
+        QCOMPARE(SpeedTest::phaseMbps(2500000, 2000, 1250000, 1000), 10.0);
+        // Warm-up and end in the same sample, 1 ms apart: the whole phase.
+        QCOMPARE(SpeedTest::phaseMbps(2500000, 201, 2500000, 200), SpeedTest::mbps(2500000, 201));
+        // No warm-up yet.
+        QCOMPARE(SpeedTest::phaseMbps(1250000, 1000, -1, 0), 10.0);
         QCOMPARE(SpeedTest::median({5, 1, 3}), 3.0);
         QCOMPARE(SpeedTest::median({4, 1, 3, 2}), 2.5);
         QVERIFY(std::isnan(SpeedTest::median({})));
@@ -175,6 +181,26 @@ private Q_SLOTS:
         // at the moment the limit is noticed at most.
         QVERIFY2(server.bytesSent < qint64(60) * 1048576, qPrintable(QString::number(server.bytesSent)));
         QVERIFY2(server.bytesReceived < qint64(30) * 1048576, qPrintable(QString::number(server.bytesReceived)));
+    }
+
+    void limitReachedWithinTheWarmUp()
+    {
+        // Loopback moves the whole limit before the first sample: the warm-up
+        // and the end fall in the same sample. The result must still be a
+        // speed, measured over the whole phase, not 0 from an empty window.
+        TestHttpServer server;
+        SpeedTest test;
+        test.setPhaseDurationMs(5000);
+        test.setPingCount(2);
+        test.setStreams(2);
+        test.setChunkBytes(1048576, 262144);
+        test.setPhaseByteLimit(2 * 1048576, 262144);
+        QSignalSpy done(&test, &SpeedTest::finished);
+        test.start(SpeedTestServer::libreSpeed(server.baseUrl()));
+        QVERIFY(done.wait(15000));
+        const auto r = done.at(0).at(0).value<SpeedTestResult>();
+        QVERIFY2(r.downloadMbps > 0, qPrintable(QString::number(r.downloadMbps)));
+        QVERIFY2(r.uploadMbps > 0, qPrintable(QString::number(r.uploadMbps)));
     }
 
     void defaultLimitsStayModest()

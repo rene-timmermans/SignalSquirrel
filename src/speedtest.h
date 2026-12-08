@@ -99,6 +99,10 @@ public:
 
     // Throughput in Mbit/s from bytes moved during elapsedMs.
     static double mbps(qint64 bytes, qint64 elapsedMs);
+    // Speed of a phase: after the warm-up when that leaves a usable window,
+    // otherwise over the whole phase (a fast link can reach the data limit
+    // in the same sample that ends the warm-up).
+    static double phaseMbps(qint64 bytes, qint64 elapsedMs, qint64 bytesAtWarmup, qint64 warmupMs);
     // The time the server reports to have spent on a request, in milliseconds:
     // the "dur" parameters of the Server-Timing metrics added up (Cloudflare
     // reports its edge and its worker separately), quoted text ignored; 0 when
