@@ -35,6 +35,9 @@ public:
     void startTest();
 
     static constexpr int MaxHistory = 100;
+    // Widths of the server row, in average characters of the current font.
+    static constexpr int UrlFieldChars = 52;
+    static constexpr int StartButtonChars = 38;
 
     // "93.4 Mbps", "940 Mbps", "1.20 Gbps": rounded first, then the unit.
     static QString speedText(double mbps);
