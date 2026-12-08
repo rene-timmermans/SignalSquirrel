@@ -46,6 +46,7 @@ add_library(signalsquirrel_ui STATIC
     devicesview.cpp
     language.cpp
     handbookwindow.cpp
+    aboutdialog.cpp
     mainwindow.cpp
 )
 target_include_directories(signalsquirrel_ui PUBLIC ${CMAKE_CURRENT_SOURCE_DIR} ${CMAKE_BINARY_DIR})
