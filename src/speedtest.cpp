@@ -127,6 +127,17 @@ int SpeedTest::phaseDurationMs() const
     return m_durationMs;
 }
 
+void SpeedTest::setPhaseByteLimit(qint64 download, qint64 upload)
+{
+    m_downloadLimit = std::max<qint64>(1, download);
+    m_uploadLimit = std::max<qint64>(1, upload);
+}
+
+qint64 SpeedTest::phaseLimit() const
+{
+    return m_phase == Upload ? m_uploadLimit : m_downloadLimit;
+}
+
 void SpeedTest::setStreams(int streams)
 {
     m_streams = std::clamp(streams, 1, 6); // Qt opens at most six connections per host
@@ -562,7 +573,7 @@ void SpeedTest::startStream()
             ++m_failedStreams;
             return;
         }
-        if (m_clock.elapsed() < m_durationMs) {
+        if (m_clock.elapsed() < m_durationMs && m_bytes < phaseLimit()) {
             startStream();
         }
     });
@@ -571,13 +582,16 @@ void SpeedTest::startStream()
 void SpeedTest::sample()
 {
     const qint64 elapsed = m_clock.elapsed();
-    if (m_bytesAtWarmup < 0 && elapsed >= m_warmupMs) {
+    // TCP ramps up during the first fifth of the time or of the data,
+    // whichever comes first; that part does not count.
+    const qint64 limit = phaseLimit();
+    if (m_bytesAtWarmup < 0 && (elapsed >= m_warmupMs || m_bytes >= limit / 5)) {
         m_bytesAtWarmup = m_bytes;
         m_warmupMs = elapsed;
     }
     const double value = m_bytesAtWarmup >= 0 && elapsed > m_warmupMs ? mbps(m_bytes - m_bytesAtWarmup, elapsed - m_warmupMs) : mbps(m_bytes, elapsed);
-    Q_EMIT progress(m_phase, value, std::min(1.0, double(elapsed) / m_durationMs));
-    if (elapsed >= m_durationMs || m_replies.isEmpty()) {
+    Q_EMIT progress(m_phase, value, std::min(1.0, std::max(double(elapsed) / m_durationMs, double(m_bytes) / double(limit))));
+    if (elapsed >= m_durationMs || m_bytes >= limit || m_replies.isEmpty()) {
         endTransfer();
     }
 }

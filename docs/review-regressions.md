@@ -79,5 +79,6 @@ Later fixes that guard the same areas:
 | Subject | Test |
 |---|---|
 | Scan start notification from the kernel | `nl80211parsetest::scanNotifications`, `ssq-itest::scanStartIsNotified` |
+| Speed test data volume per test | `speedtesttest::dataPerDirectionIsLimited`, `defaultLimitsStayModest` |
 | Speed test keeps cookies between tests (429 for the whole session) | `speedtesttest::noCookiesBetweenTests`, `rateLimitIsExplained` |
 | Direct scan refused with EBUSY while another scan runs | `scannertest::busyInterfaceWaitsForItsOwnScan`, `ssq-itest::scannerWaitsForScanAlreadyRunning` |

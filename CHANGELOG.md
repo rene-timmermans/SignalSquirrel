@@ -17,6 +17,9 @@ Fixes from a code review of 0.5.0.
   nor from the Time Graph page; a scan takes the adapter off its channel.
 - Speed test: *Via* and the warning show the interface towards the test server, not the
   default route. Only the server's own processing time is subtracted from the ping.
+- Speed test: each direction now also stops after 200 MB down or 100 MB up, so a test
+  transfers at most about 300 MB instead of several hundred megabytes per direction on
+  a fast connection. Cloudflare limits the volume one address can test per hour.
 - Speed test: no cookies are sent or kept, and every test opens new connections.
   Cloudflare could otherwise keep answering "429 Too Many Requests" for the rest of the
   session once it had limited one test. A 429 answer now says to try again later.

@@ -77,6 +77,12 @@ public:
     int phaseDurationMs() const;
     void setStreams(int streams);
     void setPingCount(int count);
+    // A direction also ends once this much has been transferred, so a fast
+    // connection does not move gigabytes: servers such as Cloudflare limit
+    // the volume per address.
+    void setPhaseByteLimit(qint64 download, qint64 upload);
+    static constexpr qint64 DefaultDownloadLimit = 200'000'000;
+    static constexpr qint64 DefaultUploadLimit = 100'000'000;
     // Size of one download request and of one upload body.
     void setChunkBytes(qint64 download, qint64 upload);
     // The ping phase as a whole ends with an error after this long.
@@ -140,6 +146,9 @@ private:
     SpeedTestResult m_result;
     Phase m_phase = Idle;
     int m_durationMs = 10000;
+    qint64 m_downloadLimit = DefaultDownloadLimit;
+    qint64 m_uploadLimit = DefaultUploadLimit;
+    qint64 phaseLimit() const;
     int m_streams = 4;
     int m_pingDeadlineMs = 20000;
     QTimer m_pingDeadline;
