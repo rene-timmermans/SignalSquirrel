@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Opens the main window with a survey loaded and visits every page, so crashes
 // in widget code show up under ASan. Optional screenshots for visual review.
+#include "aboutdialog.h"
 #include "channelrating.h"
 #include "devicescanner.h"
 #include "devicesview.h"
@@ -35,9 +36,11 @@
 #include <QElapsedTimer>
 #include <QFile>
 #include <QHelpEvent>
+#include <QIcon>
 #include <QLabel>
 #include <QLineEdit>
 #include <QPersistentModelIndex>
+#include <QPixmap>
 #include <QPointer>
 #include <QPushButton>
 #include <QSignalSpy>
@@ -181,6 +184,9 @@ private Q_SLOTS:
         KLocalizedString::setApplicationDomain("signalsquirrel");
         KLocalizedString::addDomainLocaleDir("signalsquirrel", QStringLiteral(SSQ_BUILD_LOCALE_DIR));
         KAboutData about(QStringLiteral("signalsquirrel"), QStringLiteral("SignalSquirrel"), QStringLiteral("0"));
+        QPixmap logo(64, 64);
+        logo.fill(Qt::darkMagenta);
+        about.setProgramLogo(QIcon(logo));
         KAboutData::setApplicationData(about);
     }
 
@@ -680,6 +686,36 @@ private Q_SLOTS:
         QCOMPARE(good->text(7), QStringLiteral("-61 dBm"));
         group.writeEntry("History", saved);
         group.sync();
+    }
+
+    void aboutWindowIsTheSimpleOne()
+    {
+        // Help > About opens one plain window like the sister applications:
+        // mascot, version, makers (Infodatek), licence and website, instead
+        // of the KDE dialog with tabs.
+        m_ifaces = {fakeInterface(4100, "wlfake0")};
+        MainWindow *window = fakeWindow();
+        QAction *about = window->actionCollection()->action(KStandardAction::name(KStandardAction::AboutApp));
+        QVERIFY(about);
+        about->trigger();
+        AboutDialog *dialog = nullptr;
+        QTRY_VERIFY((dialog = window->findChild<AboutDialog *>()) != nullptr);
+        QTRY_VERIFY(dialog->isVisible());
+        for (QWidget *top : QApplication::topLevelWidgets()) {
+            QVERIFY2(!top->inherits("KAboutApplicationDialog") || !top->isVisible(), "the KDE About dialog opened as well");
+        }
+        const QString text = dialog->textLabel()->text();
+        QVERIFY(text.contains(QStringLiteral("SignalSquirrel 0")));
+        QVERIFY(text.contains(QStringLiteral("Infodatek")));
+        QVERIFY(text.contains(QStringLiteral("GNU General Public License")));
+        QVERIFY(text.contains(AboutDialog::homepage()));
+        QVERIFY(text.contains(QStringLiteral("Qt ")));
+        QVERIFY(!dialog->findChild<QLabel *>(QStringLiteral("aboutMascot"))->pixmap().isNull());
+        QVERIFY(dialog->textLabel()->openExternalLinks());
+        snapshot(dialog, QStringLiteral("about"));
+        dialog->accept();
+        QTRY_VERIFY(window->findChild<AboutDialog *>() == nullptr);
+        discard(window);
     }
 
     void speedServerRowKeepsItsShape()

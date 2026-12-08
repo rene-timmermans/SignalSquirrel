@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "mainwindow.h"
 
+#include "aboutdialog.h"
 #include "analysisview.h"
 #include "channelgraph.h"
 #include "channelplan.h"
@@ -461,6 +462,16 @@ void MainWindow::setupHelpMenu()
         disconnect(contents, &QAction::triggered, nullptr, nullptr);
         contents->setText(i18nc("@action:inmenu", "SignalSquirrel &Handbook"));
         connect(contents, &QAction::triggered, this, &MainWindow::showHandbook);
+    }
+    // One plain About window in the style of the sister applications instead
+    // of the KDE dialog with tabs.
+    if (QAction *aboutApp = ac->action(KStandardAction::name(KStandardAction::AboutApp))) {
+        disconnect(aboutApp, &QAction::triggered, nullptr, nullptr);
+        connect(aboutApp, &QAction::triggered, this, [this] {
+            auto *dialog = new AboutDialog(this);
+            dialog->setAttribute(Qt::WA_DeleteOnClose);
+            dialog->open();
+        });
     }
 }
 

@@ -26,6 +26,8 @@ Fixes from a code review of 0.5.0.
 - Speed test: the server row keeps its shape when you switch between Cloudflare and an
   own server. The server list stays next to its label, the address field has a fixed
   width and *Start Test* has one size at the right edge.
+- *Help > About SignalSquirrel* is one plain window in the style of the sister
+  applications: mascot, version, makers, licence and website.
 - Speed test: the stored history is checked when it is read; values out of range are not
   shown. Speeds are rounded before the unit is chosen (no more "1.000 Mbps").
 - Time Graph: at most 256 access points per band are kept and 48 lines drawn, so a flood
