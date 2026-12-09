@@ -14,9 +14,8 @@ FlowLayout::FlowLayout(QWidget *parent, int spacing)
 
 FlowLayout::~FlowLayout()
 {
-    while (QLayoutItem *item = takeAt(0)) {
-        delete item;
-    }
+    // Directly, not through the virtual takeAt() during destruction.
+    qDeleteAll(m_items);
 }
 
 void FlowLayout::addGroup(const QList<QWidget *> &widgets)
