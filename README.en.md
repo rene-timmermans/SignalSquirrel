@@ -113,7 +113,9 @@ Use the package for your distribution and version; do not use the Arch package o
 If a release has no matching package, that platform combination has not been approved for that release.
 SteamOS requires a writable system; SteamOS updates can remove locally installed packages.
 
-You need a Wi-Fi adapter, NetworkManager and KDE Frameworks 6.11 or newer. Older versions such as
+You need a Wi-Fi adapter, NetworkManager and KDE Frameworks 6.11 or newer. Tested with Intel
+(`iwlwifi`) and Realtek (`rtw88`, Steam Deck) adapters; other drivers should work but are not
+tested, see [known issues](docs/known-issues.md#wi-fi-hardware-tested). Older versions such as
 Ubuntu 24.04 are outside the support matrix. New releases must pass the
 [platform and release checks](docs/releasing.md): installation and execution of the final package, plus
 automated X11 and upgrade checks on Debian, Ubuntu and Fedora. Arch uses the confirmed functional

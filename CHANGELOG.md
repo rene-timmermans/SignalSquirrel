@@ -35,6 +35,11 @@ The speed test respects the limits of the test server.
   explains how to run one.
 - Dutch: the application and the handbook address you informally ("je"), like the README.
 
+### Documentation
+
+- `docs/known-issues.md` lists the Wi-Fi hardware SignalSquirrel was tested on (Intel
+  `iwlwifi`, Realtek `rtw88` in the Steam Deck); other drivers are not tested.
+
 ### Release tooling
 
 - A GitHub release shows the summary from "What's new" in the README, also when it is

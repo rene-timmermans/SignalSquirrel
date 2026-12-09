@@ -16,6 +16,23 @@ Untrusted inputs: information elements in beacons and probe responses (anyone in
 a user enters, or anything on the path), the speed test history in the state file. Trusted inputs: nl80211 messages (only the kernel
 or root can send to our netlink sockets), local configuration.
 
+## Limitations
+
+### Wi-Fi hardware tested
+
+Tested on real hardware with two driver families:
+
+| Adapter | Driver | Where |
+|---|---|---|
+| Intel Meteor Lake CNVi (8086:7e40) | `iwlwifi` | Arch Linux laptop |
+| Realtek RTL8822CE | `rtw88` | Steam Deck LCD (Jupiter), SteamOS 3.9 |
+
+Other drivers (`mt76`, `rtw89`, `ath11k`/`ath12k`, `brcmfmac` and more) are not tested. They
+behave differently when scanning (how long a scan takes, `EBUSY` while connecting), in what
+they report about the connection and in roaming events. SignalSquirrel reads everything
+through the standard nl80211 interface, so most adapters should work; a report with the
+adapter, driver and what went wrong is welcome as an issue.
+
 ## Open
 
 None.

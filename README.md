@@ -114,7 +114,9 @@ Gebruik het pakket voor jouw distributie en versie; gebruik op Manjaro of SteamO
 Ontbreekt het passende pakket bij een release, dan is die combinatie voor die release niet vrijgegeven.
 SteamOS vereist een beschrijfbaar systeem; een SteamOS-update kan lokaal geïnstalleerde pakketten verwijderen.
 
-Je hebt een wifiadapter en NetworkManager nodig, en KDE Frameworks 6.11 of nieuwer. Oudere versies zoals
+Je hebt een wifiadapter en NetworkManager nodig, en KDE Frameworks 6.11 of nieuwer. Getest met
+adapters van Intel (`iwlwifi`) en Realtek (`rtw88`, Steam Deck); andere drivers werken naar
+verwachting ook maar zijn niet getest, zie [bekende problemen](docs/known-issues.md#wi-fi-hardware-tested). Oudere versies zoals
 Ubuntu 24.04 vallen buiten de ondersteuningsmatrix. Nieuwe releases moeten de
 [platform- en releasecontroles](docs/releasing.md) doorstaan: installatie en uitvoering van het uiteindelijke
 pakket, plus automatische X11- en upgradecontroles op Debian, Ubuntu en Fedora.
