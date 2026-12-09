@@ -6,6 +6,7 @@
 #include <QHostAddress>
 #include <QSignalSpy>
 #include <QTest>
+#include <QTimeZone>
 
 using namespace Qt::StringLiterals;
 
@@ -219,7 +220,63 @@ private Q_SLOTS:
         test.start(SpeedTestServer::libreSpeed(server.baseUrl()));
         QVERIFY(failed.wait(10000));
         const QString message = failed.at(0).at(0).toString();
-        QVERIFY2(message.contains(u"429"_s) && message.contains(u"try again"_s), qPrintable(message));
+        QVERIFY2(message.contains(u"429"_s) && message.contains(u"limits"_s), qPrintable(message));
+        // The server answered, so it was reached.
+        QVERIFY2(!message.contains(u"reach"_s) && message.contains(u"refused"_s), qPrintable(message));
+    }
+
+    void rateLimitReportsRetryAfter()
+    {
+        // A 429 tells how long to wait; the page counts that down. Without
+        // the header the default wait applies, and nothing is reported for
+        // other errors.
+        TestHttpServer server;
+        server.status = 429;
+        server.retryAfter = "3500";
+        SpeedTest test;
+        quick(test);
+        QSignalSpy limited(&test, &SpeedTest::rateLimited);
+        QSignalSpy failed(&test, &SpeedTest::failed);
+        test.start(SpeedTestServer::libreSpeed(server.baseUrl()));
+        QVERIFY(failed.wait(10000));
+        QCOMPARE(limited.count(), 1);
+        QCOMPARE(limited.at(0).at(0).toLongLong(), qint64(3500000));
+
+        server.retryAfter.clear();
+        limited.clear();
+        test.start(SpeedTestServer::libreSpeed(server.baseUrl()));
+        QVERIFY(failed.wait(10000));
+        QCOMPARE(limited.count(), 1);
+        QCOMPARE(limited.at(0).at(0).toLongLong(), SpeedTest::DefaultRetryAfterMs);
+
+        server.status = 503;
+        limited.clear();
+        test.start(SpeedTestServer::libreSpeed(server.baseUrl()));
+        QVERIFY(failed.wait(10000));
+        QCOMPARE(limited.count(), 0);
+    }
+
+    void retryAfterIsParsed_data()
+    {
+        QTest::addColumn<QByteArray>("header");
+        QTest::addColumn<qint64>("expected");
+        QTest::newRow("seconds") << QByteArray("120") << qint64(120000);
+        QTest::newRow("spaces") << QByteArray(" 60 ") << qint64(60000);
+        QTest::newRow("http date") << QByteArray("Wed, 09 Dec 2026 10:30:00 GMT") << qint64(30 * 60 * 1000);
+        QTest::newRow("date in the past") << QByteArray("Wed, 09 Dec 2026 09:00:00 GMT") << qint64(1000);
+        QTest::newRow("zero") << QByteArray("0") << qint64(1000);
+        QTest::newRow("capped") << QByteArray("999999") << SpeedTest::MaxRetryAfterMs;
+        QTest::newRow("missing") << QByteArray() << SpeedTest::DefaultRetryAfterMs;
+        QTest::newRow("negative") << QByteArray("-5") << SpeedTest::DefaultRetryAfterMs;
+        QTest::newRow("garbage") << QByteArray("soon") << SpeedTest::DefaultRetryAfterMs;
+    }
+
+    void retryAfterIsParsed()
+    {
+        QFETCH(QByteArray, header);
+        QFETCH(qint64, expected);
+        const QDateTime now(QDate(2026, 12, 9), QTime(10, 0), QTimeZone::UTC);
+        QCOMPARE(SpeedTest::retryAfterMs(header, now), expected);
     }
 
     void noCookiesBetweenTests()

@@ -22,6 +22,16 @@
   </categories>
   <launchable type="desktop-id">com.infodatek.signalsquirrel.desktop</launchable>
   <releases>
+    <release version="0.5.2" date="2026-12-09">
+      <description>
+        <p>The speed test respects the limits of the test server.</p>
+        <ul>
+          <li>After a "too many requests" answer, Start counts down the time the server asks to wait, also after a restart</li>
+          <li>A warning after five or more Cloudflare tests in an hour</li>
+          <li>The page and the handbook recommend an own LibreSpeed server for a site survey</li>
+        </ul>
+      </description>
+    </release>
     <release version="0.5.1" date="2026-12-07">
       <description>
         <p>A sturdier speed test and time graph.</p>

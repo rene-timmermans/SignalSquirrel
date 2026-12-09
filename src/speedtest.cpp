@@ -371,6 +371,7 @@ void SpeedTest::start(const SpeedTestServer &server, const SpeedTestResult &cont
         m_result.routeInterface = defaultRouteInterfaces().value(0);
     }
     m_lastError.clear();
+    m_retryAfterMs = 0;
     // Every test starts on new connections, as after a restart of the app.
     m_nam->clearConnectionCache();
     resolveRoute();
@@ -421,7 +422,35 @@ void SpeedTest::fail(const QString &message)
 {
     abortAll();
     setPhase(Idle);
+    if (m_retryAfterMs > 0) {
+        Q_EMIT rateLimited(m_retryAfterMs);
+    }
     Q_EMIT failed(message);
+}
+
+qint64 SpeedTest::retryAfterMs(const QByteArray &header, const QDateTime &now)
+{
+    const QByteArray value = header.trimmed();
+    qint64 ms = -1;
+    bool isNumber = false;
+    const qint64 seconds = value.toLongLong(&isNumber);
+    if (isNumber && seconds >= 0) {
+        ms = std::min(seconds, MaxRetryAfterMs / 1000) * 1000;
+    } else if (!value.isEmpty()) {
+        // HTTP dates end in "GMT", which Qt's RFC 2822 parser does not take.
+        QString date = QString::fromLatin1(value);
+        if (date.endsWith(u" GMT"_s)) {
+            date = date.chopped(4) + u" +0000"_s;
+        }
+        const QDateTime until = QDateTime::fromString(date, Qt::RFC2822Date);
+        if (until.isValid()) {
+            ms = std::max<qint64>(0, now.msecsTo(until));
+        }
+    }
+    if (ms < 0) {
+        return DefaultRetryAfterMs;
+    }
+    return std::clamp<qint64>(ms, 1000, MaxRetryAfterMs);
 }
 
 bool SpeedTest::succeeded(QNetworkReply *reply, QString *error) const
@@ -430,7 +459,10 @@ bool SpeedTest::succeeded(QNetworkReply *reply, QString *error) const
     // server's own reason phrase.
     const int status = reply->attribute(QNetworkRequest::HttpStatusCodeAttribute).toInt();
     if (status == 429) {
-        *error = i18n("HTTP status 429: the server limits how often you can test; try again in a few minutes");
+        *error = i18n("HTTP status 429: the server limits how much you can test from this address");
+        if (m_retryAfterMs == 0) {
+            m_retryAfterMs = retryAfterMs(reply->rawHeader("Retry-After"), QDateTime::currentDateTimeUtc());
+        }
         return false;
     }
     if (status != 0 && (status < 200 || status > 299)) {
@@ -492,7 +524,12 @@ void SpeedTest::sendPing()
             return;
         }
         if (!succeeded(reply, &error)) {
-            fail(i18n("Could not reach %1: %2", m_server.displayName(), error));
+            // An HTTP status means the server was reached but said no.
+            if (reply->attribute(QNetworkRequest::HttpStatusCodeAttribute).toInt() != 0) {
+                fail(i18nc("@info server name, then the reason", "%1 refused the test: %2", m_server.displayName(), error));
+            } else {
+                fail(i18n("Could not reach %1: %2", m_server.displayName(), error));
+            }
             return;
         }
         if (m_pingsSent > 1) {

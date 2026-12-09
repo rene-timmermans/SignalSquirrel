@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: signalsquirrel\n"
 "Report-Msgid-Bugs-To: rene.timmermans@gmail.com\n"
-"POT-Creation-Date: 2026-12-08 17:59+0100\n"
+"POT-Creation-Date: 2026-12-09 09:09+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -18,22 +18,22 @@ msgstr ""
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=INTEGER; plural=EXPRESSION;\n"
 
-#: /tmp/tmp.G5idFXn7t8/rc.cpp:1
+#: /tmp/tmp.9BqxfDyvon/rc.cpp:1
 #, kde-format
 msgid "&Export"
 msgstr ""
 
-#: /tmp/tmp.G5idFXn7t8/rc.cpp:2
+#: /tmp/tmp.9BqxfDyvon/rc.cpp:2
 #, kde-format
 msgid "&Survey"
 msgstr ""
 
-#: /tmp/tmp.G5idFXn7t8/rc.cpp:3
+#: /tmp/tmp.9BqxfDyvon/rc.cpp:3
 #, kde-format
 msgid "&Roaming"
 msgstr ""
 
-#: /tmp/tmp.G5idFXn7t8/rc.cpp:4
+#: /tmp/tmp.9BqxfDyvon/rc.cpp:4
 #, kde-format
 msgid "Main Toolbar"
 msgstr ""
@@ -50,31 +50,31 @@ msgctxt "@info"
 msgid "Built with Qt %1 and KDE Frameworks %2."
 msgstr ""
 
-#: src/aboutdialog.cpp:53
+#: src/aboutdialog.cpp:54
 #, kde-format
 msgctxt "@title who made the application"
 msgid "Made by"
 msgstr ""
 
-#: src/aboutdialog.cpp:54
+#: src/aboutdialog.cpp:55
 #, kde-format
 msgctxt "@info"
 msgid "with Claude (Anthropic)"
 msgstr ""
 
-#: src/aboutdialog.cpp:55
+#: src/aboutdialog.cpp:56
 #, kde-format
 msgctxt "@title"
 msgid "License"
 msgstr ""
 
-#: src/aboutdialog.cpp:56
+#: src/aboutdialog.cpp:57
 #, kde-format
 msgctxt "@info"
 msgid "Free software under the GNU General Public License, version 3 or later."
 msgstr ""
 
-#: src/aboutdialog.cpp:57
+#: src/aboutdialog.cpp:58
 #, kde-format
 msgctxt "@title"
 msgid "Website"
@@ -187,7 +187,7 @@ msgctxt "@title:column"
 msgid "Channel Rating"
 msgstr ""
 
-#: src/channelrating.cpp:110 src/networkmodel.cpp:258 src/speedtestview.cpp:261
+#: src/channelrating.cpp:110 src/networkmodel.cpp:258 src/speedtestview.cpp:268
 #, kde-format
 msgctxt "@title:column"
 msgid "Channel"
@@ -240,7 +240,7 @@ msgctxt "@info suffix for radar channels"
 msgid " DFS"
 msgstr ""
 
-#: src/channelrating.cpp:152 src/mainwindow.cpp:792 src/speedtestview.cpp:515
+#: src/channelrating.cpp:152 src/mainwindow.cpp:792 src/speedtestview.cpp:627
 #, kde-format
 msgid "%1 dBm"
 msgstr ""
@@ -1572,7 +1572,7 @@ msgid "%1 has not been seen at any measurement point yet."
 msgstr ""
 
 #: src/mainwindow.cpp:629 src/mainwindow.cpp:646 src/mainwindow.cpp:1009
-#: src/speedtestview.cpp:255
+#: src/speedtestview.cpp:262
 #, kde-format
 msgctxt "@title:column"
 msgid "Time"
@@ -1806,13 +1806,13 @@ msgctxt "@title:column"
 msgid "Ch"
 msgstr ""
 
-#: src/mainwindow.cpp:1020 src/networkmodel.cpp:252 src/speedtestview.cpp:260
+#: src/mainwindow.cpp:1020 src/networkmodel.cpp:252 src/speedtestview.cpp:267
 #, kde-format
 msgctxt "@title:column"
 msgid "SSID"
 msgstr ""
 
-#: src/mainwindow.cpp:1020 src/networkmodel.cpp:262 src/speedtestview.cpp:262
+#: src/mainwindow.cpp:1020 src/networkmodel.cpp:262 src/speedtestview.cpp:269
 #, kde-format
 msgctxt "@title:column"
 msgid "Signal"
@@ -1993,8 +1993,8 @@ msgctxt "@item suffix"
 msgid " (after disconnect)"
 msgstr ""
 
-#: src/mainwindow.cpp:1576 src/mainwindow.cpp:1577 src/speedtestview.cpp:510
-#: src/speedtestview.cpp:511
+#: src/mainwindow.cpp:1576 src/mainwindow.cpp:1577 src/speedtestview.cpp:622
+#: src/speedtestview.cpp:623
 #, kde-format
 msgctxt "@item milliseconds"
 msgid "%1 ms"
@@ -2325,302 +2325,340 @@ msgstr ""
 msgid "%1 did not answer the ping in time."
 msgstr ""
 
-#: src/speedtest.cpp:433
+#: src/speedtest.cpp:462
 #, kde-format
 msgid ""
-"HTTP status 429: the server limits how often you can test; try again in a "
-"few minutes"
+"HTTP status 429: the server limits how much you can test from this address"
 msgstr ""
 
-#: src/speedtest.cpp:437
+#: src/speedtest.cpp:469
 #, kde-format
 msgid "HTTP status %1"
 msgstr ""
 
-#: src/speedtest.cpp:445
+#: src/speedtest.cpp:477
 #, kde-format
 msgid "no HTTP answer"
 msgstr ""
 
-#: src/speedtest.cpp:491
+#: src/speedtest.cpp:523
 #, kde-format
 msgid "%1 answered the ping with unexpected data."
 msgstr ""
 
-#: src/speedtest.cpp:495
+#: src/speedtest.cpp:529
+#, kde-format
+msgctxt "@info server name, then the reason"
+msgid "%1 refused the test: %2"
+msgstr ""
+
+#: src/speedtest.cpp:531
 #, kde-format
 msgid "Could not reach %1: %2"
 msgstr ""
 
-#: src/speedtest.cpp:574
+#: src/speedtest.cpp:611
 #, kde-format
 msgid "unexpected data in the answer"
 msgstr ""
 
-#: src/speedtest.cpp:576
+#: src/speedtest.cpp:613
 #, kde-format
 msgid "the server sent no data"
 msgstr ""
 
-#: src/speedtest.cpp:618
+#: src/speedtest.cpp:655
 #, kde-format
 msgctxt "@info speed test direction"
 msgid "download"
 msgstr ""
 
-#: src/speedtest.cpp:618
+#: src/speedtest.cpp:655
 #, kde-format
 msgctxt "@info speed test direction"
 msgid "upload"
 msgstr ""
 
-#: src/speedtest.cpp:619
+#: src/speedtest.cpp:656
 #, kde-format
 msgid "No data was transferred to or from %1."
 msgstr ""
 
-#: src/speedtest.cpp:621
+#: src/speedtest.cpp:658
 #, kde-format
 msgctxt "@info speed test failure: direction, server, reason"
 msgid "The %1 test failed: %2 answered with an error (%3)."
 msgstr ""
 
-#: src/speedtestview.cpp:42
+#: src/speedtestview.cpp:46
 #, kde-format
 msgctxt "@label unit"
 msgid "Gbps"
 msgstr ""
 
-#: src/speedtestview.cpp:44 src/speedtestview.cpp:310 src/speedtestview.cpp:311
-#: src/speedtestview.cpp:444 src/speedtestview.cpp:445
+#: src/speedtestview.cpp:48 src/speedtestview.cpp:327 src/speedtestview.cpp:328
+#: src/speedtestview.cpp:546 src/speedtestview.cpp:547
 #, kde-format
 msgctxt "@label unit"
 msgid "Mbps"
 msgstr ""
 
-#: src/speedtestview.cpp:184
+#: src/speedtestview.cpp:191
 #, kde-format
 msgctxt "@label:listbox"
 msgid "Server:"
 msgstr ""
 
-#: src/speedtestview.cpp:187
+#: src/speedtestview.cpp:194
 #, kde-format
 msgctxt "@item:inlistbox speed test server"
 msgid "Cloudflare (internet)"
 msgstr ""
 
-#: src/speedtestview.cpp:188
+#: src/speedtestview.cpp:195
 #, kde-format
 msgctxt "@item:inlistbox speed test server"
 msgid "Own LibreSpeed server"
 msgstr ""
 
-#: src/speedtestview.cpp:192
+#: src/speedtestview.cpp:199
 #, kde-format
 msgctxt "@info:placeholder"
 msgid "http://server.lan/ (address of the LibreSpeed page)"
 msgstr ""
 
-#: src/speedtestview.cpp:243
+#: src/speedtestview.cpp:250
 #, kde-format
 msgctxt "@title:group"
 msgid "Earlier results"
 msgstr ""
 
-#: src/speedtestview.cpp:247
+#: src/speedtestview.cpp:254
 #, kde-format
 msgctxt "@action:button"
 msgid "Clear History"
 msgstr ""
 
-#: src/speedtestview.cpp:256
+#: src/speedtestview.cpp:263
 #, kde-format
 msgctxt "@title:column"
 msgid "Download"
-msgstr ""
-
-#: src/speedtestview.cpp:257
-#, kde-format
-msgctxt "@title:column"
-msgid "Upload"
-msgstr ""
-
-#: src/speedtestview.cpp:258
-#, kde-format
-msgctxt "@title:column"
-msgid "Ping"
-msgstr ""
-
-#: src/speedtestview.cpp:259
-#, kde-format
-msgctxt "@title:column"
-msgid "Jitter"
-msgstr ""
-
-#: src/speedtestview.cpp:263
-#, kde-format
-msgctxt "@title:column network interface"
-msgid "Via"
 msgstr ""
 
 #: src/speedtestview.cpp:264
 #, kde-format
 msgctxt "@title:column"
+msgid "Upload"
+msgstr ""
+
+#: src/speedtestview.cpp:265
+#, kde-format
+msgctxt "@title:column"
+msgid "Ping"
+msgstr ""
+
+#: src/speedtestview.cpp:266
+#, kde-format
+msgctxt "@title:column"
+msgid "Jitter"
+msgstr ""
+
+#: src/speedtestview.cpp:270
+#, kde-format
+msgctxt "@title:column network interface"
+msgid "Via"
+msgstr ""
+
+#: src/speedtestview.cpp:271
+#, kde-format
+msgctxt "@title:column"
 msgid "Server"
 msgstr ""
 
-#: src/speedtestview.cpp:298
+#: src/speedtestview.cpp:314
 #, kde-format
 msgctxt "@info:status speed test"
 msgid "Stopped"
 msgstr ""
 
-#: src/speedtestview.cpp:310 src/speedtestview.cpp:444
-#: src/speedtestview.cpp:462 src/speedtestview.cpp:479
+#: src/speedtestview.cpp:327 src/speedtestview.cpp:546
+#: src/speedtestview.cpp:564 src/speedtestview.cpp:581
 #, kde-format
 msgctxt "@label speed test result"
 msgid "Download"
 msgstr ""
 
-#: src/speedtestview.cpp:311 src/speedtestview.cpp:445
-#: src/speedtestview.cpp:467 src/speedtestview.cpp:480
+#: src/speedtestview.cpp:328 src/speedtestview.cpp:547
+#: src/speedtestview.cpp:569 src/speedtestview.cpp:582
 #, kde-format
 msgctxt "@label speed test result"
 msgid "Upload"
 msgstr ""
 
-#: src/speedtestview.cpp:312 src/speedtestview.cpp:446
-#: src/speedtestview.cpp:457
+#: src/speedtestview.cpp:329 src/speedtestview.cpp:548
+#: src/speedtestview.cpp:559
 #, kde-format
 msgctxt "@label speed test result"
 msgid "Ping"
 msgstr ""
 
-#: src/speedtestview.cpp:312 src/speedtestview.cpp:446
-#: src/speedtestview.cpp:447 src/speedtestview.cpp:456
-#: src/speedtestview.cpp:457 src/speedtestview.cpp:482
+#: src/speedtestview.cpp:329 src/speedtestview.cpp:548
+#: src/speedtestview.cpp:549 src/speedtestview.cpp:558
+#: src/speedtestview.cpp:559 src/speedtestview.cpp:584
 #, kde-format
 msgctxt "@label unit"
 msgid "ms"
 msgstr ""
 
-#: src/speedtestview.cpp:313
+#: src/speedtestview.cpp:330
 #, kde-format
 msgctxt "@info:status speed test"
 msgid "Ready"
 msgstr ""
 
-#: src/speedtestview.cpp:321
+#: src/speedtestview.cpp:338
 #, kde-format
 msgctxt "@item speed: value, unit"
 msgid "%1 %2"
 msgstr ""
 
-#: src/speedtestview.cpp:363
+#: src/speedtestview.cpp:393
+#, kde-format
+msgid ""
+"Measures download, upload and ping to the nearest Cloudflare server "
+"(speed.cloudflare.com). Cloudflare sees your IP address. The test only runs "
+"when you click Start and transfers at most about 300 megabytes. For a test "
+"at every spot of a site survey, use your own LibreSpeed server: it measures "
+"only the Wi-Fi and has no limit."
+msgstr ""
+
+#: src/speedtestview.cpp:401
+#, kde-format
+msgid ""
+"You ran %1 Cloudflare test in the last hour. Cloudflare blocks an address "
+"that tests a lot, for up to an hour; for more tests, use your own LibreSpeed "
+"server."
+msgid_plural ""
+"You ran %1 Cloudflare tests in the last hour. Cloudflare blocks an address "
+"that tests a lot, for up to an hour; for more tests, use your own LibreSpeed "
+"server."
+msgstr[0] ""
+msgstr[1] ""
+
+#: src/speedtestview.cpp:446
 #, kde-format
 msgid ""
 "Enter the address of your LibreSpeed server, for example http://"
 "speedtest.lan/."
 msgstr ""
 
-#: src/speedtestview.cpp:376
-#, kde-format
-msgctxt "@action:button"
-msgid "Start Test"
-msgstr ""
-
-#: src/speedtestview.cpp:376
+#: src/speedtestview.cpp:461
 #, kde-format
 msgctxt "@action:button"
 msgid "Stop"
 msgstr ""
 
-#: src/speedtestview.cpp:388
+#: src/speedtestview.cpp:466
 #, kde-format
-msgid ""
-"Measures download, upload and ping to the nearest Cloudflare server "
-"(speed.cloudflare.com). Cloudflare sees your IP address. The test only runs "
-"when you click Start and transfers at most about 300 megabytes."
+msgctxt "@action:button speed test may start again after minutes:seconds"
+msgid "Start Test (%1)"
 msgstr ""
 
-#: src/speedtestview.cpp:391
+#: src/speedtestview.cpp:468
+#, kde-format
+msgctxt "@action:button"
+msgid "Start Test"
+msgstr ""
+
+#: src/speedtestview.cpp:470
+#, kde-format
+msgctxt "@info:tooltip"
+msgid "The server asked to wait before the next test."
+msgstr ""
+
+#: src/speedtestview.cpp:492
 #, kde-format
 msgid ""
 "Measures against your own LibreSpeed server. A server on your own network "
 "measures the Wi-Fi link without the internet connection."
 msgstr ""
 
-#: src/speedtestview.cpp:401
+#: src/speedtestview.cpp:502
 #, kde-format
 msgid ""
 "Internet traffic goes via %1, not via the Wi-Fi adapter %2: the test "
 "measures that connection. Unplug the cable or disconnect %1 to measure Wi-Fi."
 msgstr ""
 
-#: src/speedtestview.cpp:433
+#: src/speedtestview.cpp:535
 #, kde-format
 msgctxt "@info speed test connection: SSID, BSSID, channel, signal"
 msgid "Connected to %1 (%2), channel %3, %4 dBm"
 msgstr ""
 
-#: src/speedtestview.cpp:439
+#: src/speedtestview.cpp:541
 #, kde-format
 msgid "Not connected to a Wi-Fi network."
 msgstr ""
 
-#: src/speedtestview.cpp:443 src/speedtestview.cpp:455
+#: src/speedtestview.cpp:545 src/speedtestview.cpp:557
 #, kde-format
 msgctxt "@info:status speed test"
 msgid "Measuring ping…"
 msgstr ""
 
-#: src/speedtestview.cpp:447 src/speedtestview.cpp:456
+#: src/speedtestview.cpp:549 src/speedtestview.cpp:558
 #, kde-format
 msgctxt "@label speed test phase"
 msgid "ping"
 msgstr ""
 
-#: src/speedtestview.cpp:460
+#: src/speedtestview.cpp:562
 #, kde-format
 msgctxt "@info:status speed test"
 msgid "Measuring download…"
 msgstr ""
 
-#: src/speedtestview.cpp:461 src/speedtestview.cpp:478
+#: src/speedtestview.cpp:563 src/speedtestview.cpp:580
 #, kde-format
 msgctxt "@label speed test phase"
 msgid "down"
 msgstr ""
 
-#: src/speedtestview.cpp:465
+#: src/speedtestview.cpp:567
 #, kde-format
 msgctxt "@info:status speed test"
 msgid "Measuring upload…"
 msgstr ""
 
-#: src/speedtestview.cpp:466
+#: src/speedtestview.cpp:568
 #, kde-format
 msgctxt "@label speed test phase"
 msgid "up"
 msgstr ""
 
-#: src/speedtestview.cpp:477
+#: src/speedtestview.cpp:579
 #, kde-format
 msgctxt "@info:status speed test"
 msgid "Speed test completed"
 msgstr ""
 
-#: src/speedtestview.cpp:483
+#: src/speedtestview.cpp:585
 #, kde-format
 msgctxt "@label speed test result with jitter"
 msgid "Ping (jitter %1 ms)"
 msgstr ""
 
-#: src/speedtestview.cpp:498
+#: src/speedtestview.cpp:601
 #, kde-format
 msgctxt "@info:status speed test"
 msgid "Speed test failed"
+msgstr ""
+
+#: src/speedtestview.cpp:606
+#, kde-format
+msgctxt "@info error, then the time from which a new test may start"
+msgid "%1. You can test this server again from %2."
 msgstr ""
 
 #: src/survey.cpp:320

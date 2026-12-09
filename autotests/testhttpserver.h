@@ -32,6 +32,7 @@ public:
     int status = 200; // for every request
     int postStatus = 0; // for uploads only, when not 0
     QByteArray location; // with a 3xx status
+    QByteArray retryAfter; // Retry-After header, when not empty
     Misbehaviour misbehaviour = None;
     int requests = 0;
     qint64 bytesReceived = 0;
@@ -136,6 +137,9 @@ private:
         QByteArray extra = "Server-Timing: app;dur=1\r\nSet-Cookie: session=abc; Path=/\r\n";
         if (!location.isEmpty()) {
             extra += "Location: " + location + "\r\n";
+        }
+        if (!retryAfter.isEmpty()) {
+            extra += "Retry-After: " + retryAfter + "\r\n";
         }
 
         if ((misbehaviour == EndlessPingBody && ping) || (misbehaviour == EndlessUploadAnswer && post)) {

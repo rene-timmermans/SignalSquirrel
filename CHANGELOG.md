@@ -1,5 +1,28 @@
 # Changelog
 
+## 0.5.2 (2026-12-09)
+
+The speed test respects the limits of the test server.
+
+### Changed
+
+- Speed test: when a server answers "429 Too Many Requests", *Start Test* counts down the
+  time it asks to wait in its Retry-After header (5 minutes when it does not say, at most
+  2 hours) and stays disabled for that server until then, also after a restart. The error
+  says from what time the server can be tested again. Another server can be tested
+  meanwhile.
+- Speed test: a server that answers with an HTTP error is reported as refusing the test,
+  not as unreachable.
+- Speed test: from five Cloudflare tests in the last hour the page warns that Cloudflare
+  blocks an address that tests a lot, and points to an own LibreSpeed server.
+- Speed test: the page and the handbook recommend an own LibreSpeed server for a test at
+  every spot of a site survey; it measures only the Wi-Fi and has no limit. The handbook
+  explains how to run one.
+
+### Release tooling
+
+- The upgrade acceptance starts from v0.5.1.
+
 ## 0.5.1 (2026-12-07)
 
 Fixes from a code review of 0.5.0.

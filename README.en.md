@@ -124,6 +124,10 @@ including the menus, dialogs and the handbook, uses the new language. Your open 
 
 ## What's new
 
+**0.5.2** The speed test respects the limits of the test server. After a "too many requests" answer,
+*Start Test* counts down the time the server asks to wait. From five Cloudflare tests in an hour the
+page warns, and for a site survey it recommends your own LibreSpeed server.
+
 **0.5.1** A sturdier speed test and time graph. The speed test transfers at most about 300 MB per test, no longer reads without limit what a
 server sends back, refuses compression and redirects, and reports a failed connection as an error
 instead of a result that is too low. No scans run during the test, and *Via* shows the interface

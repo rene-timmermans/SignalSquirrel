@@ -1,6 +1,6 @@
 # Maintainer: René Timmermans <rene.timmermans@gmail.com>
 pkgname=signalsquirrel
-pkgver=0.5.1
+pkgver=0.5.2
 pkgrel=1
 pkgdesc="Wi-Fi site survey, heatmaps and 802.11k/v/r roaming diagnostics for KDE Plasma"
 arch=('x86_64')

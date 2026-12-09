@@ -31,12 +31,16 @@
 #include <QAction>
 #include <QApplication>
 #include <QComboBox>
+#include <QDateTime>
 #include <QDir>
 #include <QDockWidget>
 #include <QElapsedTimer>
 #include <QFile>
 #include <QHelpEvent>
 #include <QIcon>
+#include <QJsonArray>
+#include <QJsonDocument>
+#include <QJsonObject>
 #include <QLabel>
 #include <QLineEdit>
 #include <QPersistentModelIndex>
@@ -715,6 +719,151 @@ private Q_SLOTS:
         snapshot(dialog, QStringLiteral("about"));
         dialog->accept();
         QTRY_VERIFY(window->findChild<AboutDialog *>() == nullptr);
+        discard(window);
+    }
+
+    void rateLimitCountsDownOnStart()
+    {
+        // A server that answers 429 with Retry-After: Start counts down and
+        // stays disabled for that server until the wait is over, also after a
+        // restart; another server can be tested meanwhile.
+        TestHttpServer server;
+        server.status = 429;
+        server.retryAfter = "90";
+        m_ifaces = {fakeInterface(4100, "wlfake0")};
+        MainWindow *window = fakeWindow();
+        auto *tabs = window->findChild<QTabWidget *>();
+        auto *view = window->findChild<SpeedTestView *>();
+        tabs->setCurrentWidget(view);
+        qint64 now = QDateTime(QDate(2026, 12, 9), QTime(10, 0)).toMSecsSinceEpoch();
+        view->setClock([&now] {
+            return now;
+        });
+        auto *kind = view->findChild<QComboBox *>(QStringLiteral("speedServerKind"));
+        auto *url = view->findChild<QLineEdit *>(QStringLiteral("speedServerUrl"));
+        auto *start = view->findChild<QPushButton *>(QStringLiteral("speedStart"));
+        kind->setCurrentIndex(1);
+        url->setText(server.baseUrl().toString());
+        SpeedTest *test = view->speedTest();
+        test->setPhaseDurationMs(400);
+        test->setPingCount(2);
+        QSignalSpy failed(test, &SpeedTest::failed);
+        start->click();
+        QVERIFY(failed.wait(10000));
+
+        QCOMPARE(view->waitRemainingMs(), qint64(90000));
+        QVERIFY(!start->isEnabled());
+        QVERIFY2(start->text().contains(QStringLiteral("1:30")), qPrintable(start->text()));
+        bool told = false;
+        for (auto *label : view->findChildren<QLabel *>()) {
+            told = told || label->text().contains(QStringLiteral("10:01"));
+        }
+        QVERIFY2(told, "the page says from when the server can be tested again");
+        // Clicking or starting otherwise does nothing during the wait.
+        view->startTest();
+        QVERIFY(!test->isRunning());
+
+        now += 89500;
+        QTRY_VERIFY(start->text().contains(QStringLiteral("0:01")));
+        // Cloudflare did not ask to wait.
+        kind->setCurrentIndex(0);
+        QVERIFY(start->isEnabled());
+        QCOMPARE(view->waitRemainingMs(), qint64(0));
+        kind->setCurrentIndex(1);
+        QVERIFY(!start->isEnabled());
+
+        // The wait is remembered across a restart.
+        discard(window);
+        MainWindow *again = fakeWindow();
+        auto *reopened = again->findChild<SpeedTestView *>();
+        reopened->setClock([&now] {
+            return now;
+        });
+        QCOMPARE(reopened->waitRemainingMs(), qint64(500));
+        auto *startAgain = reopened->findChild<QPushButton *>(QStringLiteral("speedStart"));
+        QVERIFY(!startAgain->isEnabled());
+        now += 500;
+        QTRY_VERIFY(startAgain->isEnabled());
+        QCOMPARE(startAgain->text().remove(QLatin1Char('&')), i18nc("@action:button", "Start Test"));
+        // A clock set far back does not mean a wait of days.
+        now -= qint64(10) * 24 * 60 * 60 * 1000;
+        QVERIFY(reopened->waitRemainingMs() <= SpeedTest::MaxRetryAfterMs);
+        KConfigGroup state = KSharedConfig::openStateConfig()->group(QStringLiteral("SpeedTest"));
+        state.deleteEntry("WaitServer");
+        state.deleteEntry("WaitUntil");
+        state.sync();
+        discard(again);
+    }
+
+    void manyCloudflareTestsWarn()
+    {
+        // From five Cloudflare tests in an hour the page warns that Cloudflare
+        // may block the address and points to an own LibreSpeed server.
+        const qint64 now = QDateTime(QDate(2026, 12, 9), QTime(10, 0)).toMSecsSinceEpoch();
+        const QString cloudflare = SpeedTestServer::cloudflare().displayName();
+        QJsonArray history;
+        for (int i = 0; i < 4; ++i) {
+            history.append(QJsonObject{{QStringLiteral("time"), double(now - (i + 1) * 5 * 60 * 1000)}, {QStringLiteral("server"), cloudflare}});
+        }
+        // Older than an hour, or another server: not counted.
+        history.append(QJsonObject{{QStringLiteral("time"), double(now - 2 * SpeedTestView::HourMs)}, {QStringLiteral("server"), cloudflare}});
+        history.append(QJsonObject{{QStringLiteral("time"), double(now - 60000)}, {QStringLiteral("server"), QStringLiteral("speedtest.lan")}});
+        KConfigGroup state = KSharedConfig::openStateConfig()->group(QStringLiteral("SpeedTest"));
+        state.writeEntry("History", QJsonDocument(history).toJson(QJsonDocument::Compact));
+        state.sync();
+
+        m_ifaces = {fakeInterface(4100, "wlfake0")};
+        MainWindow *window = fakeWindow();
+        auto *view = window->findChild<SpeedTestView *>();
+        qint64 clock = now;
+        view->setClock([&clock] {
+            return clock;
+        });
+        view->findChild<QComboBox *>(QStringLiteral("speedServerKind"))->setCurrentIndex(0);
+        // Compared with the texts themselves, so the test passes in any language.
+        const auto shows = [&view](const QString &text) {
+            for (auto *label : view->findChildren<QLabel *>()) {
+                if (label->text().contains(text.toHtmlEscaped())) {
+                    return true;
+                }
+            }
+            return false;
+        };
+        const auto warned = [&] {
+            return shows(SpeedTestView::manyTestsWarning(view->recentCloudflareTests()));
+        };
+        const auto tipped = [&] {
+            return shows(SpeedTestView::surveyTip());
+        };
+        QCOMPARE(view->recentCloudflareTests(), 4);
+        QVERIFY(!warned());
+        QVERIFY(tipped());
+
+        // One more test in the history: five within the hour.
+        history.append(QJsonObject{{QStringLiteral("time"), double(now - 1000)}, {QStringLiteral("server"), cloudflare}});
+        state.writeEntry("History", QJsonDocument(history).toJson(QJsonDocument::Compact));
+        state.sync();
+        discard(window);
+        window = fakeWindow();
+        view = window->findChild<SpeedTestView *>();
+        view->setClock([&clock] {
+            return clock;
+        });
+        QCOMPARE(view->recentCloudflareTests(), SpeedTestView::ManyCloudflareTests);
+        QVERIFY(warned());
+        // Not for an own server.
+        view->findChild<QComboBox *>(QStringLiteral("speedServerKind"))->setCurrentIndex(1);
+        QVERIFY(!warned());
+        view->findChild<QComboBox *>(QStringLiteral("speedServerKind"))->setCurrentIndex(0);
+        // An hour later the old tests no longer count.
+        clock += SpeedTestView::HourMs;
+        view->setClock([&clock] {
+            return clock;
+        });
+        QCOMPARE(view->recentCloudflareTests(), 0);
+        QVERIFY(!warned());
+        state.deleteEntry("History");
+        state.sync();
         discard(window);
     }
 

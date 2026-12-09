@@ -1,3 +1,10 @@
+signalsquirrel (0.5.2-1) unstable; urgency=medium
+
+  * Speed test waits as long as a server asks after a 429 answer, with a
+    countdown on Start; warning after many Cloudflare tests in an hour.
+
+ -- René Timmermans <rene.timmermans@gmail.com>  Wed, 09 Dec 2026 12:00:00 +0100
+
 signalsquirrel (0.5.1-1) unstable; urgency=medium
 
   * Speed test limits server answers, refuses compression and redirects and

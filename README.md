@@ -127,6 +127,10 @@ gewoon weer open.
 
 ## Wat er nieuw is
 
+**0.5.2** De snelheidstest houdt zich aan de grenzen van de testserver. Na een antwoord "te veel
+verzoeken" telt *Test starten* de wachttijd af die de server vraagt. Vanaf vijf Cloudflare-tests in een uur
+waarschuwt de pagina, en voor een survey raadt hij je eigen LibreSpeed-server aan.
+
 **0.5.1** Een robuustere snelheidstest en tijdgrafiek. De snelheidstest verstuurt hoogstens ongeveer 300 MB per test, leest niet meer onbeperkt wat
 een server terugstuurt, weigert compressie en doorverwijzingen en meldt een mislukte verbinding als
 fout in plaats van een te lage uitslag. Tijdens de test wordt niet gescand, en *Via* toont de interface
