@@ -816,10 +816,11 @@ private Q_SLOTS:
             survey.setName(QStringLiteral("Office, ground floor"));
             survey.setFloorPlan(plan);
             survey.setScale(pixelsPerMetre);
+            // Rows clear of the room names in the top left corners.
+            const double rows[] = {110, 200, 370, 450};
             for (int row = 0; row < 4; ++row) {
                 for (int col = 0; col < 8; ++col) {
-                    // Clear of the room names in the top left corners.
-                    const QPointF pos(80 + col * 120 + (row % 2) * 30, (const double[]){110, 200, 370, 450}[row]);
+                    const QPointF pos(80 + col * 120 + (row % 2) * 30, rows[row]);
                     survey.addPoint(pos, scanAt(pos), {});
                 }
             }

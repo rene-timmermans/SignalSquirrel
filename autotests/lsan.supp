@@ -1,0 +1,9 @@
+# LeakSanitizer suppressions for scripts/quality.sh (asan-unittests).
+#
+# KMessageBox sends a desktop notification for every question (KMessageBoxNotify
+# in KDE's frameworkintegration). The KNotification frees itself only after the
+# notification server has answered, which a test process does not wait for; the
+# message texts it holds show up as indirect leaks. Seen in guismoketest
+# languageRestartKeepsUnsavedWork (review B8), which answers two such questions.
+# Only this framework function is suppressed, nothing in SignalSquirrel itself.
+leak:KMessageBoxNotify::sendNotification

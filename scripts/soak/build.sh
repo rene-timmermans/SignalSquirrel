@@ -1,11 +1,12 @@
 #!/usr/bin/env bash
 # Build an AddressSanitizer binary for the soak test on SteamOS (1.0 criterion A6).
-# It is built in the same frozen SteamOS baseline as the release package, with
-# libasan linked statically, so it runs next to the installed package on a Deck.
+# It is built in the same frozen SteamOS baseline as the release package. SteamOS
+# has no static libasan, so the libasan of that baseline goes along and is found
+# next to the binary (rpath $ORIGIN); it runs beside the installed package on a Deck.
 #
 #   scripts/soak/build.sh OUTPUT_DIRECTORY
 #
-# The output directory receives signalsquirrel-asan, run.sh, summarize.py and
+# The output directory receives signalsquirrel-asan, its libasan, run.sh, summarize.py and
 # build-info.txt: copy that directory to the Deck and start run.sh there.
 set -euo pipefail
 
@@ -32,9 +33,13 @@ podman run --rm -v "$ROOT:/release:ro" -v "$OUT:/out" -v "$WORK:/work" \
     done < /release/packaging/steamos/baseline-versions.txt
     cmake -S /release -B /work/build -G Ninja -DCMAKE_BUILD_TYPE=RelWithDebInfo -DBUILD_TESTING=OFF \
         -DCMAKE_CXX_FLAGS="-fsanitize=address -fno-omit-frame-pointer" \
-        -DCMAKE_EXE_LINKER_FLAGS="-fsanitize=address -static-libasan" > /work/configure.log
+        -DCMAKE_EXE_LINKER_FLAGS="-fsanitize=address" -DCMAKE_BUILD_RPATH="\$ORIGIN" > /work/configure.log
     cmake --build /work/build --target signalsquirrel
     install -m 755 /work/build/bin/signalsquirrel /out/signalsquirrel-asan
+    asan=$(ldd /out/signalsquirrel-asan | awk "/libasan/ {print \$3}")
+    test -n "$asan"
+    install -m 644 "$asan" "/out/$(basename "$asan")"
+    readelf -d /out/signalsquirrel-asan | grep -q "RUNPATH.*\$ORIGIN"
     { grep -E "^(NAME|VERSION_ID|BUILD_ID)=" /etc/os-release; pacman -Q qt6-base glibc gcc-libs; } > /out/build-info.txt
 '
 install -m 755 "$ROOT/scripts/soak/run.sh" "$OUT/run.sh"

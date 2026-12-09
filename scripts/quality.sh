@@ -50,7 +50,7 @@ step clang-werror build build-clang -DCMAKE_BUILD_TYPE=RelWithDebInfo -DSIGNALSQ
 step unittests ctest --test-dir build-gcc --no-tests=error --output-on-failure --output-junit "$OUT/gcc-tests.xml"
 step asan-build build build-asan -DCMAKE_BUILD_TYPE=Debug -DSIGNALSQUIRREL_SANITIZE=ON \
     -DCMAKE_CXX_COMPILER=clang++
-step asan-unittests env ASAN_OPTIONS=detect_leaks=1 ctest --test-dir build-asan --no-tests=error \
+step asan-unittests env ASAN_OPTIONS=detect_leaks=1 LSAN_OPTIONS="suppressions=$ROOT/autotests/lsan.supp" ctest --test-dir build-asan --no-tests=error \
     --output-on-failure --output-junit "$OUT/asan-tests.xml"
 
 mapfile -d '' -t FILES < <(git ls-files -z 'src/*.cpp' 'src/*.h' 'autotests/*.cpp' 'autotests/*.h' 'fuzz/*.cpp' 'itests/*.cpp')
