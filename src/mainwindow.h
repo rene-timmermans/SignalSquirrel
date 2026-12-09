@@ -13,6 +13,7 @@
 
 #include <functional>
 
+class KSqueezedTextLabel;
 class QComboBox;
 class QDockWidget;
 class QLabel;
@@ -210,7 +211,7 @@ private:
     HeatmapPanel *m_heatmapPanel;
     QTreeWidget *m_pointList;
     QTreeWidget *m_pointDetails;
-    QLabel *m_statusLink;
+    KSqueezedTextLabel *m_statusLink;
     QLabel *m_statusScan;
     KBusyIndicatorWidget *m_busy;
 

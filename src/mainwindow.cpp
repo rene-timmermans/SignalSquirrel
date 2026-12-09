@@ -10,6 +10,7 @@
 #include "diagnostics.h"
 #include "filenames.h"
 #include "floorplanview.h"
+#include "flowlayout.h"
 #include "handbookwindow.h"
 #include "heatmap.h"
 #include "heatmappanel.h"
@@ -31,6 +32,7 @@
 #include <KMessageWidget>
 #include <KSelectAction>
 #include <KSharedConfig>
+#include <KSqueezedTextLabel>
 #include <KStandardAction>
 #include <KStandardShortcut>
 #include <KToggleAction>
@@ -236,7 +238,10 @@ MainWindow::MainWindow(const Backend &backend, QWidget *parent)
     m_busy = new KBusyIndicatorWidget(this);
     m_busy->setVisible(false);
     m_statusScan = new QLabel(this);
-    m_statusLink = new QLabel(this);
+    // A long SSID must not hold the window wide: the text is cut off with an
+    // ellipsis, and the tooltip shows all of it.
+    m_statusLink = new KSqueezedTextLabel(this);
+    m_statusLink->setTextElideMode(Qt::ElideRight);
     m_statusLink->setTextFormat(Qt::PlainText); // holds the SSID, which may contain tags
     statusBar()->addWidget(m_statusLink, 1);
     statusBar()->addPermanentWidget(m_busy);
@@ -654,6 +659,7 @@ QWidget *MainWindow::createRoamingPage()
 
     m_linkSummary = new QLabel(page);
     m_linkSummary->setTextFormat(Qt::RichText);
+    m_linkSummary->setWordWrap(true);
     m_linkSummary->setContentsMargins(8, 6, 8, 0);
     m_linkSummary->setTextInteractionFlags(Qt::TextSelectableByMouse);
     layout->addWidget(m_linkSummary);
@@ -704,7 +710,8 @@ QWidget *MainWindow::createChannelsPage()
     layout->setContentsMargins(0, 0, 0, 0);
     layout->setSpacing(0);
 
-    auto *row = new QHBoxLayout;
+    // The controls continue on a next line in a narrow window.
+    auto *row = new FlowLayout(nullptr, 12);
     row->setContentsMargins(6, 6, 6, 6);
     m_channelBand = new QComboBox(page);
     m_channelBand->addItem(u"2.4 GHz"_s, int(Band::Band24));
@@ -724,15 +731,12 @@ QWidget *MainWindow::createChannelsPage()
     auto addLabeled = [&](const QString &text, QWidget *w) {
         auto *label = new QLabel(text, page);
         label->setBuddy(w);
-        row->addWidget(label);
-        row->addWidget(w);
-        row->addSpacing(12);
+        row->addGroup({label, w});
     };
     addLabeled(i18nc("@label:listbox", "Band:"), m_channelBand);
     addLabeled(i18nc("@label:listbox", "Plan for width:"), m_channelWidth);
     addLabeled(i18nc("@label:listbox", "Highlight:"), m_channelHighlight);
     row->addWidget(hidden);
-    row->addStretch();
     layout->addLayout(row);
 
     m_channelAdvice = new QLabel(page);
@@ -747,8 +751,10 @@ QWidget *MainWindow::createChannelsPage()
     m_channelRating = new ChannelRatingView(split);
     split->addWidget(m_channelGraph);
     split->addWidget(m_channelRating);
-    split->setStretchFactor(0, 3);
-    split->setStretchFactor(1, 1);
+    // The table gets the width of its columns, the spectrum the rest. In a
+    // narrow window the spectrum gives way first, then the table scrolls.
+    split->setStretchFactor(0, 1);
+    split->setStretchFactor(1, 0);
     split->setChildrenCollapsible(false);
     layout->addWidget(split, 1);
 
@@ -857,8 +863,11 @@ QWidget *MainWindow::createTimeGraphPage()
     layout->setContentsMargins(0, 0, 0, 0);
     layout->setSpacing(0);
 
+    // The choices continue on a next line in a narrow window; Pause and
+    // Clear stay at the right.
     auto *row = new QHBoxLayout;
     row->setContentsMargins(6, 6, 6, 6);
+    auto *choices = new FlowLayout(nullptr, 12);
     m_timeBand = new QComboBox(page);
     m_timeBand->setObjectName(u"timeBand"_s);
     m_timeBand->addItem(u"2.4 GHz"_s, int(Band::Band24));
@@ -890,16 +899,14 @@ QWidget *MainWindow::createTimeGraphPage()
     auto addLabeled = [&](const QString &text, QWidget *w) {
         auto *label = new QLabel(text, page);
         label->setBuddy(w);
-        row->addWidget(label);
-        row->addWidget(w);
-        row->addSpacing(12);
+        choices->addGroup({label, w});
     };
     addLabeled(i18nc("@label:listbox", "Band:"), m_timeBand);
     addLabeled(i18nc("@label:listbox", "Time span:"), span);
-    row->addWidget(hidden);
-    row->addStretch();
-    row->addWidget(m_timePause);
-    row->addWidget(clear);
+    choices->addWidget(hidden);
+    row->addLayout(choices, 1);
+    row->addWidget(m_timePause, 0, Qt::AlignTop);
+    row->addWidget(clear, 0, Qt::AlignTop);
     layout->addLayout(row);
 
     m_timeGraph = new TimeGraph(&m_history, page);

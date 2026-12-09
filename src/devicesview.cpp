@@ -185,8 +185,12 @@ DevicesView::DevicesView(QWidget *parent)
     countFont.setPointSizeF(countFont.pointSizeF() * 1.25);
     countFont.setWeight(QFont::DemiBold);
     m_count->setFont(countFont);
+    // Both may get long (an error, a long interface name): they wrap instead
+    // of holding the window wide.
+    m_count->setWordWrap(true);
     texts->addWidget(m_count);
     m_status = new QLabel(header);
+    m_status->setWordWrap(true);
     m_status->setForegroundRole(QPalette::PlaceholderText);
     texts->addWidget(m_status);
     row->addLayout(texts, 1);

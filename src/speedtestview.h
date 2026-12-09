@@ -43,7 +43,9 @@ public:
     static constexpr int MaxHistory = 100;
     // Widths of the server row, in average characters of the current font.
     static constexpr int UrlFieldChars = 52;
-    static constexpr int StartButtonChars = 38;
+    static constexpr int UrlFieldMinChars = 16;
+    // Room beside the longest text of Start.
+    static constexpr int StartButtonExtraChars = 6;
     // From this many Cloudflare tests in the last hour the page warns that
     // Cloudflare may block the address (it did after about 5 GB in an hour).
     static constexpr int ManyCloudflareTests = 5;

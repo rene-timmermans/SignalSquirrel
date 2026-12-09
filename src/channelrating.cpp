@@ -122,7 +122,9 @@ ChannelRatingView::ChannelRatingView(QWidget *parent)
 
 QSize ChannelRatingView::sizeHint() const
 {
-    return {420, 300};
+    // Wide enough for every column when there is room; in a narrow window
+    // the table scrolls instead of keeping the window wide.
+    return {std::max(420, m_columnsWidth), 300};
 }
 
 void ChannelRatingView::setCandidates(const QList<ChannelPlan::Candidate> &ranked, Band band, int widthMhz)
@@ -161,10 +163,13 @@ void ChannelRatingView::setCandidates(const QList<ChannelPlan::Candidate> &ranke
             item->setTextAlignment(col, Qt::AlignRight | Qt::AlignVCenter);
         }
     }
-    // Wide enough for every column: the spectrum beside it takes the rest.
     int columns = 0;
     for (int col = 0; col < columnCount(); ++col) {
         columns += std::max(sizeHintForColumn(col), header()->sectionSizeHint(col));
     }
-    setMinimumWidth(columns + 2 * frameWidth() + verticalScrollBar()->sizeHint().width());
+    const int wanted = columns + 2 * frameWidth() + verticalScrollBar()->sizeHint().width();
+    if (wanted != m_columnsWidth) {
+        m_columnsWidth = wanted;
+        updateGeometry();
+    }
 }

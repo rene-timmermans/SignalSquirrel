@@ -52,9 +52,17 @@ HeatmapPanel::HeatmapPanel(const Survey *survey, QWidget *parent)
     m_radius->setValue(18);
     m_radius->setToolTip(i18n("How far each measurement is extrapolated, relative to the floor plan size"));
     m_values->setChecked(true);
-    m_network->setMinimumContentsLength(16);
-    m_network->setSizeAdjustPolicy(QComboBox::AdjustToMinimumContentsLengthWithIcon);
+    // The lists may get narrower than their longest entry, so the dock can
+    // be made narrow; the opened list still shows every entry in full.
+    for (QComboBox *box : {m_metric, m_network, m_band, m_threshold}) {
+        box->setMinimumContentsLength(8);
+        box->setSizeAdjustPolicy(QComboBox::AdjustToMinimumContentsLengthWithIcon);
+    }
     m_legend->setAlignment(Qt::AlignCenter);
+    // The legend is drawn as wide as the panel. Its picture must not set the
+    // panel's minimum width, or the panel could grow but never shrink again.
+    m_legend->setSizePolicy(QSizePolicy::Ignored, QSizePolicy::Fixed);
+    m_legend->setMinimumWidth(LegendMinWidth);
 
     auto *form = new QFormLayout;
     form->setFieldGrowthPolicy(QFormLayout::AllNonFixedFieldsGrow);
@@ -208,7 +216,9 @@ void HeatmapPanel::changeEvent(QEvent *event)
 void HeatmapPanel::updateLegend()
 {
     const auto metric = Heatmap::Metric(m_metric->currentData().toInt());
-    const QImage img =
-        Heatmap::legend(metric, QSize(std::max(180, width() - 24), QFontMetrics(font()).height() + 18), font(), palette().color(QPalette::WindowText));
+    const QImage img = Heatmap::legend(metric,
+                                       QSize(std::max(LegendMinWidth, width() - 24), QFontMetrics(font()).height() + 18),
+                                       font(),
+                                       palette().color(QPalette::WindowText));
     m_legend->setPixmap(QPixmap::fromImage(img));
 }
