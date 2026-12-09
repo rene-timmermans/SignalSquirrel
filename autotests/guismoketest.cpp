@@ -68,6 +68,7 @@
 #include <QTimeZone>
 #include <QTimer>
 #include <QToolButton>
+#include <QToolTip>
 #include <QTreeView>
 #include <QTreeWidget>
 
@@ -1103,6 +1104,42 @@ private Q_SLOTS:
         QTest::keyClick(&graph, Qt::Key_Escape);
         QVERIFY(graph.highlightedBssid().isEmpty());
         QVERIFY(!graph.accessibleDescription().contains(i18nc("@info:accessible", "Highlighted: %1.", QString()).left(8)));
+    }
+
+    void spectrumExplainsTheFiveGigahertzGap()
+    {
+        // Between channels 64 and 100 there is no Wi-Fi: the 5 GHz spectrum
+        // says so on hover and to a screen reader; 2.4 GHz does not.
+        ChannelGraph graph;
+        graph.resize(800, 400);
+        graph.setBand(Band::Band5);
+        graph.show();
+        QVERIFY(QTest::qWaitForWindowExposed(&graph));
+        const QString explanation = ChannelGraph::gapExplanation();
+        QVERIFY(explanation.contains(QStringLiteral("5350")) && explanation.contains(QStringLiteral("5470")));
+        QVERIFY(graph.accessibleDescription().contains(explanation));
+
+        // The gap is drawn in red; hovering over it explains it.
+        const QImage image = graph.grab().toImage();
+        const int row = image.height() / 2;
+        int first = -1;
+        int last = -1;
+        for (int x = 0; x < image.width(); ++x) {
+            const QColor c = image.pixelColor(x, row);
+            if (c.red() > c.green() + 20 && c.red() > c.blue() + 20) {
+                first = first < 0 ? x : first;
+                last = x;
+            }
+        }
+        QVERIFY2(last - first > 20, "the gap is drawn in red");
+        const QPoint middle((first + last) / 2, row);
+        QHelpEvent help(QEvent::ToolTip, middle, graph.mapToGlobal(middle));
+        QCoreApplication::sendEvent(&graph, &help);
+        QTRY_COMPARE(QToolTip::text(), explanation);
+        QToolTip::hideText();
+
+        graph.setBand(Band::Band24);
+        QVERIFY(!graph.accessibleDescription().contains(explanation));
     }
 
     void drawnViewsDescribeTheirValues()

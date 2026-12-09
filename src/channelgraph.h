@@ -9,6 +9,8 @@
 
 // Spectrum style view: every BSS is a shape over the frequencies it occupies,
 // as high as its signal. Recommended free channels are marked on the axis.
+class QPainter;
+
 class ChannelGraph : public QWidget
 {
     Q_OBJECT
@@ -26,6 +28,10 @@ public:
     QColor colorForSsid(const QString &ssid) const;
     // The qualitative palette behind it, also used by the time graph.
     static QColor seriesColor(int index);
+    // Between channels 64 and 100 there is no Wi-Fi in 5 GHz.
+    static constexpr int GapLowMhz = 5350;
+    static constexpr int GapHighMhz = 5470;
+    static QString gapExplanation();
 
     // What a screen reader says: networks per channel, strongest first, and
     // the recommended channels.
@@ -47,6 +53,8 @@ private:
     };
     QRectF plotRect() const;
     double xFor(double mhz, const QRectF &plot) const;
+    QRectF gapRect(const QRectF &plot) const;
+    void paintGap(QPainter &p, const QRectF &plot) const;
     double yFor(double dbm, const QRectF &plot) const;
     void rebuild();
     void updateAccessible();

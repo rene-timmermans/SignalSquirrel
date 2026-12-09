@@ -9,6 +9,8 @@ and a screen reader, and the Time Graph is saved with a survey.
 
 ### Added
 
+- Channels: in 5 GHz the spectrum marks 5350–5470 MHz, between channels 64 and 100, as
+  *Not available*, reserved for radar and aviation; hovering over it explains why.
 - First start: a new installation opens an example survey of a made-up office, so the
   Site Survey page shows at once how it works. *Open Example* on the empty Site Survey page
   brings it back; an update does not open it.
