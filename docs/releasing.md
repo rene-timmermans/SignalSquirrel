@@ -86,8 +86,14 @@ package (verified against the SHA256 pinned in `previous_sha256` and against its
 GitHub asset digest), saves a measurement, then
 upgrades using the native package manager. The upgraded candidate must reopen the
 old measurement with the same profile, match the candidate executable checksum,
-and pass installed-resource probes in English and Dutch. Evidence includes window identities, saved files, package metadata and observations
+and pass installed-resource probes in English and Dutch. Before the previous release
+runs, the test gives it a language, a Wi-Fi interface, a speed test server and two speed
+test results; after the upgrade the candidate must report all of them
+(`settings_survive_upgrade`, see [compatibility.md](compatibility.md)). Evidence includes window identities, saved files, package metadata and observations
 are retained in `gui-evidence.tar.gz` and checksum-bound `gui-acceptance.json`.
+
+Add the survey of the release that is now public to `autotests/data/surveys`
+(see its README) and to `surveytest::everyPublishedFormatOpens`.
 
 Before the release build runs on main, point the acceptance at the release that is
 now public: set `previous_release_tag`, `previous_assets` and `previous_sha256` in
@@ -114,8 +120,8 @@ Wi-Fi scan and measurement save/reopen, record the actual result:
 
 ```sh
 python3 scripts/acceptance/record-user.py --desktop steamos \
-  --for-release 0.5.1 --candidate-report dist/candidate-001/steamos/report.json \
-  --candidate-package /path/to/signalsquirrel-steamos-0.5.1-1-x86_64.pkg.tar.zst \
+  --for-release 1.0.0 --candidate-report dist/candidate-001/steamos/report.json \
+  --candidate-package /path/to/signalsquirrel-steamos-1.0.0-1-x86_64.pkg.tar.zst \
   --statement 'Actual result reported by the tester' \
   --check menu_launch --check wifi_scan --check survey_roundtrip \
   --output desktop-evidence/steamos

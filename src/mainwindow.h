@@ -54,6 +54,10 @@ public:
     struct Backend {
         std::function<Scanner *(Nl80211Monitor *monitor, QObject *parent)> createScanner;
         std::function<QList<WifiInterface>(QString *error)> interfaces;
+        // Starts the new instance after a language change, with these arguments.
+        std::function<bool(const QStringList &arguments)> restart;
+        // Opens the example survey on the first start of a new installation.
+        bool exampleOnFirstStart = true;
     };
 
     explicit MainWindow(QWidget *parent = nullptr);
@@ -61,6 +65,9 @@ public:
     ~MainWindow() override;
 
     bool openFile(const QString &path);
+    // The made-up office of the screenshots, so a new user sees how it works.
+    void openExample();
+    bool isExample() const;
 
     // The user manual window, created on first use.
     HandbookWindow *showHandbook();
@@ -94,6 +101,10 @@ private:
     bool saveTo(const QString &path);
     void loadFloorPlan();
     void updateCaption();
+    // The survey is no longer the example: its message goes away.
+    void leaveExample();
+    // Loads the example without asking about unsaved changes.
+    void loadExample();
 
     // Survey
     void startMeasurement(const QPointF &pos);
@@ -124,6 +135,7 @@ private:
     // Export
     void exportHeatmap();
     void exportPointsCsv();
+    void exportSpeedTestsCsv();
     void exportRoamingCsv();
 
     void showMessage(const QString &text, int type);
@@ -138,9 +150,12 @@ private:
     QSortFilterProxyModel *m_networkProxy;
 
     std::function<QList<WifiInterface>(QString *error)> m_listInterfaces;
+    std::function<bool(const QStringList &arguments)> m_restart;
     QList<WifiInterface> m_interfaces;
     QList<BssInfo> m_lastScan;
     QString m_currentPath;
+    bool m_example = false;
+    QString m_exampleMessage;
 
     bool m_measurementPending = false;
     // The click came while a scan was already running: that scan started before

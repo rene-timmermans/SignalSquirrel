@@ -124,6 +124,53 @@ private Q_SLOTS:
         h.clear();
         QVERIFY(h.series().isEmpty());
     }
+
+    void savedRelativeAndRestored()
+    {
+        // A survey keeps the last hour relative to the moment of saving and
+        // brings it back ending at another moment.
+        SignalHistory h;
+        h.addScan({bss(u"02:00:00:00:00:01"_s, u"A"_s, 2412, -60)}, 100000);
+        h.addScan({bss(u"02:00:00:00:00:01"_s, u"A"_s, 2412, -55), bss(u"02:00:00:00:00:02"_s, u"B"_s, 5180, -70)}, 105000);
+        const auto relative = h.relativeTo(105000);
+        QCOMPARE(relative.size(), 2);
+        QCOMPARE(relative.at(0).bssid, u"02:00:00:00:00:01"_s);
+        QCOMPARE(relative.at(0).points.size(), 2);
+        QCOMPARE(relative.at(0).points.at(0).timestampMs, -5000);
+        QCOMPARE(relative.at(0).points.at(1).timestampMs, 0);
+        QCOMPARE(relative.at(1).band, Band::Band5);
+
+        SignalHistory restored;
+        restored.restore(relative, 9000000);
+        QCOMPARE(restored.series().value(u"02:00:00:00:00:01"_s).points.at(0).timestampMs, 9000000 - 5000);
+        QCOMPARE(restored.seriesInBand(Band::Band24, 0).size(), 1);
+        QCOMPARE(restored.relativeTo(9000000).size(), 2);
+    }
+
+    void restoreKeepsTheLimits()
+    {
+        // Saved series go through the same age and count limits as live ones,
+        // also when every series claims to be the connection.
+        QList<SignalHistory::Series> saved;
+        for (int i = 0; i < SignalHistory::MaxSeriesPerBand + 20; ++i) {
+            SignalHistory::Series s;
+            s.bssid = u"02:00:00:00:%1:%2"_s.arg(i / 256, 2, 16, QLatin1Char('0')).arg(i % 256, 2, 16, QLatin1Char('0'));
+            s.band = Band::Band24;
+            s.channel = 1;
+            s.associated = true;
+            s.points = {{-SignalHistory::MaxAgeMs - 1000, -60}, {-1000, -61}};
+            saved << s;
+        }
+        SignalHistory h;
+        h.restore(saved, 5000000);
+        QCOMPARE(h.series().size(), SignalHistory::MaxSeriesPerBand + 20); // connections are never evicted
+        QCOMPARE(h.series().value(saved.at(0).bssid).points.size(), 1); // the too old point is gone
+        for (auto &s : saved) {
+            s.associated = false;
+        }
+        h.restore(saved, 5000000);
+        QCOMPARE(h.series().size(), SignalHistory::MaxSeriesPerBand);
+    }
 };
 
 QTEST_GUILESS_MAIN(SignalHistoryTest)

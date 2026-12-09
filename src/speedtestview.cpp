@@ -16,10 +16,14 @@
 #include <QJsonObject>
 #include <QLabel>
 #include <QLineEdit>
+#include <QLocale>
 #include <QPainter>
 #include <QPushButton>
+#include <QTimer>
 #include <QTreeWidget>
 #include <QVBoxLayout>
+
+#include <algorithm>
 
 using namespace Qt::StringLiterals;
 
@@ -73,7 +77,11 @@ QJsonValue fromDouble(double value)
 class SpeedGauge : public QWidget
 {
 public:
-    using QWidget::QWidget;
+    explicit SpeedGauge(QWidget *parent)
+        : QWidget(parent)
+    {
+        set(u"–"_s, QString(), QString(), 0);
+    }
 
     void set(const QString &value, const QString &unit, const QString &caption, double fraction)
     {
@@ -81,6 +89,12 @@ public:
         m_unit = unit;
         m_caption = caption;
         m_fraction = std::clamp(fraction, 0.0, 1.0);
+        // The ring is drawn; a screen reader reads the same values.
+        const QString text = caption.isEmpty() ? i18nc("@info:accessible speed gauge", "No measurement yet")
+                                               : i18nc("@info:accessible gauge: value, unit, what is measured", "%1 %2, %3", value, unit, caption);
+        if (accessibleDescription() != text) {
+            setAccessibleDescription(text);
+        }
         update();
     }
 
@@ -175,6 +189,9 @@ SpeedTestView::SpeedTestView(QWidget *parent)
     , m_routes([] {
         return SpeedTest::defaultRouteInterfaces();
     })
+    , m_clock([] {
+        return QDateTime::currentMSecsSinceEpoch();
+    })
 {
     auto *layout = new QVBoxLayout(this);
     layout->setContentsMargins(6, 6, 6, 6);
@@ -216,6 +233,8 @@ SpeedTestView::SpeedTestView(QWidget *parent)
     // Gauge and results
     auto *middle = new QHBoxLayout;
     m_gauge = new SpeedGauge(this);
+    m_gauge->setObjectName(u"speedGauge"_s);
+    m_gauge->setAccessibleName(i18nc("@info:accessible", "Speed gauge"));
     middle->addWidget(m_gauge);
     auto *right = new QVBoxLayout;
     m_status = new QLabel(this);
@@ -245,8 +264,12 @@ SpeedTestView::SpeedTestView(QWidget *parent)
     bold.setBold(true);
     historyLabel->setFont(bold);
     auto *clear = new QPushButton(QIcon::fromTheme(u"edit-clear-history"_s), i18nc("@action:button", "Clear History"), this);
+    auto *exportButton = new QPushButton(QIcon::fromTheme(u"text-csv"_s), i18nc("@action:button", "Export as CSV…"), this);
+    exportButton->setObjectName(u"speedExport"_s);
+    connect(exportButton, &QPushButton::clicked, this, &SpeedTestView::exportRequested);
     historyRow->addWidget(historyLabel);
     historyRow->addStretch();
+    historyRow->addWidget(exportButton);
     historyRow->addWidget(clear);
     layout->addLayout(historyRow);
     m_list = new QTreeWidget(this);
@@ -269,6 +292,14 @@ SpeedTestView::SpeedTestView(QWidget *parent)
     const KConfigGroup group = KSharedConfig::openConfig()->group(u"SpeedTest"_s);
     m_serverKind->setCurrentIndex(std::max(0, m_serverKind->findData(group.readEntry("Server", int(SpeedTestServer::Cloudflare)))));
     m_serverUrl->setText(group.readEntry("LibreSpeedUrl", QString()));
+    // A wait after 429 survives a restart of the application.
+    const KConfigGroup state = KSharedConfig::openStateConfig()->group(u"SpeedTest"_s);
+    m_waitKey = state.readEntry("WaitServer", QString());
+    m_waitUntil = state.readEntry("WaitUntil", qint64(0));
+    m_countdown = new QTimer(this);
+    m_countdown->setObjectName(u"speedCountdown"_s);
+    m_countdown->setInterval(1000);
+    connect(m_countdown, &QTimer::timeout, this, &SpeedTestView::updateControls);
 
     connect(m_serverKind, &QComboBox::currentIndexChanged, this, [this] {
         saveSettings();
@@ -288,6 +319,7 @@ SpeedTestView::SpeedTestView(QWidget *parent)
         m_history.clear();
         m_list->clear();
         saveHistory();
+        updateRouteWarning();
     });
     connect(m_test, &SpeedTest::phaseChanged, this, [this](SpeedTest::Phase phase) {
         updateControls();
@@ -306,6 +338,7 @@ SpeedTestView::SpeedTestView(QWidget *parent)
     connect(m_test, &SpeedTest::progress, this, &SpeedTestView::onProgress);
     connect(m_test, &SpeedTest::finished, this, &SpeedTestView::onFinished);
     connect(m_test, &SpeedTest::failed, this, &SpeedTestView::onFailed);
+    connect(m_test, &SpeedTest::rateLimited, this, &SpeedTestView::onRateLimited);
 
     m_download->setText(tileText(u"–"_s, i18nc("@label unit", "Mbps"), i18nc("@label speed test result", "Download")));
     m_upload->setText(tileText(u"–"_s, i18nc("@label unit", "Mbps"), i18nc("@label speed test result", "Upload")));
@@ -332,6 +365,72 @@ void SpeedTestView::setRouteProvider(const std::function<QStringList()> &provide
     updateRouteWarning();
 }
 
+void SpeedTestView::setClock(const std::function<qint64()> &clock)
+{
+    m_clock = clock;
+    updateControls();
+    updateRouteWarning();
+}
+
+QString SpeedTestView::serverKey(const SpeedTestServer &server)
+{
+    return server.kind == SpeedTestServer::Cloudflare ? u"cloudflare"_s : server.base.toString();
+}
+
+QString SpeedTestView::chosenServerKey() const
+{
+    QString error;
+    const SpeedTestServer server = chosenServer(&error);
+    return error.isEmpty() ? serverKey(server) : QString();
+}
+
+qint64 SpeedTestView::waitRemainingMs() const
+{
+    if (m_waitKey.isEmpty() || m_waitKey != chosenServerKey()) {
+        return 0;
+    }
+    // Never longer than the longest wait a server can ask for, also when
+    // the clock was set back.
+    return std::clamp<qint64>(m_waitUntil - m_clock(), 0, SpeedTest::MaxRetryAfterMs);
+}
+
+int SpeedTestView::recentCloudflareTests() const
+{
+    const QString cloudflare = SpeedTestServer::cloudflare().displayName();
+    const qint64 now = m_clock();
+    return int(std::count_if(m_history.cbegin(), m_history.cend(), [&](const SpeedTestResult &r) {
+        return r.server == cloudflare && r.timestampMs <= now && now - r.timestampMs < HourMs;
+    }));
+}
+
+QString SpeedTestView::surveyTip()
+{
+    return i18n(
+        "Measures download, upload and ping to the nearest Cloudflare server (speed.cloudflare.com). Cloudflare sees your IP address. The test only runs "
+        "when you click Start and transfers at most about 300 megabytes. For a test at every spot of a site survey, use your own LibreSpeed server: "
+        "it measures only the Wi-Fi and has no limit.");
+}
+
+QString SpeedTestView::manyTestsWarning(int tests)
+{
+    return i18np(
+        "You ran %1 Cloudflare test in the last hour. Cloudflare blocks an address that tests a lot, for up to an hour; for more tests, use your own "
+        "LibreSpeed server.",
+        "You ran %1 Cloudflare tests in the last hour. Cloudflare blocks an address that tests a lot, for up to an hour; for more tests, use your own "
+        "LibreSpeed server.",
+        tests);
+}
+
+void SpeedTestView::onRateLimited(qint64 retryAfterMs)
+{
+    m_waitKey = m_runningKey;
+    m_waitUntil = m_clock() + retryAfterMs;
+    KConfigGroup group = KSharedConfig::openStateConfig()->group(u"SpeedTest"_s);
+    group.writeEntry("WaitServer", m_waitKey);
+    group.writeEntry("WaitUntil", m_waitUntil);
+    group.sync();
+}
+
 SpeedTest *SpeedTestView::speedTest() const
 {
     return m_test;
@@ -340,6 +439,32 @@ SpeedTest *SpeedTestView::speedTest() const
 QTreeWidget *SpeedTestView::historyList() const
 {
     return m_list;
+}
+
+QByteArray SpeedTestView::historyCsv(const QList<SpeedTestResult> &history)
+{
+    const auto number = [](double value, int decimals) {
+        return std::isnan(value) ? QString() : QString::number(value, 'f', decimals);
+    };
+    QString out = u"time,server,download_mbps,upload_mbps,ping_ms,jitter_ms,interface,ssid,bssid,channel,signal_dbm,via\n"_s;
+    for (const auto &r : history) {
+        const QDateTime time = QDateTime::fromMSecsSinceEpoch(r.timestampMs);
+        out += QStringList{time.toOffsetFromUtc(time.offsetFromUtc()).toString(Qt::ISODate),
+                           csvField(r.server),
+                           number(r.downloadMbps, 2),
+                           number(r.uploadMbps, 2),
+                           number(r.pingMs, 1),
+                           number(r.jitterMs, 1),
+                           csvField(r.interfaceName),
+                           csvField(r.ssid),
+                           csvField(r.bssid),
+                           r.channel > 0 ? QString::number(r.channel) : QString(),
+                           number(r.signalDbm, 0),
+                           csvField(r.routeInterface)}
+                   .join(u',')
+            + u'\n';
+    }
+    return out.toUtf8();
 }
 
 QList<SpeedTestResult> SpeedTestView::history() const
@@ -373,9 +498,25 @@ void SpeedTestView::updateControls()
     m_serverKind->setEnabled(!running);
     m_serverUrl->setVisible(own);
     m_serverUrl->setEnabled(!running);
-    m_start->setText(running ? i18nc("@action:button", "Stop") : i18nc("@action:button", "Start Test"));
+    const qint64 wait = running ? 0 : waitRemainingMs();
+    if (running) {
+        m_start->setText(i18nc("@action:button", "Stop"));
+    } else if (wait > 0) {
+        // Rounded up: the button may only say 0:00 when the wait is over.
+        const qint64 seconds = (wait + 999) / 1000;
+        const QString left = u"%1:%2"_s.arg(seconds / 60).arg(seconds % 60, 2, 10, QLatin1Char('0'));
+        m_start->setText(i18nc("@action:button speed test may start again after minutes:seconds", "Start Test (%1)", left));
+    } else {
+        m_start->setText(i18nc("@action:button", "Start Test"));
+    }
+    m_start->setToolTip(wait > 0 ? i18nc("@info:tooltip", "The server asked to wait before the next test.") : QString());
     m_start->setIcon(QIcon::fromTheme(running ? u"media-playback-stop"_s : u"media-playback-start"_s));
-    m_start->setEnabled(running || !own || !m_serverUrl->text().trimmed().isEmpty());
+    m_start->setEnabled(running || (wait == 0 && (!own || !m_serverUrl->text().trimmed().isEmpty())));
+    if (wait > 0 && !m_countdown->isActive()) {
+        m_countdown->start();
+    } else if (wait == 0 && m_countdown->isActive()) {
+        m_countdown->stop();
+    }
 }
 
 // Without a choice of interface, the test uses the default route. Say so when
@@ -384,9 +525,11 @@ void SpeedTestView::updateRouteWarning()
 {
     QStringList parts;
     if (m_serverKind->currentData().toInt() == SpeedTestServer::Cloudflare) {
-        parts << i18n(
-            "Measures download, upload and ping to the nearest Cloudflare server (speed.cloudflare.com). Cloudflare sees your IP address. The test only runs "
-            "when you click Start and transfers at most about 300 megabytes.");
+        parts << surveyTip();
+        const int recent = recentCloudflareTests();
+        if (recent >= ManyCloudflareTests) {
+            parts << u"<b>%1</b>"_s.arg(manyTestsWarning(recent).toHtmlEscaped());
+        }
     } else {
         parts << i18n("Measures against your own LibreSpeed server. A server on your own network measures the Wi-Fi link without the internet connection.");
     }
@@ -408,7 +551,7 @@ void SpeedTestView::updateRouteWarning()
 
 void SpeedTestView::startTest()
 {
-    if (m_test->isRunning()) {
+    if (m_test->isRunning() || waitRemainingMs() > 0) {
         return;
     }
     QString error;
@@ -417,6 +560,7 @@ void SpeedTestView::startTest()
         onFailed(error);
         return;
     }
+    m_runningKey = serverKey(server);
     saveSettings();
     updateRouteWarning();
     SpeedTestResult context = m_context ? m_context() : SpeedTestResult{};
@@ -490,13 +634,23 @@ void SpeedTestView::onFinished(const SpeedTestResult &result)
         delete m_list->takeTopLevelItem(m_list->topLevelItemCount() - 1);
     }
     saveHistory();
+    updateRouteWarning(); // the count of recent Cloudflare tests
 }
 
 void SpeedTestView::onFailed(const QString &message)
 {
     m_status->setProperty("finished", true);
     m_status->setText(i18nc("@info:status speed test", "Speed test failed"));
-    m_connection->setText(message);
+    const qint64 wait = waitRemainingMs();
+    if (wait > 0 && m_waitKey == m_runningKey) {
+        const QDateTime again = QDateTime::fromMSecsSinceEpoch(m_waitUntil);
+        m_connection->setText(i18nc("@info error, then the time from which a new test may start",
+                                    "%1. You can test this server again from %2.",
+                                    message,
+                                    QLocale().toString(again.time(), QLocale::ShortFormat)));
+    } else {
+        m_connection->setText(message);
+    }
     m_gauge->set(u"–"_s, QString(), QString(), 0);
     updateControls();
 }

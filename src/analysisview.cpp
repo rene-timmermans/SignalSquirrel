@@ -42,6 +42,7 @@ public:
         : QWidget(parent)
     {
         setSizePolicy(QSizePolicy::Preferred, QSizePolicy::Fixed);
+        setAccessibleName(i18nc("@info:accessible", "Connection score"));
     }
 
     void setResult(const ConnectionAnalysis::Result &result)
@@ -56,6 +57,7 @@ public:
                         text(result.speed),
                         text(result.channel),
                         text(result.security)));
+        setAccessibleDescription(toolTip());
         update();
     }
 

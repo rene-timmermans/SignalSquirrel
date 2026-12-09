@@ -31,7 +31,11 @@ int main(int argc, char **argv)
         if (!checkConfig.isValid()) {
             return 1;
         }
-        qputenv("XDG_CONFIG_HOME", checkConfig.path().toLocal8Bit());
+        // The settings probe of the upgrade acceptance reads the throwaway
+        // profile it was given; every other check starts from empty settings.
+        if (!qEnvironmentVariableIsSet("SSQ_CHECK_SETTINGS")) {
+            qputenv("XDG_CONFIG_HOME", checkConfig.path().toLocal8Bit());
+        }
         qputenv("SSQ_DEVICE_SCAN", "manual");
         const QString checkLanguage = qEnvironmentVariable("SSQ_CHECK_LANGUAGE");
         if (checkLanguage == QStringLiteral("nl") || checkLanguage == QStringLiteral("en_US")) {

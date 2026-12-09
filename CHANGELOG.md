@@ -1,5 +1,70 @@
 # Changelog
 
+## 1.0.0 (2026-12-10)
+
+The first stable release. Surveys saved by any earlier version open, settings and the speed
+test history survive updates, and every 1.x keeps it that way (`docs/compatibility.md`). The
+speed test respects the limits of the test server, the application works with the keyboard
+and a screen reader, and the Time Graph is saved with a survey.
+
+### Added
+
+- Channels: in 5 GHz the spectrum marks 5350–5470 MHz, between channels 64 and 100, as
+  *Not available*, reserved for radar and aviation; hovering over it explains why.
+- First start: a new installation opens an example survey of a made-up office, so the
+  Site Survey page shows at once how it works. *Open Example* on the empty Site Survey page
+  brings it back; an update does not open it.
+- Keyboard: *View > Next Page* and *Previous Page* (Ctrl+PageDown, Ctrl+PageUp) switch
+  pages, and Tab reaches every control, also the channel ratings and the Time Graph. On
+  the Time Graph the arrow keys highlight one line after another, Escape shows all lines.
+- Time Graph: saving a survey also saves the last hour of the Time Graph. Opening the
+  survey shows it paused, ending at the right edge; *Resume* continues live. Older versions
+  open such a survey and ignore the Time Graph.
+- Speed test: *Export as CSV* beside the earlier results, also as *File > Export > Export
+  Speed Test History as CSV*.
+- Screenshots of a made-up office in the AppStream metadata, so software centres show
+  them, and in the README; `scripts/screenshots.sh` recreates them.
+- Screen readers: the channel spectrum, the Time Graph, the signal chart, the channel
+  stars, the speed gauge and the connection score are described with their values.
+
+### Changed
+
+- Speed test: when a server answers "429 Too Many Requests", *Start Test* counts down the
+  time it asks to wait in its Retry-After header (5 minutes when it does not say, at most
+  2 hours) and stays disabled for that server until then, also after a restart. The error
+  says from what time the server can be tested again. Another server can be tested
+  meanwhile.
+- Speed test: a server that answers with an HTTP error is reported as refusing the test,
+  not as unreachable.
+- Speed test: from five Cloudflare tests in the last hour the page warns that Cloudflare
+  blocks an address that tests a lot, and points to an own LibreSpeed server.
+- Speed test: the page and the handbook recommend an own LibreSpeed server for a test at
+  every spot of a site survey; it measures only the Wi-Fi and has no limit. The handbook
+  explains how to run one.
+- Dutch: the application and the handbook address you informally ("je"), like the README.
+
+### Documentation
+
+- `docs/known-issues.md` lists the Wi-Fi hardware SignalSquirrel was tested on (Intel
+  `iwlwifi`, Realtek `rtw88` in the Steam Deck); other drivers are not tested.
+
+### Release tooling
+
+- A GitHub release shows the summary from "What's new" in the README, also when it is
+  published, instead of the text for a candidate awaiting the Steam Deck test.
+- The upgrade acceptance starts from v0.5.1, and checks that the language, the Wi-Fi
+  interface, the speed test server and the speed test history survive the update.
+- `scripts/soak/` builds and runs an eight hour AddressSanitizer soak test on SteamOS and
+  judges memory growth after the first hour.
+- A survey saved by every published release (0.2.0 to 0.5.1) is kept in the tests and
+  must open with all its content; `docs/compatibility.md` states what 1.x keeps.
+
+### Fixed
+
+- Handbook: the sections of "Roaming" and "All menu commands" were numbered 8.x and 11.x.
+- Time Graph: with only connected access points above the per-band limit, trimming the
+  history could read before the start of a list.
+
 ## 0.5.1 (2026-12-07)
 
 Fixes from a code review of 0.5.0.

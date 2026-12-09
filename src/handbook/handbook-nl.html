@@ -1,19 +1,19 @@
 <html><body>
 <h1><a name="contents">SignalSquirrel-handboek</a></h1>
-<p>SignalSquirrel meet de wifidekking op een plattegrond, maakt van die metingen heatmaps, laat zien welke kanalen vrij zijn en volgt uw verbinding terwijl u rondloopt. Zo ziet u hoe en hoe goed het netwerk clients laat roamen met 802.11k, 802.11v en 802.11r.</p>
-<p><i>Zoek met Ctrl+F of in de zoekbalk bovenaan: elke treffer wordt gemarkeerd, F3 gaat naar de volgende treffer en Shift+F3 naar de vorige. Vorige en Volgende bladeren door de onderwerpen, Inhoud brengt u hier terug. Het venster kan naast uw werk open blijven staan.</i></p>
+<p>SignalSquirrel meet de wifidekking op een plattegrond, maakt van die metingen heatmaps, laat zien welke kanalen vrij zijn en volgt je verbinding terwijl je rondloopt. Zo zie je hoe en hoe goed het netwerk clients laat roamen met 802.11k, 802.11v en 802.11r.</p>
+<p><i>Zoek met Ctrl+F of in de zoekbalk bovenaan: elke treffer wordt gemarkeerd, F3 gaat naar de volgende treffer en Shift+F3 naar de vorige. Vorige en Volgende bladeren door de onderwerpen, Inhoud brengt je hier terug. Het venster kan naast je werk open blijven staan.</i></p>
 
 <h2>Inhoud</h2>
 <ol>
 <li><a href="#ch-intro">Inleiding</a></li>
-<li><a href="#ch-start">Uw eerste survey in zes stappen</a></li>
+<li><a href="#ch-start">Je eerste survey in zes stappen</a></li>
 <li><a href="#ch-window">Het hoofdvenster</a></li>
 <li><a href="#ch-survey">Sitesurvey: plattegrond en metingen</a>
 <ul><li><a href="#ch-floorplan">De plattegrond</a></li><li><a href="#ch-measuring">Metingen doen</a></li><li><a href="#ch-points">Het paneel Meetpunten</a></li><li><a href="#ch-scanning">Scannen en de interface</a></li></ul></li>
 <li><a href="#ch-heatmap">Het paneel Heatmap</a></li>
 <li><a href="#ch-networks">Netwerken</a></li>
-<li><a href="#ch-analysis">Analyse: hoe goed is uw verbinding?</a></li>
-<li><a href="#ch-devices">Apparaten op uw netwerk</a></li>
+<li><a href="#ch-analysis">Analyse: hoe goed is je verbinding?</a></li>
+<li><a href="#ch-devices">Apparaten op je netwerk</a></li>
 <li><a href="#ch-channels">Kanalen: een vrij kanaal vinden</a></li>
 <li><a href="#ch-timegraph">Tijdgrafiek: signaal in de tijd</a></li>
 <li><a href="#ch-speedtest">Snelheidstest</a></li>
@@ -28,26 +28,27 @@
 </ol>
 
 <h2><a name="ch-intro">1. Inleiding</a></h2>
-<p>Met SignalSquirrel kunt u:</p>
+<p>Met SignalSquirrel kun je:</p>
 <ul>
 <li>met een laptop door een gebouw lopen en op een plattegrond vastleggen welke access points waar en hoe sterk ontvangen worden;</li>
-<li>dat tonen als <b>heatmap</b>: de dekking, het op één na beste access point om naar te roamen, het aantal overlappende access points, het bereik van één access point of de kwaliteit van uw eigen verbinding;</li>
-<li>elk netwerk om u heen zien, met de beveiliging en de ondersteuning voor 802.11k, 802.11v en 802.11r;</li>
-<li>een <b>score</b> krijgen voor de verbinding die u nu hebt, met uitleg over wat goed is en wat beter kan;</li>
-<li>zien welke <b>apparaten</b> er op uw netwerk zitten: telefoons, computers, printers, tv's en meer;</li>
+<li>dat tonen als <b>heatmap</b>: de dekking, het op één na beste access point om naar te roamen, het aantal overlappende access points, het bereik van één access point of de kwaliteit van je eigen verbinding;</li>
+<li>elk netwerk om je heen zien, met de beveiliging en de ondersteuning voor 802.11k, 802.11v en 802.11r;</li>
+<li>een <b>score</b> krijgen voor de verbinding die je nu hebt, met uitleg over wat goed is en wat beter kan;</li>
+<li>zien welke <b>apparaten</b> er op je netwerk zitten: telefoons, computers, printers, tv's en meer;</li>
 <li>de <b>minst gebruikte kanalen</b> vinden voor een nieuw access point, per band en kanaalbreedte;</li>
-<li>uw verbinding live volgen en elke <b>roam</b> vastleggen: hoe lang die duurde, welke methode werd gebruikt en of de verbinding eerst wegviel;</li>
+<li>je verbinding live volgen en elke <b>roam</b> vastleggen: hoe lang die duurde, welke methode werd gebruikt en of de verbinding eerst wegviel;</li>
 <li>een lijst met <b>bevindingen</b> krijgen: configuratiefouten, zwakke dekking, trage roams, pingpong-roaming en sticky clients.</li>
 </ul>
 <p><b>Benodigd.</b> Een draadloze interface in stationmodus (als client) en NetworkManager. SignalSquirrel vraagt NetworkManager om te scannen, dus beheerdersrechten zijn niet nodig. Roaminggebeurtenissen komen rechtstreeks uit de Linux-kernel (nl80211).</p>
 
-<h2><a name="ch-start">2. Uw eerste survey in zes stappen</a></h2>
+<h2><a name="ch-start">2. Je eerste survey in zes stappen</a></h2>
+<p>Bij de eerste start opent SignalSquirrel een <b>voorbeeldsurvey</b> van een verzonnen kantoor, zodat de pagina Sitesurvey meteen laat zien hoe een afgeronde survey eruitziet. Laad je eigen plattegrond of kies <i>Bestand &gt; Nieuw</i> om zelf te beginnen; <b>Voorbeeld openen</b> op de lege pagina Sitesurvey haalt het voorbeeld terug.</p>
 <ol>
-<li>Kies de <b>interface</b> in de werkbalk, als u er meer dan één hebt. SignalSquirrel scant direct en vult de tabbladen Netwerken en Kanalen.</li>
+<li>Kies de <b>interface</b> in de werkbalk, als je er meer dan één hebt. SignalSquirrel scant direct en vult de tabbladen Netwerken en Kanalen.</li>
 <li>Klik op <b>Plattegrond laden</b> en kies een afbeelding van het gebouw: een scan, een pdf-export of een foto van het ontruimingsplan volstaat. De meetmodus gaat vanzelf aan.</li>
 <li>Loop naar een plek, zoek die plek op de plattegrond en <b>klik erop</b>. Blijf staan tot de statusbalk <i>Meting 1 vastgelegd</i> meldt; dat duurt een paar seconden.</li>
 <li>Herhaal dit door het hele gebouw, om de paar meter en vooral aan de randen, in gangen en in vergaderruimtes. De heatmap groeit met elk punt mee.</li>
-<li>Kies in het paneel <b>Heatmap</b> wat u wilt zien, bijvoorbeeld <i>Signaalsterkte (beste AP)</i> voor één netwerk.</li>
+<li>Kies in het paneel <b>Heatmap</b> wat je wilt zien, bijvoorbeeld <i>Signaalsterkte (beste AP)</i> voor één netwerk.</li>
 <li><b>Sla</b> de survey <b>op</b> (Ctrl+S) en lees het tabblad <b>Diagnose</b>. Exporteer de heatmap als afbeelding voor een rapport.</li>
 </ol>
 
@@ -55,32 +56,33 @@
 <ul>
 <li><b>Menubalk</b>: Bestand, Beeld, Survey, Roaming, Instellingen en Help. Elke opdracht staat beschreven in <a href="#ch-menus">Alle menu-opdrachten</a>.</li>
 <li><b>Werkbalk</b>: Openen, Opslaan, Plattegrond laden, Meetmodus, Nu scannen, Doorlopend scannen, de interfacekeuze en de zoomknoppen. Aanpassen kan via <i>Instellingen &gt; Werkbalken configureren</i>.</li>
-<li><b>Tabbladen</b>: Netwerken, Analyse, Apparaten, Sitesurvey, Kanalen, Tijdgrafiek, Snelheidstest, Roaming en Diagnose. SignalSquirrel start op Netwerken; bij het laden van een plattegrond, het openen van een survey of het aanzetten van de meetmodus gaat u naar Sitesurvey.</li>
-<li><b>Panelen</b> rechts, alleen op het tabblad Sitesurvey: <i>Heatmap</i> en <i>Meetpunten</i>. Sleep ze aan hun titel naar een andere kant of uit het venster. Een gesloten paneel haalt u terug met <i>Beeld &gt; Heatmappaneel tonen</i> of <i>Meetpuntenpaneel tonen</i>.</li>
-<li><b>Statusbalk</b>: links uw verbinding (interface, SSID, BSSID, kanaal, signaal en zendsnelheid), rechts de scanstatus en het aantal gevonden access points.</li>
+<li><b>Tabbladen</b>: Netwerken, Analyse, Apparaten, Sitesurvey, Kanalen, Tijdgrafiek, Snelheidstest, Roaming en Diagnose. SignalSquirrel start op Netwerken; bij het laden van een plattegrond, het openen van een survey of het aanzetten van de meetmodus ga je naar Sitesurvey.</li>
+<li><b>Panelen</b> rechts, alleen op het tabblad Sitesurvey: <i>Heatmap</i> en <i>Meetpunten</i>. Sleep ze aan hun titel naar een andere kant of uit het venster. Een gesloten paneel haal je terug met <i>Beeld &gt; Heatmappaneel tonen</i> of <i>Meetpuntenpaneel tonen</i>.</li>
+<li><b>Statusbalk</b>: links je verbinding (interface, SSID, BSSID, kanaal, signaal en zendsnelheid), rechts de scanstatus en het aantal gevonden access points.</li>
 <li><b>Meldingsbalk</b>: problemen, zoals een mislukte scan, verschijnen in een gekleurde balk bovenaan. Sluit die met het kruisje.</li>
+<li><b>Zonder muis</b>: met Ctrl+PageDown en Ctrl+PageUp ga je naar de volgende en vorige pagina, met Tab loop je langs de bedieningselementen van een pagina. Een schermlezer leest ook de grafieken en meters voor, met hun waarden.</li>
 </ul>
 
 <h2><a name="ch-survey">4. Sitesurvey: plattegrond en metingen</a></h2>
 <h3><a name="ch-floorplan">4.1 De plattegrond</a></h3>
 <ul>
 <li><b>Plattegrond laden</b> (Ctrl+Shift+I) accepteert alle gangbare afbeeldingsformaten. De draaiing die in een foto is opgeslagen, wordt toegepast. De eerste plattegrond geeft de survey ook zijn naam.</li>
-<li>Laadt u een andere plattegrond terwijl er al metingen zijn, dan vraagt SignalSquirrel om bevestiging: de punten houden hun positie in pixels en kloppen dan niet meer met het gebouw.</li>
-<li><b>Zoomen</b> doet u met Ctrl en het muiswiel, met Inzoomen (Ctrl++) en Uitzoomen (Ctrl+-), met <i>Passend in pagina</i> of met <i>Zoomen naar actuele grootte</i> (Ctrl+0).</li>
-<li><b>Verschuiven</b> doet u door de plattegrond te slepen terwijl de meetmodus uit staat, of met de schuifbalken.</li>
+<li>Laad je een andere plattegrond terwijl er al metingen zijn, dan vraagt SignalSquirrel om bevestiging: de punten houden hun positie in pixels en kloppen dan niet meer met het gebouw.</li>
+<li><b>Zoomen</b> doe je met Ctrl en het muiswiel, met Inzoomen (Ctrl++) en Uitzoomen (Ctrl+-), met <i>Passend in pagina</i> of met <i>Zoomen naar actuele grootte</i> (Ctrl+0).</li>
+<li><b>Verschuiven</b> doe je door de plattegrond te slepen terwijl de meetmodus uit staat, of met de schuifbalken.</li>
 </ul>
 <h3><a name="ch-measuring">4.2 Metingen doen</a></h3>
 <ul>
 <li>Zet de <b>meetmodus</b> aan (M). De cursor wordt een kruis en elke klik op de plattegrond start op die plek een meting.</li>
 <li>Een meting start een scan. Een grijze markering toont de plek tot de scan klaar is; de statusbalk meldt <i>Bezig met meten, blijf op deze plek staan</i>. Er kan maar één meting tegelijk lopen.</li>
-<li>Een meting legt elk ontvangen access point vast met zijn signaal, plus uw eigen verbinding: het access point waarmee u verbonden bent, het signaal daarvan en de zendsnelheid.</li>
+<li>Een meting legt elk ontvangen access point vast met zijn signaal, plus je eigen verbinding: het access point waarmee je verbonden bent, het signaal daarvan en de zendsnelheid.</li>
 <li>Is de scan niet binnen tien seconden klaar, dan worden de laatste scanresultaten gebruikt en meldt de statusbalk dat. Meet die plek opnieuw als het ertoe doet.</li>
 <li>Een klik op een bestaande markering selecteert die, ook in de meetmodus.</li>
 </ul>
 <h3><a name="ch-points">4.3 Het paneel Meetpunten</a></h3>
 <ul>
 <li>De bovenste lijst toont elk punt met zijn nummer, tijd en de waarde van de gekozen heatmapweergave. Klik op een punt om het op de plattegrond te selecteren.</li>
-<li>De onderste lijst toont alles wat op het geselecteerde punt is gemeten, sterkste eerst. Het access point waarmee u verbonden was, staat <b>vet</b>.</li>
+<li>De onderste lijst toont alles wat op het geselecteerde punt is gemeten, sterkste eerst. Het access point waarmee je verbonden was, staat <b>vet</b>.</li>
 <li>Verwijder het geselecteerde punt met <b>Meetpunt verwijderen</b> (Del), of klik met de rechtermuisknop op een markering op de plattegrond.</li>
 <li>Op de plattegrond hebben markeringen de kleur van hun waarde; grijs betekent dat er voor de huidige keuze geen waarde is. Met <i>Waarden bij punten tonen</i> staat het getal naast elke markering.</li>
 </ul>
@@ -101,7 +103,7 @@
 <li><i>Roamingkandidaat (op één na beste AP)</i>: het op één na sterkste access point in dezelfde band als het sterkste. Een client kan alleen soepel roamen waar ook dit goed is. Plekken met minder dan twee access points tellen als -100 dBm.</li>
 <li><i>AP-overlap (aantal boven drempel)</i>: hoeveel access points minstens zo sterk zijn als de drempel, in de band met de meeste. Twee of meer betekent redundantie en ruimte om te roamen.</li>
 <li><i>Eén access point (BSSID)</i>: het bereik van één access point. Kies het onder <b>Access point</b>, of dubbelklik erop op het tabblad Netwerken.</li>
-<li><i>Verbonden link</i>: het signaal van de verbinding die uw laptop op elke plek echt had.</li>
+<li><i>Verbonden link</i>: het signaal van de verbinding die je laptop op elke plek echt had.</li>
 </ul></li>
 <li><b>Netwerk</b> beperkt de weergave tot één SSID, of gebruikt alle netwerken.</li>
 <li><b>Band</b>: alle banden, of alleen 2,4, 5 of 6 GHz.</li>
@@ -114,7 +116,7 @@
 <p>De <b>legenda</b> eronder toont de schaal. Voor signaal: rood -90, oranje -80, geel -70, groen -60 en turquoise -45 dBm of beter. Voor overlap: rood 0 tot turquoise 4 of meer access points.</p>
 
 <h2><a name="ch-networks">6. Netwerken</a></h2>
-<p>Elk access point uit de laatste scan, één regel per BSSID. Het access point waarmee u verbonden bent, staat <b>vet</b>. Klik op een kolomkop om te sorteren en typ in het filterveld om in alle kolommen tegelijk te zoeken. <b>Dubbelklik</b> op een regel om het bereik van dat access point op de heatmap te zien.</p>
+<p>Elk access point uit de laatste scan, één regel per BSSID. Het access point waarmee je verbonden bent, staat <b>vet</b>. Klik op een kolomkop om te sorteren en typ in het filterveld om in alle kolommen tegelijk te zoeken. <b>Dubbelklik</b> op een regel om het bereik van dat access point op de heatmap te zien.</p>
 <table width="100%" border="1" cellspacing="0" cellpadding="4" style="border-collapse: collapse; border-color: #8c8c8c;">
 <tr><th>Kolom</th><th>Betekenis</th></tr>
 <tr><td>SSID</td><td>Netwerknaam; <i>(verborgen)</i> als het access point die niet uitzendt. Het icoon toont het signaalniveau.</td></tr>
@@ -131,8 +133,8 @@
 <tr><td>Laatst gezien</td><td>Seconden sinds het access point voor het laatst werd gehoord.</td></tr>
 </table>
 
-<h2><a name="ch-analysis">7. Analyse: hoe goed is uw verbinding?</a></h2>
-<p>Het tabblad Analyse beoordeelt de verbinding die u nu hebt met een score van 0 tot 100 en legt in gewone taal uit wat goed is en wat beter kan. Er is geen plattegrond voor nodig: open het tabblad waar u ook bent. De pagina volgt de verbinding live; de gegevens van het access point komen uit de laatste scan. Druk op <b>Nu scannen</b> (F5) als het access point nog niet bekend is.</p>
+<h2><a name="ch-analysis">7. Analyse: hoe goed is je verbinding?</a></h2>
+<p>Het tabblad Analyse beoordeelt de verbinding die je nu hebt met een score van 0 tot 100 en legt in gewone taal uit wat goed is en wat beter kan. Er is geen plattegrond voor nodig: open het tabblad waar je ook bent. De pagina volgt de verbinding live; de gegevens van het access point komen uit de laatste scan. Druk op <b>Nu scannen</b> (F5) als het access point nog niet bekend is.</p>
 <p>De <b>ring</b> toont de totaalscore, de vier <b>balken</b> ernaast de deelscores. Groen is 70 of meer, oranje 50 tot 69, rood onder 50; een streepje betekent (nog) onbekend. Daaronder heeft elke opmerking een pictogram: een groen vinkje voor wat in orde is, een <i>i</i> voor informatie en een oranje waarschuwing voor wat aandacht verdient. <b>Hoe wordt dit berekend?</b> opent dit hoofdstuk.</p>
 <table width="100%" border="1" cellspacing="0" cellpadding="4" style="border-collapse: collapse; border-color: #8c8c8c;">
 <tr><th>Score</th><th>Gewicht</th><th>Hoe die wordt berekend</th></tr>
@@ -143,33 +145,33 @@
 </table>
 <p>De <b>totaalscore</b> is het gewogen gemiddelde van de deelscores die bekend zijn. Staat het access point niet in de laatste scan, dan tellen alleen signaal en snelheid.</p>
 <p>Een verbinding die <b>vrijwel stil</b> is (minder dan 100 frames in de laatste tien seconden) zegt weinig over snelheid: de rate control schaalt pas op als er data is. De snelheid telt dan niet mee in de totaalscore, en de pagina meldt dat. Start een download of een video voor een representatieve meting.</p>
-<p>De opmerkingen gaan, waar van toepassing, over: het signaal; de ontvangst- en verzendsnelheid met wifigeneratie, MCS, spatial streams en breedte; een verzendsnelheid ver onder de ontvangstsnelheid; een verbinding die smaller is dan het kanaal van het access point of een oudere wifigeneratie dan het access point ondersteunt; het percentage opnieuw verzonden frames; de kanaalbezetting en overlappende access points; een betere band van hetzelfde netwerk; DFS-kanalen; de beveiliging; een sterker access point van hetzelfde netwerk waar uw laptop niet naar is overgestapt; en welke van 802.11k, 802.11v en 802.11r dit access point ondersteunt.</p>
+<p>De opmerkingen gaan, waar van toepassing, over: het signaal; de ontvangst- en verzendsnelheid met wifigeneratie, MCS, spatial streams en breedte; een verzendsnelheid ver onder de ontvangstsnelheid; een verbinding die smaller is dan het kanaal van het access point of een oudere wifigeneratie dan het access point ondersteunt; het percentage opnieuw verzonden frames; de kanaalbezetting en overlappende access points; een betere band van hetzelfde netwerk; DFS-kanalen; de beveiliging; een sterker access point van hetzelfde netwerk waar je laptop niet naar is overgestapt; en welke van 802.11k, 802.11v en 802.11r dit access point ondersteunt.</p>
 
-<h2><a name="ch-devices">8. Apparaten op uw netwerk</a></h2>
-<p>Het tabblad Apparaten laat zien wie er nog meer op het netwerk van de gekozen interface zit: telefoons, laptops, printers, tv's, camera's enzovoort, met hun IP-adres, fabrikant en soort. De scan loopt de eerste keer dat u het tabblad opent, en opnieuw als u op <b>Opnieuw scannen</b> drukt; de kop toont hoeveel apparaten er zijn gevonden en wanneer.</p>
+<h2><a name="ch-devices">8. Apparaten op je netwerk</a></h2>
+<p>Het tabblad Apparaten laat zien wie er nog meer op het netwerk van de gekozen interface zit: telefoons, laptops, printers, tv's, camera's enzovoort, met hun IP-adres, fabrikant en soort. De scan loopt de eerste keer dat je het tabblad opent, en opnieuw als je op <b>Opnieuw scannen</b> drukt; de kop toont hoeveel apparaten er zijn gevonden en wanneer.</p>
 <p>Zo worden apparaten gevonden, zonder beheerdersrechten:</p>
 <ul>
-<li>SignalSquirrel stuurt een NetBIOS-naamvraag naar elk adres van het subnet (hooguit 1024 adressen rond uw eigen adres). Om die te kunnen afleveren, vraagt uw laptop eerst met ARP het MAC-adres op, en op ARP antwoordt elk apparaat, ook achter een firewall. Windows-computers beantwoorden de vraag bovendien met hun naam.</li>
+<li>SignalSquirrel stuurt een NetBIOS-naamvraag naar elk adres van het subnet (hooguit 1024 adressen rond je eigen adres). Om die te kunnen afleveren, vraagt je laptop eerst met ARP het MAC-adres op, en op ARP antwoordt elk apparaat, ook achter een firewall. Windows-computers beantwoorden de vraag bovendien met hun naam.</li>
 <li>De ARP-tabel toont daarna elk apparaat dat antwoordde.</li>
 <li>Een mDNS-vraag (Bonjour) vraagt naar veelgebruikte diensten en naar de namen van die adressen: printers, Chromecast- en AirPlay-apparaten, slimme-huisapparatuur en Apple-apparaten antwoorden met hun naam, model en diensten.</li>
 <li>Reverse DNS voegt de namen toe die de router kent.</li>
 </ul>
 <table width="100%" border="1" cellspacing="0" cellpadding="4" style="border-collapse: collapse; border-color: #8c8c8c;">
 <tr><th>Kolom</th><th>Betekenis</th></tr>
-<tr><td>Naam</td><td>De beste naam die bekend is: de naam die een gebruiker het apparaat gaf (mDNS), de mDNS-hostnaam, de NetBIOS-naam of de DNS-hostnaam. Uw eigen computer en de router staan vetgedrukt. De tooltip toont alle namen en diensten.</td></tr>
+<tr><td>Naam</td><td>De beste naam die bekend is: de naam die een gebruiker het apparaat gaf (mDNS), de mDNS-hostnaam, de NetBIOS-naam of de DNS-hostnaam. Je eigen computer en de router staan vetgedrukt. De tooltip toont alle namen en diensten.</td></tr>
 <tr><td>IP-adres</td><td>Het IPv4-adres. Sorteren gaat op nummer.</td></tr>
 <tr><td>Soort</td><td>Een beste schatting op basis van diensten, model, namen en fabrikant: router, netwerkapparatuur, computer, telefoon, tablet, printer, tv of mediaspeler, speaker, NAS, camera, spelcomputer of slim huis. <i>Onbekend</i> als niets het verraadt.</td></tr>
 <tr><td>Fabrikant</td><td>Uit de eerste helft van het MAC-adres, met de IEEE-lijst uit het pakket <i>hwdata</i> of <i>ieee-data</i>. <i>Privéadres</i>: het apparaat gebruikt voor privacy een willekeurig MAC-adres, zoals telefoons en veel laptops doen, dus de fabrikant is niet te bepalen.</td></tr>
 <tr><td>MAC-adres</td><td>Het hardwareadres.</td></tr>
 <tr><td>Details</td><td>Model, volledige DNS-naam en de diensten die het apparaat aanbiedt.</td></tr>
 </table>
-<p>Scan alleen netwerken die u beheert of mag onderzoeken: sommige beveiligingssystemen melden een scan van het hele subnet. Gastnetwerken en veel bedrijfsnetwerken schermen clients van elkaar af; dan verschijnen alleen de router en uw eigen computer.</p>
+<p>Scan alleen netwerken die je beheert of mag onderzoeken: sommige beveiligingssystemen melden een scan van het hele subnet. Gastnetwerken en veel bedrijfsnetwerken schermen clients van elkaar af; dan verschijnen alleen de router en je eigen computer.</p>
 
 <h2><a name="ch-channels">9. Kanalen: een vrij kanaal vinden</a></h2>
 <p>Een grafiek van het spectrum, zoals in een wifi-analyzer-app. Elk netwerk is een vorm: de breedte is de kanaalbreedte, de hoogte het signaal. Elke SSID heeft een eigen kleur en de naam staat één keer per kanaal.</p>
 <ul>
-<li><b>Band</b>: 2,4, 5 of 6 GHz, met het aantal netwerken per band. Zolang u niets kiest, ziet u de band van uw huidige verbinding.</li>
-<li><b>Plannen voor breedte</b>: de kanaalbreedte die u wilt gebruiken (20, 40, 80 of 160 MHz). In 2,4 GHz is dat altijd 20 MHz.</li>
+<li><b>Band</b>: 2,4, 5 of 6 GHz, met het aantal netwerken per band. Zolang je niets kiest, zie je de band van je huidige verbinding.</li>
+<li><b>Plannen voor breedte</b>: de kanaalbreedte die je wilt gebruiken (20, 40, 80 of 160 MHz). In 2,4 GHz is dat altijd 20 MHz.</li>
 <li><b>Markeren</b>: toont één SSID in kleur en de rest gedimd.</li>
 <li><b>Verborgen netwerken tonen</b>: tekent ook netwerken zonder naam.</li>
 <li>Houd de muis boven een vorm voor SSID, BSSID, kanaal, breedte en signaal.</li>
@@ -180,6 +182,7 @@
 <li>In 2,4 GHz tellen alleen de kanalen 1, 6 en 11 mee, omdat de andere daarmee overlappen.</li>
 <li>In 5 en 6 GHz tellen alleen correct uitgelijnde blokken van 40, 80 en 160 MHz mee. Bij 20 MHz in 6 GHz worden alleen de preferred scanning channels (PSC) aangeboden.</li>
 <li>De kanalen 52 tot en met 144 zijn gemarkeerd als <b>DFS</b>: een access point moet daar tot een minuut naar radar luisteren voordat het mag zenden, en moet uitwijken als het radar hoort.</li>
+<li>Tussen de kanalen 64 en 100 toont het spectrum een rood gearceerd bereik <b>Niet beschikbaar</b>: 5350–5470 MHz is gereserveerd voor radar en luchtvaart, dus daar bestaat geen wifikanaal. Wijs het aan voor de uitleg.</li>
 </ul>
 
 <p><b>Kanaalbeoordeling</b>, de tabel naast de grafiek, toont elk kanaal (of kanaalblok) dat het advies bekijkt, op kanaalvolgorde. Klik op een kolomkop om anders te sorteren.</p>
@@ -189,51 +192,52 @@
 <li><b>Access points</b>: hoeveel access points het kanaal overlappen, ook zwakke.</li>
 <li><b>Storing</b>: het signaal van die access points opgeteld, gewogen naar hoeveel ze overlappen, of <i>vrij</i>.</li>
 </ul>
-<p>Uw eigen access point telt ook mee: het kanaal waarop het staat krijgt meestal weinig sterren. Kijk naar de andere access points op dat kanaal om te beslissen of verhuizen de moeite waard is.</p>
+<p>Je eigen access point telt ook mee: het kanaal waarop het staat krijgt meestal weinig sterren. Kijk naar de andere access points op dat kanaal om te beslissen of verhuizen de moeite waard is.</p>
 
 <h2><a name="ch-timegraph">10. Tijdgrafiek: signaal in de tijd</a></h2>
-<p>Een lijn per access point met het signaal over de laatste minuten, zoals de tijdgrafiek van een wifi-analyse-app. Zo ziet u of een signaal stabiel is of springt, bijvoorbeeld terwijl u rondloopt of het access point verplaatst.</p>
+<p>Een lijn per access point met het signaal over de laatste minuten, zoals de tijdgrafiek van een wifi-analyse-app. Zo zie je of een signaal stabiel is of springt, bijvoorbeeld terwijl je rondloopt of het access point verplaatst.</p>
 <ul>
-<li><b>Band</b>: 2,4, 5 of 6 GHz, met het aantal geziene access points per band. Tot u zelf kiest, staat de band van uw huidige verbinding ingesteld.</li>
+<li><b>Band</b>: 2,4, 5 of 6 GHz, met het aantal geziene access points per band. Tot je zelf kiest, staat de band van je huidige verbinding ingesteld.</li>
 <li><b>Tijdvak</b>: 1, 5 of 15 minuten, of een uur. SignalSquirrel bewaart een uur geschiedenis.</li>
 <li><b>Verborgen netwerken tonen</b>: tekent ook netwerken zonder naam.</li>
-<li><b>Pauzeren</b>: stopt het scannen en zet de grafiek stil, zodat u hem rustig kunt bekijken. <b>Hervatten</b> gaat verder; punten van scans die intussen zijn gedaan (bijvoorbeeld met <i>Doorlopend scannen</i>) blijven bewaard.</li>
+<li><b>Pauzeren</b>: stopt het scannen en zet de grafiek stil, zodat je hem rustig kunt bekijken. <b>Hervatten</b> gaat verder; punten van scans die intussen zijn gedaan (bijvoorbeeld met <i>Doorlopend scannen</i>) blijven bewaard.</li>
 <li><b>Wissen</b>: begint de grafiek opnieuw.</li>
 </ul>
-<p>Zo leest u hem:</p>
+<p>Zo lees je hem:</p>
 <ul>
 <li>Elke SSID heeft een eigen kleur, dezelfde als op de pagina Kanalen zolang dezelfde netwerken te zien zijn. Meerdere access points met dezelfde naam delen de kleur en hebben elk een eigen streeppatroon; de legenda toont dan ook het kanaal en het einde van de BSSID.</li>
-<li>Uw huidige verbinding is dikker getekend en staat vet in de legenda.</li>
-<li>Klik op een regel in de legenda om die lijn uit te lichten; klik er nog eens op, of ergens in de grafiek, om weer alle lijnen te zien.</li>
+<li>Je huidige verbinding is dikker getekend en staat vet in de legenda.</li>
+<li>Klik op een regel in de legenda om die lijn uit te lichten; klik er nog eens op, of ergens in de grafiek, om weer alle lijnen te zien. Met het toetsenbord: ga met Tab naar de grafiek, dan licht je met de pijltjestoetsen de ene na de andere lijn uit en zie je met Escape weer alle lijnen.</li>
 <li>Beweeg over een lijn voor SSID, BSSID, kanaal, signaal en hoe lang geleden het gemeten is.</li>
 <li>Een onderbreking betekent dat het access point langer dan 45 seconden niet gezien is. Een losse stip is een access point dat maar in één scan voorkwam.</li>
-<li>Er worden hoogstens 48 lijnen getekend: de sterkste, plus uw eigen verbinding en de gemarkeerde lijn. De legenda telt de overige. Bij heel veel netwerken (bijvoorbeeld een vloed van nepbeacons) bewaart SignalSquirrel per band de 256 access points die het laatst gezien zijn.</li>
+<li>Er worden hoogstens 48 lijnen getekend: de sterkste, plus je eigen verbinding en de gemarkeerde lijn. De legenda telt de overige. Bij heel veel netwerken (bijvoorbeeld een vloed van nepbeacons) bewaart SignalSquirrel per band de 256 access points die het laatst gezien zijn.</li>
 </ul>
-<p><b>Scannen.</b> Zolang deze pagina zichtbaar is en niet gepauzeerd, scant SignalSquirrel elke 5 seconden. Dat stopt zolang het venster geminimaliseerd is en tijdens een snelheidstest. Elke scan haalt de adapter kort van zijn kanaal, dus uw verbinding kan intussen iets trager zijn. Op andere pagina's scant hij alleen als u daarom vraagt of met <i>Doorlopend scannen</i>, en ook elk van die scans voegt een punt toe. Wisselt u van interface, dan begint de grafiek opnieuw.</p>
+<p><b>Scannen.</b> Zolang deze pagina zichtbaar is en niet gepauzeerd, scant SignalSquirrel elke 5 seconden. Dat stopt zolang het venster geminimaliseerd is en tijdens een snelheidstest. Elke scan haalt de adapter kort van zijn kanaal, dus je verbinding kan intussen iets trager zijn. Op andere pagina's scant hij alleen als je daarom vraagt of met <i>Doorlopend scannen</i>, en ook elk van die scans voegt een punt toe. Wissel je van interface, dan begint de grafiek opnieuw.</p>
 
 <h2><a name="ch-speedtest">11. Snelheidstest</a></h2>
-<p>Meet download, upload en ping van de verbinding die u gebruikt, en bewaart de resultaten samen met de wifi-verbinding waarop ze gemeten zijn. De test draait alleen als u op <b>Test starten</b> klikt; <b>Stoppen</b> beëindigt hem.</p>
+<p>Meet download, upload en ping van de verbinding die je gebruikt, en bewaart de resultaten samen met de wifi-verbinding waarop ze gemeten zijn. De test draait alleen als je op <b>Test starten</b> klikt; <b>Stoppen</b> beëindigt hem.</p>
 <ul>
-<li><b>Server</b>: <i>Cloudflare (internet)</i> meet uw internetverbinding tegen de dichtstbijzijnde server van Cloudflare (speed.cloudflare.com). Cloudflare ziet uw IP-adres, zoals bij elke website. <i>Eigen LibreSpeed-server</i> gebruikt een <a href="https://github.com/librespeed/speedtest">LibreSpeed</a>-server die u zelf draait; vul het adres van de webpagina in. Een server in uw eigen netwerk meet alleen de wifi-verbinding, zonder de internetverbinding ertussen.</li>
+<li><b>Server</b>: <i>Cloudflare (internet)</i> meet je internetverbinding tegen de dichtstbijzijnde server van Cloudflare (speed.cloudflare.com). Cloudflare ziet je IP-adres, zoals bij elke website. <i>Eigen LibreSpeed-server</i> gebruikt een <a href="https://github.com/librespeed/speedtest">LibreSpeed</a>-server die je zelf draait; vul het adres van de webpagina in. Een server in je eigen netwerk meet alleen de wifi-verbinding, zonder de internetverbinding ertussen.</li>
 <li><b>Hoe er gemeten wordt</b>: eerst tien kleine verzoeken voor de ping (de mediaan) en de jitter (het gemiddelde verschil tussen opeenvolgende pings). De tijd die de server zegt aan een verzoek te hebben besteed, gaat ervan af. Daarna tien seconden download en tien seconden upload over vier verbindingen tegelijk. De eerste twee seconden, of het eerste vijfde deel van de datalimiet (zie hieronder) als dat eerder is, tellen niet mee, omdat de verbinding dan nog op snelheid komt.</li>
-<li><b>Te veel tests</b>: Cloudflare beperkt hoe vaak één adres kan testen. De test mislukt dan met HTTP-status 429; wacht een paar minuten. SignalSquirrel stuurt geen cookies mee, dus een nieuwe test wordt niet aan de vorige gekoppeld.</li>
+<li><b>Te veel tests</b>: Cloudflare beperkt hoeveel één adres kan testen; na ongeveer 5 GB in een uur weigert het tot een uur lang. De test mislukt dan met HTTP-status 429, en <b>Test starten</b> telt de wachttijd af die de server vraagt (5 minuten als hij niets zegt, hoogstens 2 uur). Tot dan kun je die server niet testen, ook niet na een herstart; een andere server kan intussen wel. Vanaf vijf Cloudflare-tests in het afgelopen uur waarschuwt de pagina vetgedrukt. SignalSquirrel stuurt geen cookies mee, dus een nieuwe test wordt niet aan de vorige gekoppeld.</li>
 <li><b>Geen scans tijdens de test</b>: een scan haalt de adapter kort van zijn kanaal en zou het resultaat drukken. <i>Doorlopend scannen</i> en de tijdgrafiek pauzeren zolang de test loopt en gaan daarna verder.</li>
-<li><b>Dataverbruik</b>: elke richting stopt na tien seconden of na 200 MB download en 100 MB upload, wat het eerst komt, dus een test verstuurt hoogstens ongeveer 300 MB. Houd daar rekening mee op een verbinding met een databundel. Cloudflare beperkt ook hoeveel één adres per uur kan testen; gebruik voor veel tests achter elkaar, bijvoorbeeld één per meetplek tijdens een sitesurvey, uw eigen LibreSpeed-server.</li>
-<li><b>Eerdere resultaten</b> toont de laatste 100 tests met tijdstip, de resultaten, de SSID, het kanaal en het signaal bij de start, en <i>Via</i>: de interface waarover het verkeer naar de testserver ging. Houd de muis boven de SSID voor de BSSID. <b>Geschiedenis wissen</b> verwijdert ze.</li>
+<li><b>Dataverbruik</b>: elke richting stopt na tien seconden of na 200 MB download en 100 MB upload, wat het eerst komt, dus een test verstuurt hoogstens ongeveer 300 MB. Houd daar rekening mee op een verbinding met een databundel. Cloudflare beperkt ook hoeveel één adres per uur kan testen; gebruik voor veel tests achter elkaar, bijvoorbeeld één per meetplek tijdens een sitesurvey, je eigen LibreSpeed-server.</li>
+<li><b>Eerdere resultaten</b> toont de laatste 100 tests met tijdstip, de resultaten, de SSID, het kanaal en het signaal bij de start, en <i>Via</i>: de interface waarover het verkeer naar de testserver ging. Houd de muis boven de SSID voor de BSSID. <b>Als CSV exporteren</b> bewaart ze voor een spreadsheet, net als <i>Bestand &gt; Exporteren &gt; Snelheidstesthistorie als CSV exporteren</i>; <b>Geschiedenis wissen</b> verwijdert ze.</li>
 </ul>
-<p><b>Kabel en wifi tegelijk.</b> De test gebruikt de verbinding die uw computer voor internet gebruikt. Is dat niet de wifi-adapter, bijvoorbeeld omdat er een netwerkkabel in zit, dan staat dat vetgedrukt op de pagina en toont <i>Via</i> de andere interface. Bij een eigen server wordt dat bij de start van de test gecontroleerd, omdat de route naar een server op uw eigen netwerk kan afwijken van de route naar internet. Trek de kabel eruit of verbreek die verbinding om de wifi te meten.</p>
-<p><b>Het resultaat lezen.</b> Vergelijk de download met de zend- en ontvangstsnelheid in de statusbalk: een snelheidstest haalt meestal hooguit de helft tot twee derde van de linksnelheid. Veel lager bij een goed signaal wijst op een druk kanaal (zie <a href="#ch-channels">Kanalen</a>) of op de internetverbinding; test tegen een server in uw eigen netwerk om die twee uit elkaar te houden.</p>
+<p><b>Een snelheidstest tijdens een sitesurvey.</b> Gebruik voor een test op elke meetplek je eigen LibreSpeed-server in plaats van Cloudflare. In je eigen netwerk meet die alleen de wifi, zonder de internetverbinding, en hij kent geen limiet. Draai hem op een computer die met een kabel is aangesloten, bijvoorbeeld met het Docker-image van LibreSpeed in standalone-modus of met de bestanden op een webserver met PHP (zie de <a href="https://github.com/librespeed/speedtest">documentatie van LibreSpeed</a>). Kies <i>Eigen LibreSpeed-server</i> en vul het adres van de webpagina in, bijvoorbeeld <code>http://192.168.1.10:8080/</code>; SignalSquirrel gebruikt de scripts in <code>backend/</code> daaronder.</p>
+<p><b>Kabel en wifi tegelijk.</b> De test gebruikt de verbinding die je computer voor internet gebruikt. Is dat niet de wifi-adapter, bijvoorbeeld omdat er een netwerkkabel in zit, dan staat dat vetgedrukt op de pagina en toont <i>Via</i> de andere interface. Bij een eigen server wordt dat bij de start van de test gecontroleerd, omdat de route naar een server op je eigen netwerk kan afwijken van de route naar internet. Trek de kabel eruit of verbreek die verbinding om de wifi te meten.</p>
+<p><b>Het resultaat lezen.</b> Vergelijk de download met de zend- en ontvangstsnelheid in de statusbalk: een snelheidstest haalt meestal hooguit de helft tot twee derde van de linksnelheid. Veel lager bij een goed signaal wijst op een druk kanaal (zie <a href="#ch-channels">Kanalen</a>) of op de internetverbinding; test tegen een server in je eigen netwerk om die twee uit elkaar te houden.</p>
 
 <h2><a name="ch-roaming">12. Roaming</a></h2>
 <p>Bovenaan een samenvatting van de huidige verbinding: SSID, BSSID, signaal en gemiddeld signaal, zend- en ontvangstsnelheid, herhalingen, mislukte verzendingen, gemiste beacons, en of het huidige access point 802.11k, v en r ondersteunt.</p>
-<h3><a name="ch-chart">8.1 De signaalgrafiek</a></h3>
+<h3><a name="ch-chart">12.1 De signaalgrafiek</a></h3>
 <ul>
-<li>De lijn is het signaal van uw verbinding in de tijd. Ze wordt onderbroken als u van access point wisselt of de verbinding kwijtraakt.</li>
+<li>De lijn is het signaal van je verbinding in de tijd. Ze wordt onderbroken als je van access point wisselt of de verbinding kwijtraakt.</li>
 <li>De gekleurde banden tonen de kwaliteit: groen boven -67 dBm, geel tot -70, oranje tot -80, rood daaronder.</li>
 <li>Gestreepte verticale lijnen markeren roams: in de accentkleur als ze gelukt zijn, oranje bij een harde roam, rood als ze mislukt zijn.</li>
 <li>Kies hoeveel tijd de grafiek toont met <i>Beeld &gt; Tijdspanne grafiek</i>: 1, 5 of 15 minuten of 1 uur. De laatste vier uur worden bewaard.</li>
 </ul>
-<h3><a name="ch-roams">8.2 De lijst Roams</a></h3>
+<h3><a name="ch-roams">12.2 De lijst Roams</a></h3>
 <table width="100%" border="1" cellspacing="0" cellpadding="4" style="border-collapse: collapse; border-color: #8c8c8c;">
 <tr><th>Kolom</th><th>Betekenis</th></tr>
 <tr><td>Tijd</td><td>Wanneer de roam plaatsvond. Het icoon is groen bij een goede roam, een waarschuwing bij een harde of trage roam (boven 100 ms), rood bij een mislukte.</td></tr>
@@ -244,15 +248,15 @@
 <tr><td>Signaal vooraf, Signaal achteraf</td><td>Het laatste signaal van het oude access point en het eerste van het nieuwe.</td></tr>
 <tr><td>Opmerkingen</td><td>Extra informatie, zoals een time-out of een weigeringsstatus.</td></tr>
 </table>
-<h3><a name="ch-events">8.3 MLME-gebeurtenissen</a></h3>
-<p>De ruwe gebeurtenissen uit de kernel, voor als u precies wilt zien wat er gebeurde: Authenticeren, Associëren, Verbinden, Roam, Verbreken, Deauthenticeren, Disassociëren, Poort geautoriseerd en Kanaalwissel, met de BSSID en details zoals het algoritme, de status- of redencode en of het access point het initiatief nam.</p>
-<h3><a name="ch-detection">8.4 Hoe roams worden herkend</a></h3>
+<h3><a name="ch-events">12.3 MLME-gebeurtenissen</a></h3>
+<p>De ruwe gebeurtenissen uit de kernel, voor als je precies wilt zien wat er gebeurde: Authenticeren, Associëren, Verbinden, Roam, Verbreken, Deauthenticeren, Disassociëren, Poort geautoriseerd en Kanaalwissel, met de BSSID en details zoals het algoritme, de status- of redencode en of het access point het initiatief nam.</p>
+<h3><a name="ch-detection">12.4 Hoe roams worden herkend</a></h3>
 <ul>
 <li>SignalSquirrel luistert naar de draadloze gebeurtenissen van de kernel en leest de verbinding twee keer per seconde uit. Meldt een driver geen gebeurtenissen, dan wordt een wisseling van BSSID toch opgemerkt door dat uitlezen, en staat dat bij de roam vermeld.</li>
 <li>Een <b>harde roam</b> is een roam waarbij de verbinding wegviel (deauthenticatie of disassociatie door het access point, of een verloren link) voordat de client met het volgende access point verbond.</li>
 <li>Verlaat Linux zelf het oude access point op weg naar een nieuw, dan is dat een gewone roam, zolang de nieuwe verbinding binnen een seconde volgt.</li>
 <li>Een roam <b>mislukt</b> als de associatie wordt geweigerd of als er binnen 15 seconden geen associatie lukt.</li>
-<li>Een waarschuwing voor een <b>sticky client</b> verschijnt als uw verbinding tien seconden op -72 dBm of zwakker zat, terwijl een scan van minder dan een minuut oud een ander access point van hetzelfde netwerk zag dat minstens 8 dB sterker was. Hooguit één waarschuwing per minuut.</li>
+<li>Een waarschuwing voor een <b>sticky client</b> verschijnt als je verbinding tien seconden op -72 dBm of zwakker zat, terwijl een scan van minder dan een minuut oud een ander access point van hetzelfde netwerk zag dat minstens 8 dB sterker was. Hooguit één waarschuwing per minuut.</li>
 <li><b>Roaminglogboek wissen</b> maakt de grafiek, de lijsten Roams en MLME-gebeurtenissen en de sticky-clientwaarschuwingen leeg. Roaminggegevens worden niet in het surveybestand opgeslagen; exporteer ze als CSV om ze te bewaren.</li>
 </ul>
 
@@ -280,48 +284,51 @@
 <ul>
 <li>Een survey wordt opgeslagen als <b>.ssq</b>-bestand: de plattegrond, elk meetpunt en de gegevens van elk gezien access point. Dubbelklikken op een .ssq-bestand opent het in SignalSquirrel.</li>
 <li>Surveys van oudere versies worden bij het openen omgezet. Een bestand dat met een nieuwere versie is opgeslagen, wordt geweigerd, zodat er niets verloren gaat.</li>
-<li>Sluit u af, begint u een nieuwe survey of opent u een andere terwijl er niet-opgeslagen wijzigingen zijn, dan vraagt SignalSquirrel of die opgeslagen moeten worden.</li>
+<li>Sluit je af, begin je een nieuwe survey of open je een andere terwijl er niet-opgeslagen wijzigingen zijn, dan vraagt SignalSquirrel of die opgeslagen moeten worden.</li>
+<li>Bij opslaan gaat ook het laatste uur van de <a href="#ch-timegraph">Tijdgrafiek</a> mee. Open je de survey later, dan toont de Tijdgrafiek dat uur, gepauzeerd, met het einde aan de rechterkant; met <i>Hervatten</i> ga je verder met live metingen. Alleen een nieuwe tijdgrafiek telt niet als niet-opgeslagen wijziging.</li>
 <li><b>Heatmap als afbeelding exporteren</b>: een PNG van de plattegrond met de heatmap, de markeringen en een legenda rechtsonder, precies zoals nu getoond.</li>
 <li><b>Metingen als CSV exporteren</b>: één regel per access point per meetpunt, met de kolommen point, x, y (in pixels van de plattegrond), time, ssid, bssid, frequency_mhz, channel, signal_dbm en associated.</li>
 <li><b>Roaminglogboek als CSV exporteren</b>: één regel per roam, met time, from_bssid, to_bssid, auth_algorithm, duration_ms, authorized_ms, signal_before_dbm, signal_after_dbm, success, hard_roam, status, reason en note.</li>
+<li><b>Snelheidstesthistorie als CSV exporteren</b>: één regel per snelheidstest, nieuwste eerst, met time, server, download_mbps, upload_mbps, ping_ms, jitter_ms, interface, ssid, bssid, channel, signal_dbm en via. Een mislukte test heeft lege resultaten.</li>
 </ul>
 
 <h2><a name="ch-menus">15. Alle menu-opdrachten</a></h2>
-<h3><a name="ch-menu-file">11.1 Bestand</a></h3>
+<h3><a name="ch-menu-file">15.1 Bestand</a></h3>
 <ul>
 <li><a name="action-file_new"><b>Nieuw</b></a> (Ctrl+N): begint een lege survey.</li>
 <li><a name="action-file_open"><b>Openen</b></a> (Ctrl+O): opent een .ssq-survey.</li>
 <li><a name="action-load_floorplan"><b>Plattegrond laden</b></a> (Ctrl+Shift+I): laadt of vervangt de afbeelding van de plattegrond.</li>
 <li><a name="action-file_save"><b>Opslaan</b></a> (Ctrl+S) en <a name="action-file_save_as"><b>Opslaan als</b></a> (Ctrl+Shift+S): slaan de survey op.</li>
-<li><b>Exporteren</b>: <a name="action-export_heatmap"><b>Heatmap als afbeelding exporteren</b></a>, <a name="action-export_points"><b>Metingen als CSV exporteren</b></a> en <a name="action-export_roaming"><b>Roaminglogboek als CSV exporteren</b></a>, zie <a href="#ch-files">Bestanden en exporteren</a>.</li>
+<li><b>Exporteren</b>: <a name="action-export_heatmap"><b>Heatmap als afbeelding exporteren</b></a>, <a name="action-export_points"><b>Metingen als CSV exporteren</b></a> , <a name="action-export_roaming"><b>Roaminglogboek als CSV exporteren</b></a> en <a name="action-export_speedtests"><b>Snelheidstesthistorie als CSV exporteren</b></a>, zie <a href="#ch-files">Bestanden en exporteren</a>.</li>
 <li><a name="action-file_quit"><b>Afsluiten</b></a> (Ctrl+Q): sluit SignalSquirrel.</li>
 </ul>
-<h3><a name="ch-menu-view">11.2 Beeld</a></h3>
+<h3><a name="ch-menu-view">15.2 Beeld</a></h3>
 <ul>
+<li><a name="action-next_page"><b>Volgende pagina</b></a> (Ctrl+PageDown) en <a name="action-previous_page"><b>Vorige pagina</b></a> (Ctrl+PageUp): naar het volgende of vorige tabblad.</li>
 <li><a name="action-view_actual_size"><b>Zoomen naar actuele grootte</b></a> (Ctrl+0), <a name="action-view_fit_to_page"><b>Passend in pagina</b></a>, <a name="action-view_zoom_in"><b>Inzoomen</b></a> (Ctrl++) en <a name="action-view_zoom_out"><b>Uitzoomen</b></a> (Ctrl+-): zoomen op de plattegrond.</li>
 <li><a name="action-show_heatmap_panel"><b>Heatmappaneel tonen</b></a> en <a name="action-show_points_panel"><b>Meetpuntenpaneel tonen</b></a>: tonen of verbergen de panelen.</li>
 <li><a name="action-chart_window"><b>Tijdspanne grafiek</b></a>: 1, 5 of 15 minuten of 1 uur geschiedenis in de signaalgrafiek.</li>
 </ul>
-<h3><a name="ch-menu-survey">11.3 Survey</a></h3>
+<h3><a name="ch-menu-survey">15.3 Survey</a></h3>
 <ul>
 <li><a name="action-interface"><b>Interface</b></a>: de draadloze interface die wordt gescand en gevolgd.</li>
 <li><a name="action-scan_now"><b>Nu scannen</b></a> (F5) en <a name="action-auto_scan"><b>Doorlopend scannen</b></a> (elke 15 seconden).</li>
 <li><a name="action-measure_mode"><b>Meetmodus</b></a> (M): een klik op de plattegrond doet een meting.</li>
 <li><a name="action-delete_point"><b>Meetpunt verwijderen</b></a> (Del): verwijdert het geselecteerde punt.</li>
 </ul>
-<h3><a name="ch-menu-roaming">11.4 Roaming</a></h3>
+<h3><a name="ch-menu-roaming">15.4 Roaming</a></h3>
 <ul>
 <li><a name="action-clear_roaming"><b>Roaminglogboek wissen</b></a>: begint de roamingregistratie opnieuw.</li>
 <li><b>Roaminglogboek als CSV exporteren</b>: dezelfde opdracht als in het menu Bestand.</li>
 </ul>
-<h3><a name="ch-menu-settings">11.5 Instellingen</a></h3>
+<h3><a name="ch-menu-settings">15.5 Instellingen</a></h3>
 <ul>
 <li><a name="action-options_language"><b>Taal</b></a>: Systeemstandaard, English of Nederlands, zie <a href="#ch-settings">Instellingen en taal</a>.</li>
 <li><b>Werkbalk tonen</b> en <a name="action-options_show_statusbar"><b>Statusbalk tonen</b></a>: tonen of verbergen deze balken.</li>
 <li><a name="action-options_configure_keybinding"><b>Sneltoetsen configureren</b></a> (Ctrl+Alt+,): wijzig de sneltoets van elke opdracht.</li>
 <li><a name="action-options_configure_toolbars"><b>Werkbalken configureren</b></a>: kies welke opdrachten in de werkbalk staan.</li>
 </ul>
-<h3><a name="ch-menu-help">11.6 Help</a></h3>
+<h3><a name="ch-menu-help">15.6 Help</a></h3>
 <ul>
 <li><a name="action-help_contents"><b>SignalSquirrel-handboek</b></a> (F1): dit handboek.</li>
 <li><a name="action-open_kcommand_bar"><b>Actie zoeken</b></a> (Ctrl+Alt+I): typ een deel van de naam van een opdracht en voer die uit, zonder in de menu's te zoeken.</li>
@@ -331,8 +338,8 @@
 
 <h2><a name="ch-settings">16. Instellingen en taal</a></h2>
 <ul>
-<li><b>Taal</b>: kies <i>Systeemstandaard</i> om de taal van uw bureaublad te volgen, of gebruik altijd <i>English</i> of <i>Nederlands</i>. SignalSquirrel start dan opnieuw, zodat elk deel van het venster, ook de menu's, de dialoogvensters en dit handboek, de nieuwe taal gebruikt. De geopende survey wordt opnieuw geopend; naar niet-opgeslagen wijzigingen wordt eerst gevraagd. Kies <i>Later</i> om bij de volgende start te wisselen.</li>
-<li>Getal- en datumnotaties blijven de regionale instellingen van uw bureaublad volgen.</li>
+<li><b>Taal</b>: kies <i>Systeemstandaard</i> om de taal van je bureaublad te volgen, of gebruik altijd <i>English</i> of <i>Nederlands</i>. SignalSquirrel start dan opnieuw, zodat elk deel van het venster, ook de menu's, de dialoogvensters en dit handboek, de nieuwe taal gebruikt. De geopende survey wordt opnieuw geopend; naar niet-opgeslagen wijzigingen wordt eerst gevraagd. Kies <i>Later</i> om bij de volgende start te wisselen.</li>
+<li>Getal- en datumnotaties blijven de regionale instellingen van je bureaublad volgen.</li>
 <li>De venstergrootte, de positie van de panelen, de werkbalk en de gekozen interface worden onthouden.</li>
 </ul>
 

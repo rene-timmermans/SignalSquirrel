@@ -4,17 +4,103 @@
 #include "testhelpers.h"
 
 #include <QBuffer>
+#include <QColor>
+#include <QDir>
 #include <QJsonArray>
 #include <QJsonDocument>
 #include <QJsonObject>
 #include <QSignalSpy>
 #include <QTemporaryDir>
 #include <QTest>
+#include <QTimeZone>
 
 class SurveyTest : public QObject
 {
     Q_OBJECT
 private Q_SLOTS:
+    void timeGraphIsSavedWithTheSurvey()
+    {
+        // The Time Graph goes with the survey, is no change of its own, and
+        // a hostile file cannot put more in it than a live hour holds.
+        Survey survey;
+        QSignalSpy changed(&survey, &Survey::changed);
+        SignalHistory::Series s;
+        s.bssid = QStringLiteral("02:00:00:00:00:01");
+        s.ssid = QStringLiteral("Office");
+        s.channel = 36;
+        s.band = Band::Band5;
+        s.associated = true;
+        s.points = {{-60000, -58}, {-30000, -61.5}, {0, -60}};
+        const QDateTime end(QDate(2026, 12, 9), QTime(11, 30), QTimeZone::UTC);
+        survey.setTimeGraph({s}, end);
+        QVERIFY(!survey.isModified());
+        QCOMPARE(changed.size(), 0);
+
+        Survey reopened;
+        QVERIFY(reopened.loadFromData(survey.saveToData(), nullptr));
+        QCOMPARE(reopened.timeGraph().size(), 1);
+        const auto &r = reopened.timeGraph().first();
+        QCOMPARE(r.bssid, s.bssid);
+        QCOMPARE(r.ssid, s.ssid);
+        QCOMPARE(r.channel, 36);
+        QCOMPARE(r.band, Band::Band5);
+        QVERIFY(r.associated);
+        QCOMPARE(r.points.size(), 3);
+        QCOMPARE(r.points.at(1).timestampMs, -30000);
+        QCOMPARE(r.points.at(1).signalDbm, -61.5);
+        QCOMPARE(reopened.timeGraphEnd(), end.toLocalTime());
+
+        // Without one, nothing is written; a cleared survey has none.
+        Survey plain;
+        QVERIFY(!QJsonDocument::fromJson(plain.saveToData()).object().contains(QStringLiteral("timeGraph")));
+        reopened.clear();
+        QVERIFY(reopened.timeGraph().isEmpty());
+
+        // Hostile: bad bands, channels, times out of the hour or out of order,
+        // implausible signals, and far too many series and points.
+        QJsonArray series;
+        QJsonArray many;
+        for (int i = 0; i < 9000; ++i) {
+            many.append(-3600000 + i * 100);
+            many.append(-60);
+        }
+        series.append(QJsonObject{{QStringLiteral("bssid"), QStringLiteral("02:00:00:00:00:02")},
+                                  {QStringLiteral("channel"), 1},
+                                  {QStringLiteral("band"), QStringLiteral("2.4")},
+                                  {QStringLiteral("points"), many}});
+        series.append(QJsonObject{{QStringLiteral("bssid"), QStringLiteral("02:00:00:00:00:03")},
+                                  {QStringLiteral("channel"), 1},
+                                  {QStringLiteral("band"), QStringLiteral("60")},
+                                  {QStringLiteral("points"), QJsonArray{0, -50}}});
+        series.append(QJsonObject{{QStringLiteral("bssid"), QStringLiteral("02:00:00:00:00:04")},
+                                  {QStringLiteral("channel"), 9999},
+                                  {QStringLiteral("band"), QStringLiteral("5")},
+                                  {QStringLiteral("points"), QJsonArray{0, -50}}});
+        series.append(
+            QJsonObject{{QStringLiteral("bssid"), QStringLiteral("02:00:00:00:00:05")},
+                        {QStringLiteral("channel"), 6},
+                        {QStringLiteral("band"), QStringLiteral("2.4")},
+                        {QStringLiteral("points"), QJsonArray{5000, -50, -4000000, -50, -2000, 1e300, -3000, -70, -3000, -71, -4000, -72, -1000, -73, 0}}});
+        for (int i = 0; i < 1000; ++i) {
+            series.append(QJsonObject{{QStringLiteral("bssid"), QStringLiteral("x%1").arg(i)},
+                                      {QStringLiteral("channel"), 1},
+                                      {QStringLiteral("band"), QStringLiteral("2.4")},
+                                      {QStringLiteral("points"), QJsonArray{0, -80}}});
+        }
+        QJsonObject root = QJsonDocument::fromJson(plain.saveToData()).object();
+        root[QStringLiteral("timeGraph")] = QJsonObject{{QStringLiteral("end"), QStringLiteral("garbage")}, {QStringLiteral("series"), series}};
+        Survey hostile;
+        QVERIFY(hostile.loadFromData(QJsonDocument(root).toJson(), nullptr));
+        QCOMPARE(hostile.timeGraph().size(), 3 * SignalHistory::MaxSeriesPerBand);
+        QCOMPARE(hostile.timeGraph().at(0).points.size(), 7200);
+        const auto &odd = hostile.timeGraph().at(1);
+        QCOMPARE(odd.bssid, QStringLiteral("02:00:00:00:00:05"));
+        QCOMPARE(odd.points.size(), 2); // -3000 and -1000; the rest is out of range, implausible or out of order
+        QCOMPARE(odd.points.at(0).timestampMs, -3000);
+        QCOMPARE(odd.points.at(1).timestampMs, -1000);
+        QVERIFY(!hostile.timeGraphEnd().isValid());
+    }
+
     void saveNameGetsItsExtension()
     {
         // Review B6 and N13: the extension is added to a name with a dot, and
@@ -140,6 +226,82 @@ private Q_SLOTS:
         Survey legacy;
         QVERIFY2(legacy.loadFromData(QJsonDocument(root).toJson(), &error), qPrintable(error));
         QCOMPARE(legacy.points().first().time, QDateTime(QDate(2026, 6, 1), QTime(12, 30)));
+    }
+
+    void everyPublishedFormatOpens_data()
+    {
+        QTest::addColumn<QString>("version");
+        // The survey written by every published release (data/surveys/README.md).
+        const QStringList versions{QStringLiteral("0.2.0"),
+                                   QStringLiteral("0.2.1"),
+                                   QStringLiteral("0.3.0"),
+                                   QStringLiteral("0.3.1"),
+                                   QStringLiteral("0.4.0"),
+                                   QStringLiteral("0.4.1"),
+                                   QStringLiteral("0.4.2"),
+                                   QStringLiteral("0.4.3"),
+                                   QStringLiteral("0.5.0"),
+                                   QStringLiteral("0.5.1")};
+        for (const QString &v : versions) {
+            QTest::newRow(qPrintable(v)) << v;
+        }
+        // Every file in the folder is in the list above.
+        const QDir dir(QFINDTESTDATA("data/surveys"));
+        for (const QString &file : dir.entryList({QStringLiteral("*.ssq")})) {
+            const QString version = file.mid(7).chopped(4);
+            QVERIFY2(versions.contains(version), qPrintable(file));
+        }
+    }
+
+    void everyPublishedFormatOpens()
+    {
+        // SignalSquirrel 1.x promises that a survey of any earlier version
+        // opens with the same content.
+        QFETCH(QString, version);
+        const QString path = QFINDTESTDATA(QStringLiteral("data/surveys/survey-%1.ssq").arg(version));
+        QVERIFY2(!path.isEmpty(), qPrintable(version));
+        Survey survey;
+        QString error;
+        QVERIFY2(survey.load(path, &error), qPrintable(error));
+        QCOMPARE(survey.name(), QStringLiteral("Office, second floor"));
+        QCOMPARE(survey.scale(), 12.5);
+        QCOMPARE(survey.floorPlan().size(), QSize(64, 48));
+        QCOMPARE(QColor(survey.floorPlan().pixel(10, 20)), QColor(40, 100, 200));
+        QCOMPARE(survey.points().size(), 3);
+        const double strongest[] = {-48, -63, -77};
+        const double hidden[] = {-71, -80, -66};
+        for (int i = 0; i < 3; ++i) {
+            const MeasurementPoint &p = survey.points().at(i);
+            QCOMPARE(p.pos, QPointF(10 + 20 * i, 12 + 10 * i));
+            QCOMPARE(p.samples.size(), 2);
+            QCOMPARE(p.linkBssid, QStringLiteral("02:00:00:00:00:01"));
+            QCOMPARE(p.linkSignalDbm, strongest[i]);
+            QCOMPARE(p.linkTxBitrateMbps, 864.5);
+            QVERIFY(p.time.isValid());
+            for (const SurveySample &sample : p.samples) {
+                QCOMPARE(sample.signalDbm, sample.ssid.isEmpty() ? hidden[i] : strongest[i]);
+            }
+        }
+        const BssInfo office = survey.catalogue().value(QStringLiteral("02:00:00:00:00:01"));
+        QCOMPARE(office.ssid, QStringLiteral("Office"));
+        QCOMPARE(office.channel, 36);
+        QCOMPARE(office.widthMhz, 80);
+        QCOMPARE(office.mobilityDomain, 0xa1b2);
+        QVERIFY(office.ft());
+        QVERIFY(office.rrmNeighborReport && office.btm);
+        QCOMPARE(office.akms, (QStringList{QStringLiteral("SAE"), QStringLiteral("FT-SAE")}));
+        QCOMPARE(office.stationCount, 7);
+        QCOMPARE(office.channelUtilization, 23);
+        const BssInfo other = survey.catalogue().value(QStringLiteral("02:00:00:00:00:02"));
+        QVERIFY(other.ssid.isEmpty());
+        QCOMPARE(other.channel, 6);
+        QVERIFY(!survey.isModified());
+
+        // Saved again by this version, it reads back the same.
+        Survey again;
+        QVERIFY(again.loadFromData(survey.saveToData(), &error));
+        QCOMPARE(again.points().size(), 3);
+        QCOMPARE(again.catalogue().value(QStringLiteral("02:00:00:00:00:01")).mobilityDomain, 0xa1b2);
     }
 
     void version1MobilityDomainIsConverted()

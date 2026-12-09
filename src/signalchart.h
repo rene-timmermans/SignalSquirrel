@@ -14,6 +14,9 @@ public:
 
     void setWindowSeconds(int seconds);
     int windowSeconds() const;
+    // What a screen reader says: the latest signal, its range in the window
+    // and the number of roams.
+    QString accessibleSummary() const;
 
     QSize sizeHint() const override;
     QSize minimumSizeHint() const override;
@@ -22,6 +25,7 @@ protected:
     void paintEvent(QPaintEvent *event) override;
 
 private:
+    void updateAccessible();
     const RoamingMonitor *m_monitor;
     int m_windowSeconds = 300;
 };

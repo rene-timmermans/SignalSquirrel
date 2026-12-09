@@ -58,12 +58,19 @@ gui_acceptance() {
     esac
     app_version > /tmp/ssq-gui/previous-version.txt
     [[ $(app_version) != "$expected" ]]
+    # Settings the previous version keeps; the candidate must read them all.
+    seed_settings
     bash /release/scripts/acceptance/run-x11.sh previous /release/fuzz/seeds/fuzz_survey/full.ssq
     install_candidate "/work/$PACKAGE"
     installed=$(app_version)
     [[ $installed == "$expected" ]]
     sha256sum --check /work/installed-binary.sha256
     bash /release/scripts/acceptance/run-x11.sh upgrade '/tmp/ssq-gui/previous/SSQ previous saved.ssq'
+    runuser -u ssq-test -- env DISPLAY=:91 QT_QPA_PLATFORM=xcb XDG_RUNTIME_DIR=/tmp/ssq-gui/runtime \
+        XDG_CONFIG_HOME=/tmp/ssq-gui/profile/config XDG_STATE_HOME=/tmp/ssq-gui/profile/state \
+        XDG_DATA_HOME=/tmp/ssq-gui/profile/data XDG_CACHE_HOME=/tmp/ssq-gui/profile/cache \
+        SSQ_CHECK_SETTINGS=1 SSQ_DEVICE_SCAN=manual dbus-run-session -- timeout 30 /usr/bin/signalsquirrel \
+        --check-installation > /tmp/ssq-gui/settings.log 2>&1
     for language in en_US nl; do
         runuser -u ssq-test -- env DISPLAY=:91 QT_QPA_PLATFORM=xcb \
             XDG_RUNTIME_DIR=/tmp/ssq-gui/runtime SSQ_CHECK_LANGUAGE="$language" \
@@ -75,6 +82,29 @@ gui_acceptance() {
     tar -C /tmp/ssq-gui --exclude=./runtime -czf /work/gui-evidence.tar.gz .
     kill "$server"
     trap - RETURN
+}
+
+# Settings as the previous version stores them: language, Wi-Fi interface,
+# speed test server and speed test history (1.x keeps them across updates).
+seed_settings() {
+    local profile=/tmp/ssq-gui/profile
+    install -d -o ssq-test -g ssq-test "$profile/config" "$profile/state"
+    runuser -u ssq-test -- tee "$profile/config/signalsquirrelrc" > /dev/null <<'RC'
+[General]
+Interface=wlseed0
+
+[SpeedTest]
+LibreSpeedUrl=http://speedtest.lan:8080/
+Server=1
+RC
+    runuser -u ssq-test -- tee "$profile/config/klanguageoverridesrc" > /dev/null <<'RC'
+[Language]
+signalsquirrel=en_US
+RC
+    runuser -u ssq-test -- tee "$profile/state/signalsquirrelstaterc" > /dev/null <<'RC'
+[SpeedTest]
+History=[{"time":1765280000000,"server":"speedtest.lan","down":512.5,"up":256.25,"ping":3,"jitter":0.4,"iface":"wlseed0","ssid":"Seed","bssid":"02:00:00:00:00:09","channel":36,"signal":-52,"route":"wlseed0"},{"time":1765279000000,"server":"Cloudflare","down":300,"up":120,"ping":12,"jitter":1.5,"iface":"wlseed0","ssid":"Seed","bssid":"02:00:00:00:00:09","channel":36,"signal":-55,"route":"wlseed0"}]
+RC
 }
 
 case "$phase" in

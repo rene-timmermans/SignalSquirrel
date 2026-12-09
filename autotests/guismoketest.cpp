@@ -2,56 +2,78 @@
 // Opens the main window with a survey loaded and visits every page, so crashes
 // in widget code show up under ASan. Optional screenshots for visual review.
 #include "aboutdialog.h"
+#include "channelgraph.h"
 #include "channelrating.h"
 #include "devicescanner.h"
 #include "devicesview.h"
 #include "floorplanview.h"
 #include "handbookwindow.h"
 #include "heatmappanel.h"
+#include "language.h"
 #include "mainwindow.h"
 #include "networkmodel.h"
 #include "nl80211.h"
 #include "scanner.h"
+#include "signalchart.h"
 #include "signalhistory.h"
 #include "speedtestview.h"
 #include "survey.h"
 #include "testhttpserver.h"
 #include "timegraph.h"
+#include "wifitypes.h"
 
 #include <KAboutData>
 #include <KActionCollection>
 #include <KConfigGroup>
 #include <KLocalizedString>
+#include <KMessageWidget>
 #include <KSelectAction>
 #include <KSharedConfig>
 #include <KStandardAction>
+#include <KStandardGuiItem>
 
 #include <NetworkManagerQt/Manager>
 
+#include <QAbstractButton>
+#include <QAbstractScrollArea>
 #include <QAction>
 #include <QApplication>
 #include <QComboBox>
+#include <QDateTime>
 #include <QDir>
 #include <QDockWidget>
 #include <QElapsedTimer>
 #include <QFile>
 #include <QHelpEvent>
 #include <QIcon>
+#include <QJsonArray>
+#include <QJsonDocument>
+#include <QJsonObject>
 #include <QLabel>
 #include <QLineEdit>
+#include <QLineF>
+#include <QPainter>
 #include <QPersistentModelIndex>
 #include <QPixmap>
 #include <QPointer>
 #include <QPushButton>
+#include <QRandomGenerator>
 #include <QSignalSpy>
 #include <QStandardPaths>
+#include <QTabBar>
 #include <QTabWidget>
 #include <QTemporaryDir>
 #include <QTest>
 #include <QTextDocument>
+#include <QTimeZone>
 #include <QTimer>
 #include <QToolButton>
+#include <QToolTip>
+#include <QTreeView>
 #include <QTreeWidget>
+
+#include <cmath>
+#include <tuple>
 
 // Stands in for the Wi-Fi hardware: a scan starts nowhere and ends when the
 // test sends the monitor's "results ready" for the interface. Everything else
@@ -131,6 +153,29 @@ class GuiSmokeTest : public QObject
     // The window with fake hardware; the test changes m_ifaces to plug adapters.
     QList<WifiInterface> m_ifaces;
     FakeScanner *m_scanner = nullptr;
+    // Arguments of the restart after a language change; the test does not start anything.
+    QList<QStringList> m_restarts;
+
+    // Clicks the button with this text in the next modal dialog.
+    static void answerNextDialog(const QString &button)
+    {
+        auto *timer = new QTimer;
+        timer->setInterval(20);
+        QObject::connect(timer, &QTimer::timeout, timer, [timer, button] {
+            QWidget *dialog = QApplication::activeModalWidget();
+            if (!dialog) {
+                return;
+            }
+            for (auto *b : dialog->findChildren<QPushButton *>()) {
+                if (b->text().remove(QLatin1Char('&')) == QString(button).remove(QLatin1Char('&'))) {
+                    timer->deleteLater();
+                    b->click();
+                    return;
+                }
+            }
+        });
+        timer->start();
+    }
 
     MainWindow *fakeWindow()
     {
@@ -142,6 +187,11 @@ class GuiSmokeTest : public QObject
         backend.interfaces = [this](QString *) {
             return m_ifaces;
         };
+        backend.restart = [this](const QStringList &arguments) {
+            m_restarts.append(arguments);
+            return true;
+        };
+        backend.exampleOnFirstStart = false;
         auto *window = new MainWindow(backend);
         window->resize(1200, 800);
         window->show();
@@ -188,6 +238,9 @@ private Q_SLOTS:
         logo.fill(Qt::darkMagenta);
         about.setProgramLogo(QIcon(logo));
         KAboutData::setApplicationData(about);
+        // The example of a first start is tested on its own, in firstStartOpensTheExample().
+        KSharedConfig::openConfig()->group(QStringLiteral("General")).writeEntry("ExampleShown", true);
+        KSharedConfig::openConfig()->sync();
     }
 
     void startsOnNetworks()
@@ -381,6 +434,137 @@ private Q_SLOTS:
         discard(window);
     }
 
+    void languageRestartKeepsUnsavedWork_data()
+    {
+        QTest::addColumn<bool>("save");
+        QTest::newRow("save") << true;
+        QTest::newRow("cancel") << false;
+    }
+
+    void languageRestartKeepsUnsavedWork()
+    {
+        // Review B8: a language change restarts the application; unsaved
+        // changes are saved first when asked, and Cancel keeps the window
+        // and the changes without restarting.
+        QFETCH(bool, save);
+        QTemporaryDir tmp;
+        m_ifaces = {fakeInterface(4100, "wlfake0")};
+        MainWindow *window = fakeWindow();
+        const QString path = writeSurvey(tmp, "a.ssq", 2);
+        QVERIFY(window->openFile(path));
+        finishScan(window, 4100);
+        auto *survey = window->findChild<Survey *>();
+        Q_EMIT window->findChild<FloorPlanView *>()->measureRequested(QPointF(100, 100));
+        m_scanner->results = someResults();
+        finishScan(window, 4100);
+        QCOMPARE(survey->points().size(), 3);
+        QVERIFY(survey->isModified());
+
+        const QString original = Language::current();
+        auto *language = qobject_cast<KSelectAction *>(window->actionCollection()->action(QStringLiteral("options_language")));
+        QVERIFY(language);
+        QAction *other = nullptr;
+        for (QAction *item : language->actions()) {
+            if (item->data().toString() != original) {
+                other = item;
+            }
+        }
+        QVERIFY(other);
+        m_restarts.clear();
+        QPointer<MainWindow> alive = window;
+        answerNextDialog(i18nc("@action:button", "Restart Now"));
+        QTimer::singleShot(300, [save] {
+            answerNextDialog(save ? KStandardGuiItem::save().text() : KStandardGuiItem::cancel().text());
+        });
+        Q_EMIT language->actionTriggered(other);
+        Language::setCurrent(original);
+
+        if (save) {
+            QCOMPARE(m_restarts, QList<QStringList>{QStringList{path}});
+            Survey reopened;
+            QString error;
+            QVERIFY2(reopened.load(path, &error), qPrintable(error));
+            QCOMPARE(reopened.points().size(), 3);
+            QTRY_VERIFY(alive.isNull() || !alive->isVisible());
+        } else {
+            QVERIFY(m_restarts.isEmpty());
+            QVERIFY(alive && alive->isVisible());
+            QVERIFY(survey->isModified());
+            QCOMPARE(survey->points().size(), 3);
+        }
+        if (alive) {
+            discard(alive);
+        }
+    }
+
+    void listsSortByValueAndIgnoreCase()
+    {
+        // Review N14: the measurement details sort channels and signals by
+        // number ("6" before "100", "-100 dBm" before "-60 dBm"), and names in
+        // the details and on Networks without regard to case.
+        QTemporaryDir tmp;
+        Survey source;
+        QImage plan(400, 300, QImage::Format_ARGB32);
+        plan.fill(Qt::white);
+        source.setFloorPlan(plan);
+        QList<BssInfo> seen;
+        const struct {
+            const char *ssid;
+            int freq;
+            double signal;
+        } rows[] = {{"Zeta", 2437, -100}, {"alpha", 5500, -60}, {"beta", 5180, -45}};
+        int i = 0;
+        for (const auto &r : rows) {
+            BssInfo b;
+            b.bssid = QStringLiteral("02:00:00:00:00:0%1").arg(++i);
+            b.ssid = QString::fromLatin1(r.ssid);
+            b.freqMhz = r.freq;
+            b.channel = channelFromFrequency(r.freq);
+            b.signalDbm = r.signal;
+            seen << b;
+        }
+        source.addPoint(QPointF(50, 50), seen, {});
+        const QString path = tmp.filePath(QStringLiteral("sort.ssq"));
+        QVERIFY(source.save(path, nullptr));
+
+        m_ifaces = {fakeInterface(4100, "wlfake0")};
+        MainWindow *window = fakeWindow();
+        QVERIFY(window->openFile(path));
+        auto *survey = window->findChild<Survey *>();
+        Q_EMIT window->findChild<FloorPlanView *>()->pointActivated(survey->points().first().id);
+        auto *details = window->findChild<QTreeWidget *>(QStringLiteral("pointDetails"));
+        QVERIFY(details);
+        QCOMPARE(details->topLevelItemCount(), 3);
+        const auto column = [details](int c) {
+            QStringList values;
+            for (int row = 0; row < details->topLevelItemCount(); ++row) {
+                values << details->topLevelItem(row)->text(c);
+            }
+            return values;
+        };
+        details->sortByColumn(2, Qt::AscendingOrder);
+        QCOMPARE(column(2), (QStringList{QStringLiteral("6"), QStringLiteral("36"), QStringLiteral("100")}));
+        details->sortByColumn(3, Qt::AscendingOrder);
+        QCOMPARE(column(0), (QStringList{QStringLiteral("Zeta"), QStringLiteral("alpha"), QStringLiteral("beta")}));
+        details->sortByColumn(0, Qt::AscendingOrder);
+        QCOMPARE(column(0), (QStringList{QStringLiteral("alpha"), QStringLiteral("beta"), QStringLiteral("Zeta")}));
+
+        // Networks: the same names from a scan.
+        m_scanner->results = seen;
+        finishScan(window, 4100);
+        auto *networks = window->findChild<QTreeView *>(QStringLiteral("networkView"));
+        QVERIFY(networks);
+        QAbstractItemModel *model = networks->model();
+        QTRY_COMPARE(model->rowCount(), 3);
+        networks->sortByColumn(0, Qt::AscendingOrder);
+        QStringList names;
+        for (int row = 0; row < model->rowCount(); ++row) {
+            names << model->index(row, 0).data().toString();
+        }
+        QCOMPARE(names, (QStringList{QStringLiteral("alpha"), QStringLiteral("beta"), QStringLiteral("Zeta")}));
+        discard(window);
+    }
+
     void interfaceSwitchDropsScanAndMeasurement()
     {
         // Review N11: the scan of the previous interface is cancelled and its
@@ -522,6 +706,527 @@ private Q_SLOTS:
         QVERIFY(!lines.contains(QStringLiteral("02:00:00:00:07:ce")));
         QVERIFY(graph.visibleBssids().contains(QStringLiteral("02:00:00:00:07:ce")));
         QCOMPARE(graph.visibleBssids().size(), TimeGraph::MaxLines + 2);
+    }
+
+    void screenshotsForSoftwareCentres()
+    {
+        // The screenshots in the metainfo and the README (scripts/screenshots.sh).
+        // Everything shown is made up here: no real network appears in them.
+        struct Ap {
+            QPointF pos;
+            int index;
+            int channel24;
+            int channel5;
+        };
+        const QList<Ap> aps = {{{170, 150}, 1, 1, 36}, {{560, 330}, 2, 6, 44}, {{830, 130}, 3, 11, 52}};
+        const double pixelsPerMetre = 30;
+        // Racks and thick walls towards the back of the storage room: the
+        // signal fades gradually towards its far corner, up to 26 dB weaker.
+        const auto storageLoss = [](QPointF pos) {
+            const double near = std::clamp(1.0 - QLineF(QPointF(980, 500), pos).length() / 380.0, 0.0, 1.0);
+            return -26 * near * near;
+        };
+        const auto signalAt = [&](const Ap &ap, QPointF pos, double offset) {
+            const double metres = std::max(1.0, QLineF(ap.pos, pos).length() / pixelsPerMetre);
+            return std::round(-36 - 28 * std::log10(metres) + offset + storageLoss(pos));
+        };
+        const auto scanAt = [&](QPointF pos) {
+            QList<BssInfo> scan;
+            for (const Ap &ap : aps) {
+                for (const auto &[ssid, band5] : {std::pair{"Office", false}, {"Office", true}, {"Office Guest", false}, {"Office Guest", true}}) {
+                    BssInfo b;
+                    const int radio = (band5 ? 2 : 0) + (QString::fromLatin1(ssid).endsWith(QLatin1String("Guest")) ? 1 : 0);
+                    b.bssid = QStringLiteral("02:5a:00:0%1:00:0%2").arg(ap.index).arg(radio);
+                    b.ssid = QString::fromLatin1(ssid);
+                    b.channel = band5 ? ap.channel5 : ap.channel24;
+                    b.freqMhz = band5 ? 5000 + 5 * b.channel : 2407 + 5 * b.channel;
+                    b.widthMhz = band5 ? 80 : 20;
+                    b.centerFreqMhz = band5 ? (b.channel < 52 ? 5210 : 5290) : b.freqMhz;
+                    b.signalDbm = signalAt(ap, pos, band5 ? -6 : 0);
+                    b.privacy = b.rsn = true;
+                    b.akms =
+                        b.ssid == QLatin1String("Office") ? QStringList{QStringLiteral("SAE"), QStringLiteral("FT-SAE")} : QStringList{QStringLiteral("PSK")};
+                    b.ftAkm = b.ssid == QLatin1String("Office");
+                    b.mdiePresent = b.ftAkm;
+                    b.mobilityDomain = b.ftAkm ? 0x5a5a : -1;
+                    b.rrm = b.rrmNeighborReport = b.btm = true;
+                    b.stationCount = 3 + ap.index * 2;
+                    b.channelUtilization = 12 + ap.index * 7;
+                    b.phy = QStringLiteral("ax");
+                    scan << b;
+                }
+            }
+            // Neighbours on the same floor.
+            const struct {
+                const char *ssid;
+                int channel;
+                double dbm;
+            } others[] = {{"Neighbour", 1, -71}, {"Neighbour", 40, -78}, {"Printer-Direct", 6, -66}, {"", 11, -82}, {"Lab", 149, -74}};
+            int n = 0;
+            for (const auto &o : others) {
+                BssInfo b;
+                b.bssid = QStringLiteral("02:6b:00:00:00:%1").arg(++n, 2, 10, QLatin1Char('0'));
+                b.ssid = QString::fromLatin1(o.ssid);
+                b.channel = o.channel;
+                b.freqMhz = o.channel > 14 ? 5000 + 5 * o.channel : 2407 + 5 * o.channel;
+                b.widthMhz = o.channel > 14 ? 40 : 20;
+                b.centerFreqMhz = o.channel > 14 ? b.freqMhz + 10 : b.freqMhz;
+                b.signalDbm = o.dbm - QLineF(QPointF(0, 0), pos).length() / 200 + storageLoss(pos);
+                b.privacy = b.rsn = true;
+                b.akms = {QStringLiteral("PSK")};
+                b.phy = QStringLiteral("ac");
+                scan << b;
+            }
+            return scan;
+        };
+
+        // A floor with offices along a corridor.
+        QImage plan(1000, 520, QImage::Format_ARGB32);
+        plan.fill(Qt::white);
+        {
+            QPainter p(&plan);
+            p.setRenderHint(QPainter::Antialiasing);
+            p.setPen(QPen(QColor(70, 70, 70), 6));
+            p.drawRect(QRectF(20, 20, 960, 480));
+            p.setPen(QPen(QColor(70, 70, 70), 4));
+            p.drawLine(QPointF(20, 250), QPointF(980, 250));
+            p.drawLine(QPointF(20, 300), QPointF(980, 300));
+            for (double x : {260.0, 480.0, 700.0}) {
+                p.drawLine(QPointF(x, 20), QPointF(x, 250));
+            }
+            for (double x : {360.0, 760.0}) {
+                p.drawLine(QPointF(x, 300), QPointF(x, 500));
+            }
+            p.setPen(QPen(Qt::white, 8));
+            for (double x : {200.0, 420.0, 640.0, 900.0}) {
+                p.drawLine(QPointF(x - 20, 250), QPointF(x + 20, 250));
+            }
+            for (double x : {300.0, 700.0, 900.0}) {
+                p.drawLine(QPointF(x - 20, 300), QPointF(x + 20, 300));
+            }
+            QFont f = p.font();
+            f.setPointSize(14);
+            p.setFont(f);
+            p.setPen(QColor(120, 120, 120));
+            const struct {
+                QRectF r;
+                const char *name;
+            } rooms[] = {{{20, 20, 240, 230}, "Office 1"},
+                         {{260, 20, 220, 230}, "Office 2"},
+                         {{480, 20, 220, 230}, "Meeting room"},
+                         {{700, 20, 280, 230}, "Office 3"},
+                         {{20, 300, 340, 200}, "Canteen"},
+                         {{360, 300, 400, 200}, "Open plan"},
+                         {{760, 300, 220, 200}, "Storage"}};
+            for (const auto &room : rooms) {
+                p.drawText(room.r.adjusted(10, 10, -10, -10), Qt::AlignLeft | Qt::AlignTop, QString::fromLatin1(room.name));
+            }
+        }
+        QTemporaryDir tmp;
+        {
+            Survey survey;
+            survey.setName(QStringLiteral("Office, ground floor"));
+            survey.setFloorPlan(plan);
+            survey.setScale(pixelsPerMetre);
+            // Where someone walked: roughly spread over the rooms, never on a
+            // grid, clear of the room names. A fixed seed keeps the picture stable.
+            QRandomGenerator random(20261209);
+            const double rows[] = {115, 200, 375, 450};
+            for (int row = 0; row < 4; ++row) {
+                for (int col = 0; col < 8; ++col) {
+                    if (random.bounded(100) < 15) {
+                        continue; // a spot that was skipped
+                    }
+                    const QPointF pos(std::clamp(80 + col * 120 + (random.bounded(80.0) - 40.0), 45.0, 955.0), rows[row] + (random.bounded(50.0) - 25.0));
+                    survey.addPoint(pos, scanAt(pos), {});
+                }
+            }
+            QVERIFY(survey.save(tmp.filePath(QStringLiteral("office.ssq")), nullptr));
+            // scripts/screenshots.sh also refreshes the example survey of the application.
+            if (const QString example = qEnvironmentVariable("SSQ_EXAMPLE_OUT"); !example.isEmpty()) {
+                QVERIFY(survey.save(example, nullptr));
+            }
+        }
+
+        // Two earlier speed tests in the history.
+        KConfigGroup state = KSharedConfig::openStateConfig()->group(QStringLiteral("SpeedTest"));
+        const QByteArray previousHistory = state.readEntry("History", QByteArray());
+        const qint64 now = QDateTime::currentMSecsSinceEpoch();
+        QJsonArray history;
+        for (const auto &[ago, down, up, ping] : {std::tuple{3600000, 612.4, 388.1, 4.0}, {600000, 574.9, 401.7, 3.0}}) {
+            history.append(QJsonObject{{QStringLiteral("time"), now - ago},
+                                       {QStringLiteral("server"), QStringLiteral("speedtest.lan")},
+                                       {QStringLiteral("down"), down},
+                                       {QStringLiteral("up"), up},
+                                       {QStringLiteral("ping"), ping},
+                                       {QStringLiteral("jitter"), 0.6},
+                                       {QStringLiteral("iface"), QStringLiteral("wlan0")},
+                                       {QStringLiteral("ssid"), QStringLiteral("Office")},
+                                       {QStringLiteral("bssid"), QStringLiteral("02:5a:00:02:00:02")},
+                                       {QStringLiteral("channel"), 44},
+                                       {QStringLiteral("signal"), -49},
+                                       {QStringLiteral("route"), QStringLiteral("wlan0")}});
+        }
+        state.writeEntry("History", QJsonDocument(history).toJson(QJsonDocument::Compact));
+        state.sync();
+
+        WifiInterface iface = fakeInterface(4400, "wlan0");
+        iface.ssid = QStringLiteral("Office");
+        m_ifaces = {iface};
+        MainWindow *window = fakeWindow();
+        window->resize(1280, 800);
+        QVERIFY(QTest::qWaitForWindowExposed(window));
+        QVERIFY(window->openFile(tmp.filePath(QStringLiteral("office.ssq"))));
+        m_scanner->results = scanAt(QPointF(520, 280));
+        finishScan(window, m_scanner->interface().ifindex);
+
+        // Not this computer's routes, and the own LibreSpeed server of the history.
+        auto *speed = window->findChild<SpeedTestView *>();
+        QVERIFY(speed);
+        speed->setRouteProvider([] {
+            return QStringList{QStringLiteral("wlan0")};
+        });
+        auto *kind = speed->findChild<QComboBox *>(QStringLiteral("speedServerKind"));
+        auto *url = speed->findChild<QLineEdit *>(QStringLiteral("speedServerUrl"));
+        QVERIFY(kind && url);
+        kind->setCurrentIndex(kind->findData(int(SpeedTestServer::LibreSpeed)));
+        url->setText(QStringLiteral("http://speedtest.lan:8080/"));
+
+        auto *tabs = window->findChild<QTabWidget *>();
+        const struct {
+            const char *tab;
+            const char *file;
+        } shots[] = {{"Site Survey", "site-survey"}, {"Networks", "networks"}, {"Channels", "channels"}, {"Speed Test", "speed-test"}};
+        for (const auto &shot : shots) {
+            tabs->setCurrentIndex(tabIndex(tabs, shot.tab));
+            QTest::qWait(200);
+            if (qstrcmp(shot.file, "channels") == 0) {
+                auto *band = tabs->currentWidget()->findChild<QComboBox *>();
+                QVERIFY(band);
+                band->setCurrentIndex(1); // 5 GHz, as if chosen by hand
+                Q_EMIT band->activated(1);
+                QTest::qWait(100);
+            }
+            QVERIFY(!window->grab().isNull());
+            snapshot(window, QString::fromLatin1(shot.file));
+        }
+        // Leave the settings as the other cases expect them.
+        url->clear();
+        kind->setCurrentIndex(kind->findData(int(SpeedTestServer::Cloudflare)));
+        state.writeEntry("History", previousHistory);
+        state.sync();
+        discard(window);
+    }
+
+    void speedHistoryExportsAsCsv()
+    {
+        // The history as CSV, with the same protection against formulas
+        // and separators as the other exports.
+        SpeedTestResult a;
+        a.timestampMs = QDateTime(QDate(2026, 12, 9), QTime(10, 0), QTimeZone::UTC).toMSecsSinceEpoch();
+        a.server = QStringLiteral("speedtest.lan");
+        a.downloadMbps = 612.345;
+        a.uploadMbps = 388.1;
+        a.pingMs = 4;
+        a.jitterMs = 0.6;
+        a.interfaceName = QStringLiteral("wlan0");
+        a.ssid = QStringLiteral("=HYPERLINK(\"x\")");
+        a.bssid = QStringLiteral("02:00:00:00:00:01");
+        a.channel = 44;
+        a.signalDbm = -49;
+        a.routeInterface = QStringLiteral("wlan0");
+        SpeedTestResult b; // a failed measurement: no numbers
+        b.timestampMs = a.timestampMs - 60000;
+        b.server = QStringLiteral("Cloudflare");
+        b.ssid = QStringLiteral("Office, 2nd floor");
+        const QStringList lines = QString::fromUtf8(SpeedTestView::historyCsv({a, b})).split(u'\n');
+        QCOMPARE(lines.size(), 4); // header, two rows, empty after the last line break
+        QCOMPARE(lines.at(0), QStringLiteral("time,server,download_mbps,upload_mbps,ping_ms,jitter_ms,interface,ssid,bssid,channel,signal_dbm,via"));
+        const QDateTime local = QDateTime::fromMSecsSinceEpoch(a.timestampMs);
+        QCOMPARE(lines.at(1),
+                 local.toOffsetFromUtc(local.offsetFromUtc()).toString(Qt::ISODate)
+                     + QStringLiteral(",speedtest.lan,612.35,388.10,4.0,0.6,wlan0,\"'=HYPERLINK(\"\"x\"\")\",02:00:00:00:00:01,44,-49,wlan0"));
+        QVERIFY2(lines.at(2).endsWith(QStringLiteral(",Cloudflare,,,,,,\"Office, 2nd floor\",,,,")), qPrintable(lines.at(2)));
+
+        // The button on the page runs the File > Export action.
+        m_ifaces = {fakeInterface(4500, "wlfake0")};
+        MainWindow *window = fakeWindow();
+        auto *view = window->findChild<SpeedTestView *>();
+        auto *button = view->findChild<QPushButton *>(QStringLiteral("speedExport"));
+        QVERIFY(button);
+        QAction *action = window->actionCollection()->action(QStringLiteral("export_speedtests"));
+        QVERIFY(action);
+        QSignalSpy triggered(action, &QAction::triggered);
+        // Close the file dialog the action opens.
+        QTimer::singleShot(0, this, [] {
+            if (QWidget *dialog = QApplication::activeModalWidget()) {
+                dialog->close();
+            }
+        });
+        button->click();
+        QCOMPARE(triggered.size(), 1);
+        discard(window);
+    }
+
+    void timeGraphComesBackWithTheSurvey()
+    {
+        // Saving keeps the Time Graph; opening shows it paused, ending at
+        // the right edge, with a message; Resume measures live again.
+        QTemporaryDir tmp;
+        const QString path = writeSurvey(tmp, "with-graph.ssq", 2);
+        m_ifaces = {fakeInterface(4600, "wlfake0")};
+        MainWindow *window = fakeWindow();
+        auto *tabs = window->findChild<QTabWidget *>();
+        tabs->setCurrentIndex(tabIndex(tabs, "Time Graph"));
+        m_scanner->results = someResults();
+        finishScan(window, m_scanner->interface().ifindex);
+        QVERIFY(window->openFile(path));
+        window->actionCollection()->action(KStandardAction::name(KStandardAction::Save))->trigger(); // to the opened path, no dialog
+        discard(window);
+        Survey saved;
+        QVERIFY(saved.load(path, nullptr));
+        QCOMPARE(saved.timeGraph().size(), 1);
+        QCOMPARE(saved.points().size(), 2);
+
+        m_ifaces = {fakeInterface(4601, "wlfake0")};
+        MainWindow *again = fakeWindow();
+        auto *graph = again->findChild<TimeGraph *>();
+        auto *pause = again->findChild<QToolButton *>(QStringLiteral("timePause"));
+        auto *message = again->findChild<KMessageWidget *>();
+        QVERIFY(graph && pause && message);
+        QVERIFY(again->openFile(path));
+        QVERIFY(pause->isChecked());
+        QVERIFY(graph->isPaused());
+        QVERIFY(message->text().contains(QLocale().toString(saved.timeGraphEnd(), QLocale::ShortFormat)));
+        auto *againTabs = again->findChild<QTabWidget *>();
+        againTabs->setCurrentIndex(tabIndex(againTabs, "Time Graph"));
+        QCOMPARE(graph->visibleBssids(), QStringList{QStringLiteral("02:00:00:00:00:02")});
+        auto *live = again->findChild<QTimer *>(QStringLiteral("liveScanTimer"));
+        QVERIFY(!live->isActive());
+        pause->setChecked(false);
+        QVERIFY(live->isActive());
+        QVERIFY(!again->findChild<Survey *>()->isModified());
+        discard(again);
+    }
+
+    void firstStartOpensTheExample()
+    {
+        // A new installation shows the made-up office, still starting on
+        // Networks; the empty page can open it again; New leaves it.
+        KConfigGroup general = KSharedConfig::openConfig()->group(QStringLiteral("General"));
+        const QString interface = general.readEntry("Interface", QString());
+        general.deleteEntry("ExampleShown");
+        general.deleteEntry("Interface");
+        general.sync();
+        QPointer<MainWindow> window = new MainWindow;
+        window->resize(1200, 800);
+        window->show();
+        QVERIFY(QTest::qWaitForWindowExposed(window));
+        auto *survey = window->findChild<Survey *>();
+        QVERIFY(window->isExample());
+        QVERIFY(survey->points().size() > 10);
+        QVERIFY(!survey->floorPlan().isNull());
+        QVERIFY(!survey->isModified());
+        QVERIFY(window->windowTitle().contains(i18nc("@title:window", "Example Survey")));
+        auto *message = window->findChild<KMessageWidget *>();
+        QVERIFY(message);
+        QTRY_VERIFY(message->isVisible());
+        QCOMPARE(window->findChild<QTabWidget *>()->currentIndex(), 0);
+
+        // New leaves the example and its message; the empty page opens it again.
+        window->actionCollection()->action(KStandardAction::name(KStandardAction::New))->trigger();
+        QVERIFY(!window->isExample());
+        QVERIFY(survey->points().isEmpty());
+        QTRY_VERIFY(!message->isVisible());
+        auto *open = window->findChild<QPushButton *>(QStringLiteral("openExample"));
+        QVERIFY(open);
+        open->click();
+        QVERIFY(window->isExample());
+        QCOMPARE(window->findChild<QTabWidget *>()->tabText(window->findChild<QTabWidget *>()->currentIndex()).remove(QLatin1Char('&')),
+                 i18nc("@title:tab", "Site Survey"));
+        discard(window);
+
+        // Only once; and not for someone who used an earlier version.
+        QPointer<MainWindow> second = new MainWindow;
+        QVERIFY(!second->isExample());
+        discard(second);
+        general.deleteEntry("ExampleShown");
+        general.writeEntry("Interface", QStringLiteral("wlan0"));
+        general.sync();
+        QPointer<MainWindow> updated = new MainWindow;
+        QVERIFY(!updated->isExample());
+        discard(updated);
+        if (interface.isEmpty()) {
+            general.deleteEntry("Interface");
+        } else {
+            general.writeEntry("Interface", interface);
+        }
+        general.writeEntry("ExampleShown", true);
+        general.sync();
+    }
+
+    void timeGraphLegendByKeyboard()
+    {
+        // The legend works without a mouse, and a screen reader hears the
+        // lines, the strongest one and the highlighted one.
+        SignalHistory history;
+        TimeGraph graph(&history);
+        graph.resize(900, 420);
+        graph.show();
+        QVERIFY(QTest::qWaitForWindowExposed(&graph));
+        QCOMPARE(graph.accessibleDescription(), graph.accessibleSummary());
+        QVERIFY(graph.accessibleSummary().startsWith(i18nc("@info:accessible", "No access points in this band in the chosen time.")));
+        QList<BssInfo> scan;
+        for (int i = 0; i < 3; ++i) {
+            BssInfo b;
+            b.bssid = QStringLiteral("02:00:00:00:00:1%1").arg(i);
+            b.ssid = QStringLiteral("Key%1").arg(i);
+            b.freqMhz = 2412;
+            b.channel = 1;
+            b.signalDbm = -40 - 10 * i;
+            scan << b;
+        }
+        history.addScan(scan, SignalHistory::monotonicNowMs());
+        graph.refresh();
+        const QStringList lines = graph.visibleBssids();
+        QCOMPARE(lines.size(), 3);
+        QVERIFY(graph.focusPolicy() & Qt::TabFocus);
+        QTest::keyClick(&graph, Qt::Key_Down);
+        QCOMPARE(graph.highlightedBssid(), lines.at(0));
+        QTest::keyClick(&graph, Qt::Key_Down);
+        QCOMPARE(graph.highlightedBssid(), lines.at(1));
+        QTest::keyClick(&graph, Qt::Key_Up);
+        QTest::keyClick(&graph, Qt::Key_Up);
+        QCOMPARE(graph.highlightedBssid(), lines.at(2)); // wraps around
+        QVERIFY(graph.accessibleDescription().contains(QStringLiteral("Key2")));
+        QVERIFY(graph.accessibleDescription().contains(QStringLiteral("-60")));
+        QVERIFY(graph.accessibleDescription().contains(QStringLiteral("-40"))); // the strongest
+        QTest::keyClick(&graph, Qt::Key_Escape);
+        QVERIFY(graph.highlightedBssid().isEmpty());
+        QVERIFY(!graph.accessibleDescription().contains(i18nc("@info:accessible", "Highlighted: %1.", QString()).left(8)));
+    }
+
+    void spectrumExplainsTheFiveGigahertzGap()
+    {
+        // Between channels 64 and 100 there is no Wi-Fi: the 5 GHz spectrum
+        // says so on hover and to a screen reader; 2.4 GHz does not.
+        ChannelGraph graph;
+        graph.resize(800, 400);
+        graph.setBand(Band::Band5);
+        graph.show();
+        QVERIFY(QTest::qWaitForWindowExposed(&graph));
+        const QString explanation = ChannelGraph::gapExplanation();
+        QVERIFY(explanation.contains(QStringLiteral("5350")) && explanation.contains(QStringLiteral("5470")));
+        QVERIFY(graph.accessibleDescription().contains(explanation));
+
+        // The gap is drawn in red; hovering over it explains it.
+        const QImage image = graph.grab().toImage();
+        const int row = image.height() / 2;
+        int first = -1;
+        int last = -1;
+        for (int x = 0; x < image.width(); ++x) {
+            const QColor c = image.pixelColor(x, row);
+            if (c.red() > c.green() + 20 && c.red() > c.blue() + 20) {
+                first = first < 0 ? x : first;
+                last = x;
+            }
+        }
+        QVERIFY2(last - first > 20, "the gap is drawn in red");
+        const QPoint middle((first + last) / 2, row);
+        QHelpEvent help(QEvent::ToolTip, middle, graph.mapToGlobal(middle));
+        QCoreApplication::sendEvent(&graph, &help);
+        QTRY_COMPARE(QToolTip::text(), explanation);
+        QToolTip::hideText();
+
+        graph.setBand(Band::Band24);
+        QVERIFY(!graph.accessibleDescription().contains(explanation));
+    }
+
+    void drawnViewsDescribeTheirValues()
+    {
+        // What is only drawn (spectrum, signal chart, stars, gauge, score)
+        // is also there as text for a screen reader.
+        m_ifaces = {fakeInterface(4300, "wlfake0")};
+        MainWindow *window = fakeWindow();
+        m_scanner->results = someResults();
+        finishScan(window, m_scanner->interface().ifindex);
+        auto *spectrum = window->findChild<ChannelGraph *>();
+        QVERIFY(spectrum);
+        QVERIFY(!spectrum->accessibleName().isEmpty());
+        QCOMPARE(spectrum->accessibleDescription(), spectrum->accessibleSummary());
+        QVERIFY2(spectrum->accessibleDescription().contains(QStringLiteral("Example")), qPrintable(spectrum->accessibleDescription()));
+        QVERIFY(spectrum->accessibleDescription().contains(QStringLiteral("-50")));
+        auto *chart = window->findChild<SignalChart *>();
+        QVERIFY(chart && !chart->accessibleName().isEmpty());
+        QCOMPARE(chart->accessibleDescription(), i18nc("@info:accessible", "No signal measured yet."));
+        auto *gauge = window->findChild<QWidget *>(QStringLiteral("speedGauge"));
+        QVERIFY(gauge && !gauge->accessibleName().isEmpty() && !gauge->accessibleDescription().isEmpty());
+        const auto ratings = window->findChildren<ChannelRatingView *>();
+        QVERIFY(!ratings.isEmpty());
+        bool rated = false;
+        for (auto *view : ratings) {
+            QVERIFY(view->focusPolicy() & Qt::TabFocus);
+            for (int i = 0; i < view->topLevelItemCount(); ++i) {
+                const QString text = view->topLevelItem(i)->data(ChannelRatingView::RatingColumn, Qt::AccessibleTextRole).toString();
+                QVERIFY(!text.isEmpty());
+                rated = true;
+            }
+        }
+        QVERIFY(rated);
+        discard(window);
+    }
+
+    void everyPageWorksWithoutMouse()
+    {
+        // Ctrl+PageDown reaches every page, and Tab reaches every control
+        // on it, including the drawn graphs that can be operated.
+        m_ifaces = {fakeInterface(4301, "wlfake0")};
+        MainWindow *window = fakeWindow();
+        m_scanner->results = someResults();
+        finishScan(window, m_scanner->interface().ifindex);
+        window->activateWindow();
+        QVERIFY(QTest::qWaitForWindowActive(window));
+        auto *tabs = window->findChild<QTabWidget *>();
+        QVERIFY(tabs);
+        tabs->setCurrentIndex(0);
+        tabs->tabBar()->setFocus();
+        QStringList missing;
+        for (int page = 0; page < tabs->count(); ++page) {
+            QCOMPARE(tabs->currentIndex(), page);
+            QWidget *current = tabs->currentWidget();
+            QSet<QWidget *> wanted;
+            for (auto *w : current->findChildren<QWidget *>()) {
+                if (w->isVisibleTo(window) && w->isEnabled() && (w->focusPolicy() & Qt::TabFocus) && !w->focusProxy()
+                    && !qobject_cast<QAbstractScrollArea *>(w->parentWidget())) {
+                    wanted.insert(w);
+                }
+            }
+            QSet<QWidget *> reached;
+            tabs->tabBar()->setFocus();
+            // Once round the whole window: the focus ends on the tab bar again.
+            for (int i = 0; i < 400 && !reached.contains(wanted); ++i) {
+                QTest::keyClick(QApplication::focusWidget(), Qt::Key_Tab);
+                reached.insert(QApplication::focusWidget());
+                if (QApplication::focusWidget() == tabs->tabBar()) {
+                    break;
+                }
+            }
+            for (auto *w : std::as_const(wanted)) {
+                if (!reached.contains(w)) {
+                    missing << QStringLiteral("%1: %2 %3 %4")
+                                   .arg(tabs->tabText(page),
+                                        QString::fromLatin1(w->metaObject()->className()),
+                                        w->objectName(),
+                                        w->accessibleName().isEmpty() && qobject_cast<QAbstractButton *>(w) ? qobject_cast<QAbstractButton *>(w)->text()
+                                                                                                            : w->accessibleName());
+                }
+            }
+            tabs->tabBar()->setFocus();
+            QTest::keyClick(QApplication::focusWidget(), Qt::Key_PageDown, Qt::ControlModifier);
+        }
+        QVERIFY2(missing.isEmpty(), qPrintable(missing.join(u'\n')));
+        QCOMPARE(tabs->currentIndex(), 0); // wrapped around to the first page
+        discard(window);
     }
 
     void timeGraphWithoutAdapter()
@@ -715,6 +1420,151 @@ private Q_SLOTS:
         snapshot(dialog, QStringLiteral("about"));
         dialog->accept();
         QTRY_VERIFY(window->findChild<AboutDialog *>() == nullptr);
+        discard(window);
+    }
+
+    void rateLimitCountsDownOnStart()
+    {
+        // A server that answers 429 with Retry-After: Start counts down and
+        // stays disabled for that server until the wait is over, also after a
+        // restart; another server can be tested meanwhile.
+        TestHttpServer server;
+        server.status = 429;
+        server.retryAfter = "90";
+        m_ifaces = {fakeInterface(4100, "wlfake0")};
+        MainWindow *window = fakeWindow();
+        auto *tabs = window->findChild<QTabWidget *>();
+        auto *view = window->findChild<SpeedTestView *>();
+        tabs->setCurrentWidget(view);
+        qint64 now = QDateTime(QDate(2026, 12, 9), QTime(10, 0)).toMSecsSinceEpoch();
+        view->setClock([&now] {
+            return now;
+        });
+        auto *kind = view->findChild<QComboBox *>(QStringLiteral("speedServerKind"));
+        auto *url = view->findChild<QLineEdit *>(QStringLiteral("speedServerUrl"));
+        auto *start = view->findChild<QPushButton *>(QStringLiteral("speedStart"));
+        kind->setCurrentIndex(1);
+        url->setText(server.baseUrl().toString());
+        SpeedTest *test = view->speedTest();
+        test->setPhaseDurationMs(400);
+        test->setPingCount(2);
+        QSignalSpy failed(test, &SpeedTest::failed);
+        start->click();
+        QVERIFY(failed.wait(10000));
+
+        QCOMPARE(view->waitRemainingMs(), qint64(90000));
+        QVERIFY(!start->isEnabled());
+        QVERIFY2(start->text().contains(QStringLiteral("1:30")), qPrintable(start->text()));
+        bool told = false;
+        for (auto *label : view->findChildren<QLabel *>()) {
+            told = told || label->text().contains(QStringLiteral("10:01"));
+        }
+        QVERIFY2(told, "the page says from when the server can be tested again");
+        // Clicking or starting otherwise does nothing during the wait.
+        view->startTest();
+        QVERIFY(!test->isRunning());
+
+        now += 89500;
+        QTRY_VERIFY(start->text().contains(QStringLiteral("0:01")));
+        // Cloudflare did not ask to wait.
+        kind->setCurrentIndex(0);
+        QVERIFY(start->isEnabled());
+        QCOMPARE(view->waitRemainingMs(), qint64(0));
+        kind->setCurrentIndex(1);
+        QVERIFY(!start->isEnabled());
+
+        // The wait is remembered across a restart.
+        discard(window);
+        MainWindow *again = fakeWindow();
+        auto *reopened = again->findChild<SpeedTestView *>();
+        reopened->setClock([&now] {
+            return now;
+        });
+        QCOMPARE(reopened->waitRemainingMs(), qint64(500));
+        auto *startAgain = reopened->findChild<QPushButton *>(QStringLiteral("speedStart"));
+        QVERIFY(!startAgain->isEnabled());
+        now += 500;
+        QTRY_VERIFY(startAgain->isEnabled());
+        QCOMPARE(startAgain->text().remove(QLatin1Char('&')), i18nc("@action:button", "Start Test"));
+        // A clock set far back does not mean a wait of days.
+        now -= qint64(10) * 24 * 60 * 60 * 1000;
+        QVERIFY(reopened->waitRemainingMs() <= SpeedTest::MaxRetryAfterMs);
+        KConfigGroup state = KSharedConfig::openStateConfig()->group(QStringLiteral("SpeedTest"));
+        state.deleteEntry("WaitServer");
+        state.deleteEntry("WaitUntil");
+        state.sync();
+        discard(again);
+    }
+
+    void manyCloudflareTestsWarn()
+    {
+        // From five Cloudflare tests in an hour the page warns that Cloudflare
+        // may block the address and points to an own LibreSpeed server.
+        const qint64 now = QDateTime(QDate(2026, 12, 9), QTime(10, 0)).toMSecsSinceEpoch();
+        const QString cloudflare = SpeedTestServer::cloudflare().displayName();
+        QJsonArray history;
+        for (int i = 0; i < 4; ++i) {
+            history.append(QJsonObject{{QStringLiteral("time"), double(now - (i + 1) * 5 * 60 * 1000)}, {QStringLiteral("server"), cloudflare}});
+        }
+        // Older than an hour, or another server: not counted.
+        history.append(QJsonObject{{QStringLiteral("time"), double(now - 2 * SpeedTestView::HourMs)}, {QStringLiteral("server"), cloudflare}});
+        history.append(QJsonObject{{QStringLiteral("time"), double(now - 60000)}, {QStringLiteral("server"), QStringLiteral("speedtest.lan")}});
+        KConfigGroup state = KSharedConfig::openStateConfig()->group(QStringLiteral("SpeedTest"));
+        state.writeEntry("History", QJsonDocument(history).toJson(QJsonDocument::Compact));
+        state.sync();
+
+        m_ifaces = {fakeInterface(4100, "wlfake0")};
+        MainWindow *window = fakeWindow();
+        auto *view = window->findChild<SpeedTestView *>();
+        qint64 clock = now;
+        view->setClock([&clock] {
+            return clock;
+        });
+        view->findChild<QComboBox *>(QStringLiteral("speedServerKind"))->setCurrentIndex(0);
+        // Compared with the texts themselves, so the test passes in any language.
+        const auto shows = [&view](const QString &text) {
+            for (auto *label : view->findChildren<QLabel *>()) {
+                if (label->text().contains(text.toHtmlEscaped())) {
+                    return true;
+                }
+            }
+            return false;
+        };
+        const auto warned = [&] {
+            return shows(SpeedTestView::manyTestsWarning(view->recentCloudflareTests()));
+        };
+        const auto tipped = [&] {
+            return shows(SpeedTestView::surveyTip());
+        };
+        QCOMPARE(view->recentCloudflareTests(), 4);
+        QVERIFY(!warned());
+        QVERIFY(tipped());
+
+        // One more test in the history: five within the hour.
+        history.append(QJsonObject{{QStringLiteral("time"), double(now - 1000)}, {QStringLiteral("server"), cloudflare}});
+        state.writeEntry("History", QJsonDocument(history).toJson(QJsonDocument::Compact));
+        state.sync();
+        discard(window);
+        window = fakeWindow();
+        view = window->findChild<SpeedTestView *>();
+        view->setClock([&clock] {
+            return clock;
+        });
+        QCOMPARE(view->recentCloudflareTests(), SpeedTestView::ManyCloudflareTests);
+        QVERIFY(warned());
+        // Not for an own server.
+        view->findChild<QComboBox *>(QStringLiteral("speedServerKind"))->setCurrentIndex(1);
+        QVERIFY(!warned());
+        view->findChild<QComboBox *>(QStringLiteral("speedServerKind"))->setCurrentIndex(0);
+        // An hour later the old tests no longer count.
+        clock += SpeedTestView::HourMs;
+        view->setClock([&clock] {
+            return clock;
+        });
+        QCOMPARE(view->recentCloudflareTests(), 0);
+        QVERIFY(!warned());
+        state.deleteEntry("History");
+        state.sync();
         discard(window);
     }
 

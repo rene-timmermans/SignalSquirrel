@@ -46,6 +46,13 @@ public:
     void addScan(const QList<BssInfo> &results, qint64 nowMs);
     void clear();
 
+    // Every series with its point times relative to nowMs (0 or less), for
+    // saving with a survey; points older than MaxAgeMs are left out.
+    QList<Series> relativeTo(qint64 nowMs) const;
+    // Replaces the history with saved series whose point times are relative,
+    // as if they ended at nowMs. The usual age and count limits apply.
+    void restore(const QList<Series> &relative, qint64 nowMs);
+
     const QHash<QString, Series> &series() const;
     // Series of one band with at least one point at or after fromMs, strongest
     // latest signal first.
@@ -53,5 +60,7 @@ public:
     int countInBand(Band band, qint64 fromMs) const;
 
 private:
+    // Forgets old samples and keeps the series count per band bounded.
+    void trim(qint64 nowMs);
     QHash<QString, Series> m_series;
 };

@@ -5,6 +5,7 @@
 #include <KLocalizedString>
 
 #include <QHelpEvent>
+#include <QKeyEvent>
 #include <QMouseEvent>
 #include <QPainter>
 #include <QPainterPath>
@@ -27,6 +28,10 @@ TimeGraph::TimeGraph(const SignalHistory *history, QWidget *parent)
     , m_history(history)
 {
     setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Expanding);
+    // The legend works with the keyboard too.
+    setFocusPolicy(Qt::StrongFocus);
+    setAccessibleName(i18nc("@info:accessible", "Time graph"));
+    updateAccessible();
     // The time axis moves on its own between scans.
     m_tick.setInterval(1000);
     connect(&m_tick, &QTimer::timeout, this, [this] {
@@ -91,7 +96,72 @@ QString TimeGraph::highlightedBssid() const
 void TimeGraph::setHighlightedBssid(const QString &bssid)
 {
     m_highlight = bssid;
+    updateAccessible();
     update();
+}
+
+QString TimeGraph::accessibleSummary() const
+{
+    if (m_lines.isEmpty()) {
+        return i18nc("@info:accessible", "No access points in this band in the chosen time.");
+    }
+    const auto describe = [](const Line &l) {
+        const double dbm = l.series.points.isEmpty() ? NAN : l.series.points.constLast().signalDbm;
+        return std::isnan(dbm) ? l.label : i18nc("@info:accessible legend entry and its latest signal", "%1 at %2 dBm", l.label, qRound(dbm));
+    };
+    QString text =
+        i18ncp("@info:accessible", "%1 access point. Strongest: %2.", "%1 access points. Strongest: %2.", int(m_lines.size()), describe(m_lines.first()));
+    for (const auto &l : m_lines) {
+        if (l.series.associated) {
+            text += u' ' + i18nc("@info:accessible", "Your connection: %1.", describe(l));
+        }
+        if (l.series.bssid == m_highlight) {
+            text += u' ' + i18nc("@info:accessible", "Highlighted: %1.", describe(l));
+        }
+    }
+    return text + u' ' + i18nc("@info:accessible", "Arrow keys highlight a line, Escape removes the highlight.");
+}
+
+void TimeGraph::updateAccessible()
+{
+    const QString text = accessibleSummary();
+    if (accessibleDescription() != text) {
+        setAccessibleDescription(text);
+    }
+}
+
+void TimeGraph::keyPressEvent(QKeyEvent *event)
+{
+    const QStringList bssids = visibleBssids();
+    if (event->key() == Qt::Key_Escape && !m_highlight.isEmpty()) {
+        setHighlightedBssid(QString());
+        return;
+    }
+    int step = 0;
+    switch (event->key()) {
+    case Qt::Key_Down:
+    case Qt::Key_Right:
+        step = 1;
+        break;
+    case Qt::Key_Up:
+    case Qt::Key_Left:
+        step = -1;
+        break;
+    default:
+        QWidget::keyPressEvent(event);
+        return;
+    }
+    if (bssids.isEmpty()) {
+        return;
+    }
+    const qsizetype current = bssids.indexOf(m_highlight);
+    qsizetype next = 0;
+    if (current < 0) {
+        next = step > 0 ? 0 : bssids.size() - 1;
+    } else {
+        next = (current + step + bssids.size()) % bssids.size();
+    }
+    setHighlightedBssid(bssids.at(next));
 }
 
 QStringList TimeGraph::visibleBssids() const
@@ -194,6 +264,7 @@ void TimeGraph::rebuild()
         m_highlight.clear();
     }
     layoutLegend();
+    updateAccessible();
     update();
 }
 
@@ -331,6 +402,12 @@ void TimeGraph::paintEvent(QPaintEvent *)
         p.setPen(QPen(border, 1));
         p.setBrush(bg);
         p.drawRoundedRect(m_legendFrame, 3, 3);
+        // Keyboard focus: a frame in the highlight colour around the legend.
+        if (hasFocus()) {
+            p.setPen(QPen(pal.color(QPalette::Highlight), 2));
+            p.setBrush(Qt::NoBrush);
+            p.drawRoundedRect(m_legendFrame.adjusted(-1, -1, 1, 1), 3, 3);
+        }
         for (int i = 0; i < m_lines.size(); ++i) {
             const QRectF r = m_legendRects.value(i);
             if (r.isNull()) {
@@ -396,6 +473,8 @@ bool TimeGraph::event(QEvent *event)
 {
     if (event->type() == QEvent::Resize) {
         layoutLegend();
+    } else if (event->type() == QEvent::FocusIn || event->type() == QEvent::FocusOut) {
+        update(); // the focus frame around the legend
     } else if (event->type() == QEvent::ToolTip) {
         auto *help = static_cast<QHelpEvent *>(event);
         const QRectF plot = plotRect();

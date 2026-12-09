@@ -172,6 +172,32 @@ private Q_SLOTS:
         QVERIFY(!has(f, Finding::Ok, QStringLiteral("Coverage above")));
     }
 
+    void coverageTextsUseSingularAndPlural()
+    {
+        // Review N14: "At 1 point", "At 2 points".
+        const auto cat = catalogue({makeBss(QStringLiteral("02:00:00:00:00:00"), QStringLiteral("Lab"), -50)});
+        for (const int missing : {1, 2}) {
+            QList<MeasurementPoint> points;
+            for (int i = 1; i <= 8; ++i) {
+                points << point(i, {-50});
+            }
+            for (int i = 0; i < missing; ++i) {
+                MeasurementPoint other;
+                other.id = 100 + i;
+                other.samples << SurveySample{QStringLiteral("02:00:00:00:00:99"), QStringLiteral("Other"), 2412, -40};
+                points << other;
+            }
+            const auto f = Diagnostics::analyse(cat, points, {}, {}, -67);
+            const QString expected = missing == 1 ? QStringLiteral("At 1 point the network") : QStringLiteral("At 2 points the network");
+            QVERIFY2(std::any_of(f.cbegin(),
+                                 f.cend(),
+                                 [&](const Finding &finding) {
+                                     return finding.detail.contains(expected);
+                                 }),
+                     qPrintable(expected));
+        }
+    }
+
     void dualBandAccessPointIsNotSeveral()
     {
         // One access point on 2.4 and 5 GHz: nothing to roam to, so no

@@ -35,6 +35,11 @@ void SignalHistory::addScan(const QList<BssInfo> &results, qint64 nowMs)
         s.points.append({seenAt, b.signalDbm});
     }
 
+    trim(nowMs);
+}
+
+void SignalHistory::trim(qint64 nowMs)
+{
     // Forget old samples, and access points not seen for that long.
     const qint64 oldest = nowMs - MaxAgeMs;
     for (auto it = m_series.begin(); it != m_series.end();) {
@@ -59,6 +64,9 @@ void SignalHistory::addScan(const QList<BssInfo> &results, qint64 nowMs)
             }
         }
         excess = std::min(excess, qsizetype(candidates.size()));
+        if (excess <= 0) {
+            continue; // only connections left, which are never evicted
+        }
         std::nth_element(candidates.begin(), candidates.begin() + (excess - 1), candidates.end());
         for (qsizetype i = 0; i < excess; ++i) {
             m_series.remove(candidates[size_t(i)].second);
@@ -69,6 +77,44 @@ void SignalHistory::addScan(const QList<BssInfo> &results, qint64 nowMs)
 void SignalHistory::clear()
 {
     m_series.clear();
+}
+
+QList<SignalHistory::Series> SignalHistory::relativeTo(qint64 nowMs) const
+{
+    QList<Series> list;
+    for (const auto &s : m_series) {
+        Series r = s;
+        r.points.clear();
+        for (const auto &p : s.points) {
+            if (p.timestampMs >= nowMs - MaxAgeMs && p.timestampMs <= nowMs) {
+                r.points.append({p.timestampMs - nowMs, p.signalDbm});
+            }
+        }
+        if (!r.points.isEmpty()) {
+            list << r;
+        }
+    }
+    // By BSSID, so a saved survey does not depend on hash order.
+    std::sort(list.begin(), list.end(), [](const Series &a, const Series &b) {
+        return a.bssid < b.bssid;
+    });
+    return list;
+}
+
+void SignalHistory::restore(const QList<Series> &relative, qint64 nowMs)
+{
+    m_series.clear();
+    for (const auto &r : relative) {
+        if (r.bssid.isEmpty() || r.points.isEmpty()) {
+            continue;
+        }
+        Series s = r;
+        for (auto &p : s.points) {
+            p.timestampMs += nowMs;
+        }
+        m_series.insert(s.bssid, s);
+    }
+    trim(nowMs);
 }
 
 const QHash<QString, SignalHistory::Series> &SignalHistory::series() const

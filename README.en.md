@@ -8,6 +8,11 @@ Wi-Fi site survey for Linux and KDE Plasma. Walk through a building with your la
 where you are standing and see straight away where coverage is good, which channels are free and how smoothly
 your connection roams from one access point to the next, with 802.11k, 802.11v and 802.11r.
 
+![Heatmap of a site survey on a floor plan](docs/screenshots/site-survey.png)
+
+More: [networks](docs/screenshots/networks.png) · [channels](docs/screenshots/channels.png) ·
+[speed test](docs/screenshots/speed-test.png). The office in these pictures is made up.
+
 ## What it does
 
 **Site survey**
@@ -108,7 +113,9 @@ Use the package for your distribution and version; do not use the Arch package o
 If a release has no matching package, that platform combination has not been approved for that release.
 SteamOS requires a writable system; SteamOS updates can remove locally installed packages.
 
-You need a Wi-Fi adapter, NetworkManager and KDE Frameworks 6.11 or newer. Older versions such as
+You need a Wi-Fi adapter, NetworkManager and KDE Frameworks 6.11 or newer. Tested with Intel
+(`iwlwifi`) and Realtek (`rtw88`, Steam Deck) adapters; other drivers should work but are not
+tested, see [known issues](docs/known-issues.md#wi-fi-hardware-tested). Older versions such as
 Ubuntu 24.04 are outside the support matrix. New releases must pass the
 [platform and release checks](docs/releasing.md): installation and execution of the final package, plus
 automated X11 and upgrade checks on Debian, Ubuntu and Fedora. Arch uses the confirmed functional
@@ -124,11 +131,19 @@ including the menus, dialogs and the handbook, uses the new language. Your open 
 
 ## What's new
 
+**1.0.0** The first stable release. Surveys saved by any earlier version open, and settings and the
+speed test history survive updates; every 1.x keeps it that way. After a "too many requests" answer,
+*Start Test* counts down the time the server asks to wait; from five Cloudflare tests in an hour the
+page warns, and for a site survey it recommends your own LibreSpeed server. Every page works with the
+keyboard and the graphs are read out by a screen reader. The Time Graph is saved with a survey, and
+the speed test history can be exported as CSV. A first start opens an example survey of a made-up
+office, so you see at once how it works.
+
 **0.5.1** A sturdier speed test and time graph. The speed test transfers at most about 300 MB per test, no longer reads without limit what a
 server sends back, refuses compression and redirects, and reports a failed connection as an error
 instead of a result that is too low. No scans run during the test, and *Via* shows the interface
 towards the test server. The time graph stays fast with very many access points and no longer jumps
-when the clock is changed.
+when the clock is changed. *About SignalSquirrel* is a plain window like in the sister applications.
 
 **0.5.0** New Time Graph and Speed Test pages, and a channel rating with stars on the Channels page.
 Also more accurate measurements: a measurement now always uses a scan that started after
@@ -143,6 +158,9 @@ measurement times are correct in another time zone. Network names are never show
 network names, network names with unusual characters and hidden networks are handled correctly, Wi-Fi 7
 on 320 MHz is shown with its real width, and the coverage diagnosis also counts the spots where the
 network is not received at all. Save and export ask before replacing an existing file.
+
+**0.4.1** Separate packages for Arch, Manjaro and SteamOS on the Steam Deck, so SignalSquirrel starts on
+each of them. Every release is now installed and tested on all supported systems before it is published.
 
 **0.4.0** Two new tabs. Analysis gives your current connection a score from 0 to 100, with partial scores
 for signal, speed, channel and security and in plain language what is good and what could be better.

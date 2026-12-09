@@ -13,6 +13,7 @@
 
 #include <cmath>
 
+class QDateTime;
 class QHostAddress;
 class QHostInfo;
 class QNetworkAccessManager;
@@ -108,6 +109,12 @@ public:
     // reports its edge and its worker separately), quoted text ignored; 0 when
     // absent or not a sensible number.
     static double serverTimingMs(const QByteArray &header);
+    // How long a "429 Too Many Requests" asks to wait, from its Retry-After
+    // header: seconds or an HTTP date. Without a usable header the wait is
+    // DefaultRetryAfterMs; it never exceeds MaxRetryAfterMs.
+    static qint64 retryAfterMs(const QByteArray &header, const QDateTime &now);
+    static constexpr qint64 DefaultRetryAfterMs = qint64(5) * 60 * 1000;
+    static constexpr qint64 MaxRetryAfterMs = qint64(2) * 60 * 60 * 1000;
     // Median of the round trips, and the mean difference between consecutive ones.
     static double median(QList<double> values);
     static double jitter(const QList<double> &values);
@@ -125,6 +132,8 @@ Q_SIGNALS:
     void progress(SpeedTest::Phase phase, double value, double fraction);
     void finished(const SpeedTestResult &result);
     void failed(const QString &message);
+    // The server refused with 429; emitted just before failed().
+    void rateLimited(qint64 retryAfterMs);
     // The interface the traffic to the server actually uses, once the name is resolved.
     void routeResolved(const QString &interfaceName);
 
@@ -176,6 +185,7 @@ private:
     qint64 m_bytesAtWarmup = -1;
     qint64 m_warmupMs = 0;
     QString m_lastError;
+    mutable qint64 m_retryAfterMs = 0; // set by succeeded() on a 429
     QHash<QNetworkReply *, qint64> m_progress; // bytes counted per running upload
     QList<QPointer<QNetworkReply>> m_replies;
 };

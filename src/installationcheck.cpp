@@ -3,12 +3,17 @@
 #include "handbookwindow.h"
 #include "language.h"
 #include "mainwindow.h"
+#include "speedtestview.h"
 #include "survey.h"
 
+#include <KConfigGroup>
 #include <KLocalizedString>
+#include <KSharedConfig>
 
 #include <QApplication>
+#include <QComboBox>
 #include <QImage>
+#include <QLineEdit>
 #include <QMimeDatabase>
 #include <QStandardPaths>
 #include <QTabWidget>
@@ -75,8 +80,27 @@ int checkInstalledApplication(QApplication &app)
     if (!require(QMimeDatabase().mimeTypeForFile(path).name() == QStringLiteral("application/x-signalsquirrel"), "installed MIME registration")) {
         return 1;
     }
+    // Read before the window picks an adapter and remembers that one.
+    const QString rememberedInterface = KSharedConfig::openConfig()->group(QStringLiteral("General")).readEntry("Interface", QString());
     MainWindow window;
     window.show();
+    // The upgrade acceptance compares this with the settings it gave the
+    // previous version (packaging: settings survive an update).
+    if (qEnvironmentVariableIsSet("SSQ_CHECK_SETTINGS")) {
+        auto *speed = window.findChild<SpeedTestView *>();
+        auto *kind = speed ? speed->findChild<QComboBox *>(QStringLiteral("speedServerKind")) : nullptr;
+        auto *url = speed ? speed->findChild<QLineEdit *>(QStringLiteral("speedServerUrl")) : nullptr;
+        if (!require(kind && url, "speed test settings")) {
+            return 1;
+        }
+        static_cast<void>(std::printf("Settings: language=%s interface=%s server=%d url=%s history=%lld\n",
+                                      qPrintable(Language::current()),
+                                      qPrintable(rememberedInterface),
+                                      kind->currentData().toInt(),
+                                      qPrintable(url->text()),
+                                      static_cast<long long>(speed->history().size())));
+        static_cast<void>(std::fflush(stdout));
+    }
     if (!require(window.openFile(path), "open saved survey in the window")) {
         return 1;
     }

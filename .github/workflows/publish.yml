@@ -102,5 +102,11 @@ jobs:
           for asset in release['assets']:
               if asset['name'] not in keep:
                   subprocess.run(['gh', 'release', 'delete-asset', tag, asset['name'], '--yes'], check=True)
-          subprocess.run(['gh', 'release', 'edit', tag, '--draft=false'], check=True)
+          # The release text is the summary from README.en.md, also for a draft
+          # that was made before this rule.
+          import sys
+          sys.path.insert(0, 'scripts')
+          import release as gate
+          notes = gate.release_notes(tag[1:])
+          subprocess.run(['gh', 'release', 'edit', tag, '--notes', notes, '--draft=false'], check=True)
           PY

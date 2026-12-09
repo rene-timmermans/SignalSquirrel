@@ -22,6 +22,56 @@ ChannelGraph::ChannelGraph(QWidget *parent)
 {
     setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Expanding);
     setMouseTracking(true);
+    setAccessibleName(i18nc("@info:accessible", "Channel spectrum"));
+    updateAccessible();
+}
+
+QString ChannelGraph::accessibleSummary() const
+{
+    QList<BssInfo> list;
+    for (const auto &b : std::as_const(m_networks)) {
+        if (b.band() == m_band && !std::isnan(b.signalDbm) && (m_showHidden || !b.ssid.isEmpty())) {
+            list << b;
+        }
+    }
+    std::sort(list.begin(), list.end(), [](const BssInfo &a, const BssInfo &b) {
+        return a.signalDbm > b.signalDbm;
+    });
+    QStringList parts;
+    if (list.isEmpty()) {
+        parts << i18nc("@info:accessible", "No networks in this band.");
+    } else {
+        QStringList strongest;
+        for (qsizetype i = 0; i < std::min<qsizetype>(list.size(), 5); ++i) {
+            const BssInfo &b = list.at(i);
+            strongest << i18nc("@info:accessible network: SSID, channel, signal",
+                               "%1 on channel %2 at %3 dBm",
+                               b.ssid.isEmpty() ? i18nc("@label hidden network", "(hidden)") : b.ssid,
+                               b.channel,
+                               qRound(b.signalDbm));
+        }
+        parts << i18ncp("@info:accessible", "%1 network.", "%1 networks.", int(list.size()))
+              << i18nc("@info:accessible list of the strongest networks", "Strongest: %1.", strongest.join(u"; "_s));
+    }
+    if (!m_best.isEmpty()) {
+        QStringList channels;
+        for (const auto &c : m_best) {
+            channels << QString::number(c.channel);
+        }
+        parts << i18nc("@info:accessible", "Recommended channels: %1.", channels.join(u", "_s));
+    }
+    if (m_band == Band::Band5) {
+        parts << gapExplanation();
+    }
+    return parts.join(u' ');
+}
+
+void ChannelGraph::updateAccessible()
+{
+    const QString text = accessibleSummary();
+    if (accessibleDescription() != text) {
+        setAccessibleDescription(text);
+    }
 }
 
 QSize ChannelGraph::sizeHint() const
@@ -60,6 +110,7 @@ void ChannelGraph::setShowHidden(bool show)
 void ChannelGraph::setRecommendations(const QList<ChannelPlan::Candidate> &best)
 {
     m_best = best;
+    updateAccessible();
     update();
 }
 
@@ -116,6 +167,7 @@ double ChannelGraph::yFor(double dbm, const QRectF &plot) const
 
 void ChannelGraph::rebuild()
 {
+    updateAccessible();
     m_shapes.clear();
     const QRectF plot = plotRect();
     QList<BssInfo> list;
@@ -202,15 +254,17 @@ void ChannelGraph::paintEvent(QPaintEvent *)
     QColor text = pal.color(QPalette::Text);
     text.setAlphaF(0.75f);
 
-    // DFS range in 5 GHz.
+    // DFS ranges in 5 GHz, on both sides of the gap that is no Wi-Fi at all.
     if (m_band == Band::Band5) {
-        const double x0 = xFor(5250, plot);
-        const double x1 = xFor(5730, plot);
         QColor dfs = pal.color(QPalette::Text);
         dfs.setAlphaF(0.05f);
-        p.fillRect(QRectF(x0, plot.top(), x1 - x0, plot.height()), dfs);
-        p.setPen(text);
-        p.drawText(QRectF(x0, plot.top(), x1 - x0, fm.height()), Qt::AlignCenter, i18nc("@label radar detection range", "DFS"));
+        for (const auto &[low, high] : {std::pair{5250, GapLowMhz}, std::pair{GapHighMhz, 5730}}) {
+            const QRectF range(xFor(low, plot), plot.top(), xFor(high, plot) - xFor(low, plot), plot.height());
+            p.fillRect(range, dfs);
+            p.setPen(text);
+            p.drawText(QRectF(range.left(), plot.top(), range.width(), fm.height()), Qt::AlignCenter, i18nc("@label radar detection range", "DFS"));
+        }
+        paintGap(p, plot);
     }
 
     // Horizontal grid
@@ -300,6 +354,56 @@ void ChannelGraph::paintEvent(QPaintEvent *)
     }
 }
 
+QRectF ChannelGraph::gapRect(const QRectF &plot) const
+{
+    const double x0 = xFor(GapLowMhz, plot);
+    return QRectF(x0, plot.top(), xFor(GapHighMhz, plot) - x0, plot.height());
+}
+
+void ChannelGraph::paintGap(QPainter &p, const QRectF &plot) const
+{
+    // No channel exists between 64 and 100: the range belongs to radar and
+    // aviation. Hatched in red, so nobody looks for a channel there.
+    const QRectF gap = gapRect(plot);
+    const QColor red(0xdc, 0x44, 0x44);
+    QColor tint = red;
+    tint.setAlphaF(0.10f);
+    p.fillRect(gap, tint);
+    QColor hatch = red;
+    hatch.setAlphaF(0.30f);
+    p.fillRect(gap, QBrush(hatch, Qt::BDiagPattern));
+    p.setPen(QPen(red, 1, Qt::DashLine));
+    p.drawLine(gap.topLeft(), gap.bottomLeft());
+    p.drawLine(gap.topRight(), gap.bottomRight());
+
+    // Three lines in the upper part, each only when it fits.
+    QFont bold = p.font();
+    bold.setBold(true);
+    const QStringList lines = {i18nc("@label frequency range without Wi-Fi channels", "Not available"),
+                               i18nc("@label frequency range", "%1–%2 MHz", QString::number(GapLowMhz), QString::number(GapHighMhz)),
+                               i18nc("@label who uses the range", "Radar and aviation")};
+    const QPalette pal = palette();
+    double y = plot.top() + plot.height() * 0.18;
+    for (int i = 0; i < lines.size(); ++i) {
+        p.setFont(i == 0 ? bold : font());
+        const QFontMetrics fm(p.font());
+        if (fm.horizontalAdvance(lines.at(i)) <= gap.width() - 6) {
+            p.setPen(i == 0 ? red : pal.color(QPalette::Text));
+            p.drawText(QRectF(gap.left(), y, gap.width(), fm.height()), Qt::AlignCenter, lines.at(i));
+        }
+        y += fm.height() * 1.3;
+    }
+    p.setFont(font());
+}
+
+QString ChannelGraph::gapExplanation()
+{
+    return i18nc("@info",
+                 "There are no Wi-Fi channels between 64 and 100 (%1–%2 MHz): this range is reserved for radar and aviation.",
+                 QString::number(GapLowMhz),
+                 QString::number(GapHighMhz));
+}
+
 bool ChannelGraph::event(QEvent *event)
 {
     if (event->type() == QEvent::Resize) {
@@ -319,6 +423,9 @@ bool ChannelGraph::event(QEvent *event)
                                b.widthMhz,
                                boundedRound(b.signalDbm));
             }
+        }
+        if (lines.isEmpty() && m_band == Band::Band5 && gapRect(plotRect()).contains(help->pos())) {
+            lines << gapExplanation();
         }
         if (lines.isEmpty()) {
             QToolTip::hideText();

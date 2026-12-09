@@ -8,6 +8,11 @@ Wifi-sitesurvey voor Linux en KDE Plasma. Loop met je laptop door een gebouw, kl
 je staat en zie meteen waar de dekking goed is, welke kanalen vrij zijn en hoe soepel je verbinding van het
 ene access point naar het andere roamt, met 802.11k, 802.11v en 802.11r.
 
+![Heatmap van een sitesurvey op een plattegrond](docs/screenshots/site-survey.png)
+
+Meer: [netwerken](docs/screenshots/networks.png) · [kanalen](docs/screenshots/channels.png) ·
+[snelheidstest](docs/screenshots/speed-test.png). Het kantoor op deze afbeeldingen is verzonnen.
+
 ## Wat het kan
 
 **Sitesurvey**
@@ -109,7 +114,9 @@ Gebruik het pakket voor jouw distributie en versie; gebruik op Manjaro of SteamO
 Ontbreekt het passende pakket bij een release, dan is die combinatie voor die release niet vrijgegeven.
 SteamOS vereist een beschrijfbaar systeem; een SteamOS-update kan lokaal geïnstalleerde pakketten verwijderen.
 
-Je hebt een wifiadapter en NetworkManager nodig, en KDE Frameworks 6.11 of nieuwer. Oudere versies zoals
+Je hebt een wifiadapter en NetworkManager nodig, en KDE Frameworks 6.11 of nieuwer. Getest met
+adapters van Intel (`iwlwifi`) en Realtek (`rtw88`, Steam Deck); andere drivers werken naar
+verwachting ook maar zijn niet getest, zie [bekende problemen](docs/known-issues.md#wi-fi-hardware-tested). Oudere versies zoals
 Ubuntu 24.04 vallen buiten de ondersteuningsmatrix. Nieuwe releases moeten de
 [platform- en releasecontroles](docs/releasing.md) doorstaan: installatie en uitvoering van het uiteindelijke
 pakket, plus automatische X11- en upgradecontroles op Debian, Ubuntu en Fedora.
@@ -127,11 +134,19 @@ gewoon weer open.
 
 ## Wat er nieuw is
 
+**1.0.0** De eerste stabiele versie. Surveys van elke eerdere versie gaan open, en instellingen en de
+geschiedenis van de snelheidstest blijven bij een update bewaard; elke 1.x houdt dat zo. Na een antwoord
+"te veel verzoeken" telt *Test starten* de wachttijd af die de server vraagt; vanaf vijf Cloudflare-tests in
+een uur waarschuwt de pagina, en voor een survey raadt hij je eigen LibreSpeed-server aan. Elke pagina
+werkt met het toetsenbord en een schermlezer leest de grafieken voor. De Tijdgrafiek gaat mee met een
+survey, en de geschiedenis van de snelheidstest kun je als CSV exporteren. Bij de eerste start opent een
+voorbeeldsurvey van een verzonnen kantoor, zodat je meteen ziet hoe het werkt.
+
 **0.5.1** Een robuustere snelheidstest en tijdgrafiek. De snelheidstest verstuurt hoogstens ongeveer 300 MB per test, leest niet meer onbeperkt wat
 een server terugstuurt, weigert compressie en doorverwijzingen en meldt een mislukte verbinding als
 fout in plaats van een te lage uitslag. Tijdens de test wordt niet gescand, en *Via* toont de interface
 richting de testserver. De tijdgrafiek blijft vlot bij heel veel access points en verspringt niet meer
-als de klok wordt verzet.
+als de klok wordt verzet. *Info over SignalSquirrel* is een eenvoudig venster, zoals in de zusterprogramma's.
 
 **0.5.0** Nieuwe pagina's Tijdgrafiek en Snelheidstest, en een kanaalbeoordeling met sterren op de
 pagina Kanalen. Daarnaast nauwkeurigere metingen: een meting gebruikt nu altijd een scan die na je klik begon,
@@ -148,6 +163,10 @@ netwerknamen meer bevatten, netwerknamen met vreemde tekens en verborgen netwerk
 afgehandeld, wifi 7 op 320 MHz wordt met de echte breedte getoond, en de dekkingsdiagnose telt ook de
 plekken waar het netwerk helemaal niet ontvangen wordt. Opslaan en exporteren vragen voordat een
 bestaand bestand wordt vervangen.
+
+**0.4.1** Aparte pakketten voor Arch, Manjaro en SteamOS op de Steam Deck, zodat SignalSquirrel op elk
+daarvan start. Elke versie wordt nu eerst op alle ondersteunde systemen geïnstalleerd en getest voordat hij
+verschijnt.
 
 **0.4.0** Twee nieuwe tabbladen. Analyse geeft je huidige verbinding een score van 0 tot 100, met
 deelscores voor signaal, snelheid, kanaal en beveiliging en in gewone taal wat goed is en wat beter kan.

@@ -32,6 +32,7 @@
 #include <KSelectAction>
 #include <KSharedConfig>
 #include <KStandardAction>
+#include <KStandardShortcut>
 #include <KToggleAction>
 #include <NetworkManagerQt/Manager>
 
@@ -40,6 +41,7 @@
 #include <QComboBox>
 #include <QDateTime>
 #include <QDockWidget>
+#include <QFile>
 #include <QFileDialog>
 #include <QFileInfo>
 #include <QHeaderView>
@@ -152,6 +154,13 @@ MainWindow::MainWindow(const Backend &backend, QWidget *parent)
     , m_networkProxy(new QSortFilterProxyModel(this))
     , m_listInterfaces(backend.interfaces ? backend.interfaces : [](QString *error) {
         return Nl80211::interfaces(error);
+    })
+    , m_restart(backend.restart ? backend.restart : [](const QStringList &arguments) {
+        QProcess process;
+        process.setProgram(QCoreApplication::applicationFilePath());
+        process.setArguments(arguments);
+        process.setProcessEnvironment(Language::originalEnvironment());
+        return process.startDetached();
     })
 {
     QString error;
@@ -304,7 +313,17 @@ MainWindow::MainWindow(const Backend &backend, QWidget *parent)
     // setupGUI() restores the docks; hide them unless the survey page is shown.
     updateSurveyDocks();
     updateCaption();
+    // A new installation starts with the example survey; someone who used an
+    // earlier version (an interface is remembered) does not get it after an
+    // update. Read before populateInterfaces(), which remembers the interface.
+    KConfigGroup general = KSharedConfig::openConfig()->group(u"General"_s);
+    const bool firstStart = backend.exampleOnFirstStart && !general.readEntry("ExampleShown", false) && !general.hasKey("Interface");
     populateInterfaces();
+    if (firstStart) {
+        general.writeEntry("ExampleShown", true);
+        // Not openExample(): nothing to ask yet, and no virtual queryClose() in a constructor.
+        loadExample();
+    }
 
     if (!m_monitor->isRunning()) {
         showMessage(i18n("Cannot listen to nl80211 events (%1). Roaming detection falls back to polling.", error), KMessageWidget::Warning);
@@ -350,6 +369,20 @@ void MainWindow::setupActions()
             showSurveyPage();
         }
     });
+
+    // Pages without a mouse, with the shortcuts of tabs elsewhere in KDE.
+    auto *nextPage = ac->addAction(u"next_page"_s, this, [this] {
+        m_tabs->setCurrentIndex((m_tabs->currentIndex() + 1) % m_tabs->count());
+    });
+    nextPage->setText(i18nc("@action", "&Next Page"));
+    nextPage->setIcon(QIcon::fromTheme(u"go-next-view-page"_s));
+    ac->setDefaultShortcuts(nextPage, KStandardShortcut::tabNext());
+    auto *previousPage = ac->addAction(u"previous_page"_s, this, [this] {
+        m_tabs->setCurrentIndex((m_tabs->currentIndex() + m_tabs->count() - 1) % m_tabs->count());
+    });
+    previousPage->setText(i18nc("@action", "&Previous Page"));
+    previousPage->setIcon(QIcon::fromTheme(u"go-previous-view-page"_s));
+    ac->setDefaultShortcuts(previousPage, KStandardShortcut::tabPrev());
 
     m_scanAction = ac->addAction(u"scan_now"_s, m_scanner, &Scanner::requestScan);
     m_scanAction->setText(i18nc("@action", "&Scan Now"));
@@ -399,6 +432,11 @@ void MainWindow::setupActions()
     auto *exportRoaming = ac->addAction(u"export_roaming"_s, this, &MainWindow::exportRoamingCsv);
     exportRoaming->setText(i18nc("@action", "Export &Roaming Log as CSV…"));
     exportRoaming->setIcon(QIcon::fromTheme(u"text-csv"_s));
+
+    auto *exportSpeedTests = ac->addAction(u"export_speedtests"_s, this, &MainWindow::exportSpeedTestsCsv);
+    exportSpeedTests->setText(i18nc("@action", "Export &Speed Test History as CSV…"));
+    exportSpeedTests->setIcon(QIcon::fromTheme(u"text-csv"_s));
+    connect(m_speedTestView, &SpeedTestView::exportRequested, exportSpeedTests, &QAction::trigger);
 
     auto *clearRoaming = ac->addAction(u"clear_roaming"_s, m_roaming, &RoamingMonitor::clear);
     clearRoaming->setText(i18nc("@action", "&Clear Roaming Log"));
@@ -500,13 +538,8 @@ void MainWindow::changeLanguage(const QString &code)
     if (answer != KMessageBox::PrimaryAction || !queryClose()) {
         return;
     }
-    QProcess process;
-    process.setProgram(QCoreApplication::applicationFilePath());
-    if (!m_currentPath.isEmpty()) {
-        process.setArguments({m_currentPath});
-    }
-    process.setProcessEnvironment(Language::originalEnvironment());
-    if (!process.startDetached()) {
+    const QStringList arguments = m_currentPath.isEmpty() ? QStringList() : QStringList{m_currentPath};
+    if (!m_restart(arguments)) {
         showMessage(i18n("Could not restart SignalSquirrel. The new language is used the next time it starts."), KMessageWidget::Warning);
         return;
     }
@@ -540,9 +573,17 @@ QWidget *MainWindow::createSurveyPage()
     explanation->setEnabled(false);
     auto *button = new QPushButton(QIcon::fromTheme(u"insert-image"_s), i18nc("@action:button", "Load Floor Plan…"), placeholder);
     connect(button, &QPushButton::clicked, this, &MainWindow::loadFloorPlan);
+    auto *exampleButton = new QPushButton(QIcon::fromTheme(u"document-open"_s), i18nc("@action:button", "Open Example"), placeholder);
+    exampleButton->setObjectName(u"openExample"_s);
+    exampleButton->setToolTip(i18nc("@info:tooltip", "A survey of a made-up office, to see how SignalSquirrel works"));
+    connect(exampleButton, &QPushButton::clicked, this, [this] {
+        openExample();
+        showSurveyPage();
+    });
     auto *buttonRow = new QHBoxLayout;
     buttonRow->addStretch();
     buttonRow->addWidget(button);
+    buttonRow->addWidget(exampleButton);
     buttonRow->addStretch();
     pl->addWidget(icon);
     pl->addWidget(title);
@@ -580,6 +621,7 @@ QWidget *MainWindow::createNetworksPage()
     connect(m_networkFilter, &QLineEdit::textChanged, m_networkProxy, &QSortFilterProxyModel::setFilterFixedString);
 
     m_networkView = new QTreeView(page);
+    m_networkView->setObjectName(u"networkView"_s);
     m_networkView->setModel(m_networkProxy);
     m_networkView->setRootIsDecorated(false);
     m_networkView->setUniformRowHeights(true);
@@ -1014,6 +1056,7 @@ void MainWindow::createDocks()
         }
     });
     m_pointDetails = new QTreeWidget(splitter);
+    m_pointDetails->setObjectName(u"pointDetails"_s);
     m_pointDetails->setRootIsDecorated(false);
     m_pointDetails->setAlternatingRowColors(true);
     m_pointDetails->setHeaderLabels(
@@ -1171,9 +1214,49 @@ void MainWindow::selectInterface(const WifiInterface &iface)
 // ---------------------------------------------------------------------------
 // Files
 
+void MainWindow::openExample()
+{
+    if (queryClose()) {
+        loadExample();
+    }
+}
+
+void MainWindow::loadExample()
+{
+    QFile file(u":/example/office.ssq"_s);
+    QString error;
+    if (!file.open(QIODevice::ReadOnly) || !m_survey->loadFromData(file.readAll(), &error)) {
+        showMessage(i18n("Could not open the example survey: %1", error.isEmpty() ? file.errorString() : error), KMessageWidget::Error);
+        return;
+    }
+    m_currentPath.clear();
+    m_example = true;
+    resetSurveyState();
+    updateCaption();
+    m_exampleMessage = i18n(
+        "An example survey of a made-up office is open on the Site Survey page. Load your own floor plan, or choose File > New, to "
+        "start your own.");
+    showMessage(m_exampleMessage, KMessageWidget::Information);
+}
+
+void MainWindow::leaveExample()
+{
+    if (m_example && m_message->text() == m_exampleMessage) {
+        m_message->animatedHide();
+    }
+    m_example = false;
+}
+
+bool MainWindow::isExample() const
+{
+    return m_example;
+}
+
 void MainWindow::updateCaption()
 {
-    const QString name = m_currentPath.isEmpty() ? i18nc("@title:window", "Untitled Survey") : QFileInfo(m_currentPath).completeBaseName();
+    const QString name = m_example ? i18nc("@title:window", "Example Survey")
+        : m_currentPath.isEmpty()  ? i18nc("@title:window", "Untitled Survey")
+                                   : QFileInfo(m_currentPath).completeBaseName();
     setCaption(name, m_survey->isModified());
 }
 
@@ -1199,6 +1282,7 @@ void MainWindow::newSurvey()
         return;
     }
     m_currentPath.clear();
+    leaveExample();
     m_survey->clear();
     resetSurveyState();
     updateCaption();
@@ -1223,7 +1307,19 @@ bool MainWindow::openFile(const QString &path)
         return false;
     }
     m_currentPath = path;
+    leaveExample();
     resetSurveyState();
+    // A saved Time Graph comes back paused, ending at the right edge.
+    if (!m_survey->timeGraph().isEmpty()) {
+        m_history.restore(m_survey->timeGraph(), SignalHistory::monotonicNowMs());
+        m_timePause->setChecked(true);
+        m_timeGraph->setPaused(true); // also when it was paused already
+        refreshTimeGraph();
+        m_timeGraph->refresh();
+        showMessage(i18n("The Time Graph shows the hour saved with this survey, up to %1. Press Resume there to measure live again.",
+                         QLocale().toString(m_survey->timeGraphEnd(), QLocale::ShortFormat)),
+                    KMessageWidget::Information);
+    }
     updateCaption();
     showSurveyPage();
     return true;
@@ -1250,11 +1346,14 @@ bool MainWindow::saveSurveyAs()
 bool MainWindow::saveTo(const QString &path)
 {
     QString error;
+    // The last hour of the Time Graph goes with the survey.
+    m_survey->setTimeGraph(m_history.relativeTo(SignalHistory::monotonicNowMs()), QDateTime::currentDateTime());
     if (!m_survey->save(path, &error)) {
         KMessageBox::error(this, i18n("Could not save %1:\n%2", path, error));
         return false;
     }
     m_currentPath = path;
+    leaveExample();
     m_survey->setModified(false);
     updateCaption();
     return true;
@@ -1280,6 +1379,16 @@ void MainWindow::loadFloorPlan()
     if (image.isNull()) {
         KMessageBox::error(this, i18n("Could not load %1:\n%2", path, reader.errorString()));
         return;
+    }
+    // A floor plan of your own starts your own survey instead of changing the example.
+    if (m_example) {
+        if (!queryClose()) {
+            return;
+        }
+        m_currentPath.clear();
+        leaveExample();
+        m_survey->clear();
+        updateCaption();
     }
     if (!m_survey->points().isEmpty()
         && KMessageBox::warningContinueCancel(this,
@@ -1735,6 +1844,19 @@ void MainWindow::exportPointsCsv()
     }
     out.flush();
     if (!file.commit()) {
+        KMessageBox::error(this, file.errorString());
+    }
+}
+
+void MainWindow::exportSpeedTestsCsv()
+{
+    QString path = QFileDialog::getSaveFileName(this, i18nc("@title:window", "Export Speed Test History"), QString(), i18n("CSV File (*.csv)"));
+    path = withSuffix(this, path, u"csv"_s);
+    if (path.isEmpty()) {
+        return;
+    }
+    QSaveFile file(path);
+    if (!file.open(QIODevice::WriteOnly) || file.write(SpeedTestView::historyCsv(m_speedTestView->history())) < 0 || !file.commit()) {
         KMessageBox::error(this, file.errorString());
     }
 }

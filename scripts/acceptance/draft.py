@@ -69,9 +69,7 @@ if tagged.returncode != 0:
                     '-f', 'ref=refs/tags/' + tag, '-f', 'sha=' + commit], check=True)
 if existing.returncode != 0:
     subprocess.run(['gh', 'release', 'create', tag, '--target', commit, '--draft',
-                    '--title', 'SignalSquirrel ' + first['version'], '--notes',
-                    'Candidate installers: automated checks passed. Awaiting final Steam Deck confirmation. '
-                    'Do not publish without the accepted-release workflow.'], check=True)
+                    '--title', 'SignalSquirrel ' + first['version'], '--notes', release.release_notes(first['version'])], check=True)
 output = a.dist / 'draft-assets'
 output.mkdir()
 manifest = dict(schema=1, tag=tag, version=first['version'], commit=commit,
