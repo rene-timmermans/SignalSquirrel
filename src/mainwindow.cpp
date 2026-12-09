@@ -422,6 +422,11 @@ void MainWindow::setupActions()
     exportRoaming->setText(i18nc("@action", "Export &Roaming Log as CSV…"));
     exportRoaming->setIcon(QIcon::fromTheme(u"text-csv"_s));
 
+    auto *exportSpeedTests = ac->addAction(u"export_speedtests"_s, this, &MainWindow::exportSpeedTestsCsv);
+    exportSpeedTests->setText(i18nc("@action", "Export &Speed Test History as CSV…"));
+    exportSpeedTests->setIcon(QIcon::fromTheme(u"text-csv"_s));
+    connect(m_speedTestView, &SpeedTestView::exportRequested, exportSpeedTests, &QAction::trigger);
+
     auto *clearRoaming = ac->addAction(u"clear_roaming"_s, m_roaming, &RoamingMonitor::clear);
     clearRoaming->setText(i18nc("@action", "&Clear Roaming Log"));
     clearRoaming->setIcon(QIcon::fromTheme(u"edit-clear-history"_s));
@@ -1754,6 +1759,19 @@ void MainWindow::exportPointsCsv()
     }
     out.flush();
     if (!file.commit()) {
+        KMessageBox::error(this, file.errorString());
+    }
+}
+
+void MainWindow::exportSpeedTestsCsv()
+{
+    QString path = QFileDialog::getSaveFileName(this, i18nc("@title:window", "Export Speed Test History"), QString(), i18n("CSV File (*.csv)"));
+    path = withSuffix(this, path, u"csv"_s);
+    if (path.isEmpty()) {
+        return;
+    }
+    QSaveFile file(path);
+    if (!file.open(QIODevice::WriteOnly) || file.write(SpeedTestView::historyCsv(m_speedTestView->history())) < 0 || !file.commit()) {
         KMessageBox::error(this, file.errorString());
     }
 }

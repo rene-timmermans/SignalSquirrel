@@ -126,6 +126,7 @@ private:
     // Export
     void exportHeatmap();
     void exportPointsCsv();
+    void exportSpeedTestsCsv();
     void exportRoamingCsv();
 
     void showMessage(const QString &text, int type);

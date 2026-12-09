@@ -63,6 +63,7 @@
 #include <QTemporaryDir>
 #include <QTest>
 #include <QTextDocument>
+#include <QTimeZone>
 #include <QTimer>
 #include <QToolButton>
 #include <QTreeView>
@@ -891,6 +892,56 @@ private Q_SLOTS:
         kind->setCurrentIndex(kind->findData(int(SpeedTestServer::Cloudflare)));
         state.writeEntry("History", previousHistory);
         state.sync();
+        discard(window);
+    }
+
+    void speedHistoryExportsAsCsv()
+    {
+        // C2: the history as CSV, with the same protection against formulas
+        // and separators as the other exports.
+        SpeedTestResult a;
+        a.timestampMs = QDateTime(QDate(2026, 12, 9), QTime(10, 0), QTimeZone::UTC).toMSecsSinceEpoch();
+        a.server = QStringLiteral("speedtest.lan");
+        a.downloadMbps = 612.345;
+        a.uploadMbps = 388.1;
+        a.pingMs = 4;
+        a.jitterMs = 0.6;
+        a.interfaceName = QStringLiteral("wlan0");
+        a.ssid = QStringLiteral("=HYPERLINK(\"x\")");
+        a.bssid = QStringLiteral("02:00:00:00:00:01");
+        a.channel = 44;
+        a.signalDbm = -49;
+        a.routeInterface = QStringLiteral("wlan0");
+        SpeedTestResult b; // a failed measurement: no numbers
+        b.timestampMs = a.timestampMs - 60000;
+        b.server = QStringLiteral("Cloudflare");
+        b.ssid = QStringLiteral("Office, 2nd floor");
+        const QStringList lines = QString::fromUtf8(SpeedTestView::historyCsv({a, b})).split(u'\n');
+        QCOMPARE(lines.size(), 4); // header, two rows, empty after the last line break
+        QCOMPARE(lines.at(0), QStringLiteral("time,server,download_mbps,upload_mbps,ping_ms,jitter_ms,interface,ssid,bssid,channel,signal_dbm,via"));
+        const QDateTime local = QDateTime::fromMSecsSinceEpoch(a.timestampMs);
+        QCOMPARE(lines.at(1),
+                 local.toOffsetFromUtc(local.offsetFromUtc()).toString(Qt::ISODate)
+                     + QStringLiteral(",speedtest.lan,612.35,388.10,4.0,0.6,wlan0,\"'=HYPERLINK(\"\"x\"\")\",02:00:00:00:00:01,44,-49,wlan0"));
+        QVERIFY2(lines.at(2).endsWith(QStringLiteral(",Cloudflare,,,,,,\"Office, 2nd floor\",,,,")), qPrintable(lines.at(2)));
+
+        // The button on the page runs the File > Export action.
+        m_ifaces = {fakeInterface(4500, "wlfake0")};
+        MainWindow *window = fakeWindow();
+        auto *view = window->findChild<SpeedTestView *>();
+        auto *button = view->findChild<QPushButton *>(QStringLiteral("speedExport"));
+        QVERIFY(button);
+        QAction *action = window->actionCollection()->action(QStringLiteral("export_speedtests"));
+        QVERIFY(action);
+        QSignalSpy triggered(action, &QAction::triggered);
+        // Close the file dialog the action opens.
+        QTimer::singleShot(0, this, [] {
+            if (QWidget *dialog = QApplication::activeModalWidget()) {
+                dialog->close();
+            }
+        });
+        button->click();
+        QCOMPARE(triggered.size(), 1);
         discard(window);
     }
 

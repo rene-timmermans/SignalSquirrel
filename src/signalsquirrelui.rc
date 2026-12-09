@@ -12,6 +12,7 @@
         <Action name="export_heatmap"/>
         <Action name="export_points"/>
         <Action name="export_roaming"/>
+        <Action name="export_speedtests"/>
       </Menu>
     </Menu>
     <Menu name="view">

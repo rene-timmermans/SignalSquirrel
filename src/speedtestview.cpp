@@ -264,8 +264,12 @@ SpeedTestView::SpeedTestView(QWidget *parent)
     bold.setBold(true);
     historyLabel->setFont(bold);
     auto *clear = new QPushButton(QIcon::fromTheme(u"edit-clear-history"_s), i18nc("@action:button", "Clear History"), this);
+    auto *exportButton = new QPushButton(QIcon::fromTheme(u"text-csv"_s), i18nc("@action:button", "Export as CSV…"), this);
+    exportButton->setObjectName(u"speedExport"_s);
+    connect(exportButton, &QPushButton::clicked, this, &SpeedTestView::exportRequested);
     historyRow->addWidget(historyLabel);
     historyRow->addStretch();
+    historyRow->addWidget(exportButton);
     historyRow->addWidget(clear);
     layout->addLayout(historyRow);
     m_list = new QTreeWidget(this);
@@ -435,6 +439,32 @@ SpeedTest *SpeedTestView::speedTest() const
 QTreeWidget *SpeedTestView::historyList() const
 {
     return m_list;
+}
+
+QByteArray SpeedTestView::historyCsv(const QList<SpeedTestResult> &history)
+{
+    const auto number = [](double value, int decimals) {
+        return std::isnan(value) ? QString() : QString::number(value, 'f', decimals);
+    };
+    QString out = u"time,server,download_mbps,upload_mbps,ping_ms,jitter_ms,interface,ssid,bssid,channel,signal_dbm,via\n"_s;
+    for (const auto &r : history) {
+        const QDateTime time = QDateTime::fromMSecsSinceEpoch(r.timestampMs);
+        out += QStringList{time.toOffsetFromUtc(time.offsetFromUtc()).toString(Qt::ISODate),
+                           csvField(r.server),
+                           number(r.downloadMbps, 2),
+                           number(r.uploadMbps, 2),
+                           number(r.pingMs, 1),
+                           number(r.jitterMs, 1),
+                           csvField(r.interfaceName),
+                           csvField(r.ssid),
+                           csvField(r.bssid),
+                           r.channel > 0 ? QString::number(r.channel) : QString(),
+                           number(r.signalDbm, 0),
+                           csvField(r.routeInterface)}
+                   .join(u',')
+            + u'\n';
+    }
+    return out.toUtf8();
 }
 
 QList<SpeedTestResult> SpeedTestView::history() const

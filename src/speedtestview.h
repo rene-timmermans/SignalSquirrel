@@ -33,6 +33,9 @@ public:
     SpeedTest *speedTest() const;
     QTreeWidget *historyList() const;
     QList<SpeedTestResult> history() const;
+    // The history as CSV, newest first, the same columns as the list; text
+    // fields go through csvField().
+    static QByteArray historyCsv(const QList<SpeedTestResult> &history);
 
     // Starts with the server chosen on the page.
     void startTest();
@@ -60,6 +63,10 @@ public:
 
 protected:
     void showEvent(QShowEvent *event) override;
+
+Q_SIGNALS:
+    // The export button; the window asks for a file name.
+    void exportRequested();
 
 private:
     SpeedTestServer chosenServer(QString *error) const;
