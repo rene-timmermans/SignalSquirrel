@@ -2,8 +2,10 @@
 """Regression tests for the publication gate (no containers or network needed)."""
 from pathlib import Path
 import hashlib
+import json
 import re
 import subprocess
+import sys
 import tempfile
 import unittest
 
@@ -251,6 +253,32 @@ class ReleaseGateTest(unittest.TestCase):
         self.edit_gui('fedora', 'languages', {'en_US': True})
         with self.assertRaisesRegex(ValueError, 'language probe'):
             self.verify()
+
+    def test_soak_summary_judges_memory_growth(self):
+        # 1.0 criterion A6: flat memory after the first hour passes, steady growth fails.
+        script = release.ROOT / 'scripts/soak/summarize.py'
+        binary = self.dist / 'signalsquirrel-asan'
+        binary.write_bytes(b'binary')
+        for name, growth_kb_per_min, expect in (('flat', 0, True), ('leak', 64, False)):
+            out = self.dist / name
+            out.mkdir()
+            lines = ['elapsed_s,rss_kb,hwm_kb,threads,fds']
+            for minute in range(0, 8 * 60 + 1):
+                rss = 200000 + min(minute, 60) * 1000 + max(0, minute - 60) * growth_kb_per_min
+                lines.append(f'{minute * 60},{rss},{rss},12,40')
+            (out / 'memory.csv').write_text('\n'.join(lines) + '\n')
+            (out / 'end.txt').write_text('completed 143\n')
+            subprocess.run([sys.executable, str(script), str(out), '--hours', '8', '--binary', str(binary)],
+                           check=True, stdout=subprocess.DEVNULL)
+            result = json.loads((out / 'result.json').read_text())
+            self.assertEqual(result['passed'], expect, result)
+            self.assertEqual(result['checks']['memory_flat_after_first_hour'], expect)
+        (self.dist / 'flat' / 'asan.123').write_text('==123==ERROR: AddressSanitizer: heap-use-after-free\n')
+        subprocess.run([sys.executable, str(script), str(self.dist / 'flat'), '--hours', '8', '--binary', str(binary)],
+                       check=True, stdout=subprocess.DEVNULL)
+        result = json.loads((self.dist / 'flat' / 'result.json').read_text())
+        self.assertFalse(result['passed'])
+        self.assertEqual(result['asan_errors'], 1)
 
     def test_metainfo_screenshots_exist(self):
         # The software centres load them from main; scripts/screenshots.sh makes them.

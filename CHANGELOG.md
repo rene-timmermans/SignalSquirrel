@@ -49,6 +49,8 @@ and a screen reader, and the Time Graph is saved with a survey.
   published, instead of the text for a candidate awaiting the Steam Deck test.
 - The upgrade acceptance starts from v0.5.1, and checks that the language, the Wi-Fi
   interface, the speed test server and the speed test history survive the update.
+- `scripts/soak/` builds and runs an eight hour AddressSanitizer soak test on SteamOS and
+  judges memory growth after the first hour.
 - A survey saved by every published release (0.2.0 to 0.5.1) is kept in the tests and
   must open with all its content; `docs/compatibility.md` states what 1.x keeps.
 

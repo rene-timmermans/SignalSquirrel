@@ -76,3 +76,12 @@ keeps finding new ones; every such guard references the issue ID and is removed 
 
 Review findings keep their regression tests: see [review-regressions.md](review-regressions.md).
 A fix for a review finding adds a test and lists it there; listed tests are never removed or skipped.
+
+## Soak test
+
+`scripts/soak/build.sh DIR` builds an AddressSanitizer binary in the SteamOS baseline (libasan
+linked statically) and puts it in `DIR` with `run.sh` and `summarize.py`. On the machine under test,
+in a desktop session, `./run.sh [HOURS]` starts it with its own settings, inhibits sleep, and logs
+memory, threads and open files every minute while you keep the Time Graph open with continuous
+scanning. `result.json` passes when the run lasted the full time without AddressSanitizer errors and
+the memory stayed flat after the first hour (under 1 MB per hour, at most 5 % or 5 MB growth).
