@@ -1032,6 +1032,10 @@ private Q_SLOTS:
         QVERIFY(message);
         QTRY_VERIFY(message->isVisible());
         QCOMPARE(window->findChild<QTabWidget *>()->currentIndex(), 0);
+        // Measure Mode is on, so a click on the plan does something.
+        auto *measure = window->actionCollection()->action(QStringLiteral("measure_mode"));
+        QVERIFY(measure->isChecked());
+        QVERIFY(window->findChild<FloorPlanView *>()->measureMode());
 
         // New leaves the example and its message; the empty page opens it again.
         window->actionCollection()->action(KStandardAction::name(KStandardAction::New))->trigger();
@@ -1040,8 +1044,10 @@ private Q_SLOTS:
         QTRY_VERIFY(!message->isVisible());
         auto *open = window->findChild<QPushButton *>(QStringLiteral("openExample"));
         QVERIFY(open);
+        measure->setChecked(false);
         open->click();
         QVERIFY(window->isExample());
+        QVERIFY(measure->isChecked());
         QCOMPARE(window->findChild<QTabWidget *>()->tabText(window->findChild<QTabWidget *>()->currentIndex()).remove(QLatin1Char('&')),
                  i18nc("@title:tab", "Site Survey"));
         discard(window);

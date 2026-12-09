@@ -52,6 +52,7 @@
 #include <QProcess>
 #include <QPushButton>
 #include <QSaveFile>
+#include <QSignalBlocker>
 #include <QSortFilterProxyModel>
 #include <QSplitter>
 #include <QStackedWidget>
@@ -1233,9 +1234,16 @@ void MainWindow::loadExample()
     m_example = true;
     resetSurveyState();
     updateCaption();
+    // Clicking the plan adds a point right away, as after loading a plan of
+    // your own; without switching away from the page that is open now.
+    {
+        const QSignalBlocker blocker(m_measureAction);
+        m_measureAction->setChecked(true);
+    }
+    m_view->setMeasureMode(true);
     m_exampleMessage = i18n(
-        "An example survey of a made-up office is open on the Site Survey page. Load your own floor plan, or choose File > New, to "
-        "start your own.");
+        "An example survey of a made-up office is open on the Site Survey page. Load your own floor plan, or choose File > New to "
+        "remove the example.");
     showMessage(m_exampleMessage, KMessageWidget::Information);
 }
 
