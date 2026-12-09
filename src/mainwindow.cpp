@@ -928,6 +928,18 @@ QWidget *MainWindow::createTimeGraphPage()
         m_timePause->setIcon(QIcon::fromTheme(paused ? u"media-playback-start"_s : u"media-playback-pause"_s));
         m_timePause->setText(paused ? i18nc("@action:button", "Resume") : i18nc("@action:button", "Pause"));
         updateLiveScan();
+        // Live again: the message about the saved hour no longer applies.
+        if (!paused && m_message->actions().contains(m_resumeAction)) {
+            m_message->animatedHide();
+            m_message->clearActions();
+        }
+    });
+    m_resumeAction = new QAction(QIcon::fromTheme(u"media-playback-start"_s), i18nc("@action:button", "Resume"), this);
+    m_resumeAction->setObjectName(u"resumeTimeGraph"_s);
+    connect(m_resumeAction, &QAction::triggered, this, [this] {
+        // Live measuring only runs while the Time Graph is shown: go there.
+        m_tabs->setCurrentWidget(m_timePage);
+        m_timePause->setChecked(false);
     });
     connect(clear, &QToolButton::clicked, this, [this] {
         m_history.clear();
@@ -1324,9 +1336,10 @@ bool MainWindow::openFile(const QString &path)
         m_timeGraph->setPaused(true); // also when it was paused already
         refreshTimeGraph();
         m_timeGraph->refresh();
-        showMessage(i18n("The Time Graph shows the hour saved with this survey, up to %1. Press Resume there to measure live again.",
+        showMessage(i18n("The Time Graph is paused and shows the hour saved with this survey, up to %1. Click Resume to measure live again.",
                          QLocale().toString(m_survey->timeGraphEnd(), QLocale::ShortFormat)),
                     KMessageWidget::Information);
+        m_message->addAction(m_resumeAction);
     }
     updateCaption();
     showSurveyPage();
@@ -1898,6 +1911,8 @@ void MainWindow::exportRoamingCsv()
 
 void MainWindow::showMessage(const QString &text, int type)
 {
+    // A button belongs to one message only.
+    m_message->clearActions();
     m_message->setText(text);
     m_message->setMessageType(KMessageWidget::MessageType(type));
     m_message->animatedShow();
