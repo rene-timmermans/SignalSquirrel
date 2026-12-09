@@ -347,6 +347,10 @@ class ReleaseGateTest(unittest.TestCase):
         self.assertIn('sha=' + 'a' * 40, tag_creation)
         creation = next(command for command in commands if command[:3] == ['gh', 'release', 'create'])
         self.assertIn('--draft', creation)
+        # The draft says what changed, not that it is a candidate.
+        notes = creation[creation.index('--notes') + 1]
+        self.assertEqual(notes, release.release_notes('0.4.0'))
+        self.assertNotIn('Candidate', notes)
         self.assertFalse(any('--draft=false' in command for command in commands))
         self.assertTrue((self.dist / 'draft-assets/candidate.json').exists())
 
@@ -418,6 +422,23 @@ class WorkflowConfigurationTest(unittest.TestCase):
         for script in sorted(release.ROOT.glob('scripts/**/*.sh')):
             result = subprocess.run(['bash', '-n', str(script)], capture_output=True, text=True)
             self.assertEqual(result.returncode, 0, f'{script}: {result.stderr}')
+
+    def test_release_notes_are_the_readme_summary(self):
+        folder = tempfile.TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        readme = Path(folder.name) / 'README.en.md'
+        readme.write_text('## What\'s new\n\n**1.2.3** First line\nsecond line.\n\n**1.2.2** Older.\n', encoding='utf-8')
+        self.assertEqual(release.release_notes('1.2.3', readme), 'First line second line.')
+        self.assertEqual(release.release_notes('1.2.2', readme), 'Older.')
+        with self.assertRaises(SystemExit):
+            release.release_notes('1.2.4', readme)
+        # Every version in the changelog has a summary, and publishing uses it.
+        for version in re.findall(r'^## (\d+\.\d+\.\d+)', (release.ROOT / 'CHANGELOG.md').read_text(), re.M):
+            if version not in ('0.4.4', '0.1.0'):
+                self.assertTrue(release.release_notes(version))
+        publish = (release.ROOT / '.github/workflows/publish.yml').read_text()
+        self.assertIn('release_notes(', publish)
+        self.assertNotIn('Candidate installers', (release.ROOT / 'scripts/acceptance/draft.py').read_text())
 
     def test_cloudflare_endpoints_are_checked_weekly(self):
         # Decision B2: Cloudflare stays the default server, watched by a weekly run.

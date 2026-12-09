@@ -41,6 +41,16 @@ def digest(path):
         return hashlib.file_digest(stream, 'sha256').hexdigest()
 
 
+def release_notes(version, readme=None):
+    """The summary of a version from "What's new" in README.en.md: the text a
+    GitHub release shows. Only what changed; installation is in the README."""
+    text = (readme or ROOT / 'README.en.md').read_text(encoding='utf-8')
+    match = re.search(r'^\*\*' + re.escape(version) + r'\*\* (.+?)(?:\n\s*\n|\Z)', text, re.M | re.S)
+    if not match:
+        raise SystemExit(f'No summary for {version} under "What\'s new" in README.en.md')
+    return ' '.join(match.group(1).split())
+
+
 def read_json(path):
     return json.loads(Path(path).read_text())
 

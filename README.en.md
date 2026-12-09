@@ -132,7 +132,7 @@ page warns, and for a site survey it recommends your own LibreSpeed server.
 server sends back, refuses compression and redirects, and reports a failed connection as an error
 instead of a result that is too low. No scans run during the test, and *Via* shows the interface
 towards the test server. The time graph stays fast with very many access points and no longer jumps
-when the clock is changed.
+when the clock is changed. *About SignalSquirrel* is a plain window like in the sister applications.
 
 **0.5.0** New Time Graph and Speed Test pages, and a channel rating with stars on the Channels page.
 Also more accurate measurements: a measurement now always uses a scan that started after
@@ -147,6 +147,9 @@ measurement times are correct in another time zone. Network names are never show
 network names, network names with unusual characters and hidden networks are handled correctly, Wi-Fi 7
 on 320 MHz is shown with its real width, and the coverage diagnosis also counts the spots where the
 network is not received at all. Save and export ask before replacing an existing file.
+
+**0.4.1** Separate packages for Arch, Manjaro and SteamOS on the Steam Deck, so SignalSquirrel starts on
+each of them. Every release is now installed and tested on all supported systems before it is published.
 
 **0.4.0** Two new tabs. Analysis gives your current connection a score from 0 to 100, with partial scores
 for signal, speed, channel and security and in plain language what is good and what could be better.

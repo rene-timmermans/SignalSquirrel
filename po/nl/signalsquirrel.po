@@ -2,7 +2,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: signalsquirrel\n"
 "Report-Msgid-Bugs-To: rene.timmermans@gmail.com\n"
-"POT-Creation-Date: 2026-12-09 09:09+0100\n"
+"POT-Creation-Date: 2026-12-09 09:34+0100\n"
 "PO-Revision-Date: 2026-12-02 12:00+0100\n"
 "Last-Translator: René Timmermans <rene.timmermans@gmail.com>\n"
 "Language-Team: Dutch\n"
@@ -12,22 +12,22 @@ msgstr ""
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=2; plural=n != 1;\n"
 
-#: /tmp/tmp.9BqxfDyvon/rc.cpp:1
+#: /tmp/tmp.ymOu5vuBjk/rc.cpp:1
 #, kde-format
 msgid "&Export"
 msgstr "&Exporteren"
 
-#: /tmp/tmp.9BqxfDyvon/rc.cpp:2
+#: /tmp/tmp.ymOu5vuBjk/rc.cpp:2
 #, kde-format
 msgid "&Survey"
 msgstr "&Survey"
 
-#: /tmp/tmp.9BqxfDyvon/rc.cpp:3
+#: /tmp/tmp.ymOu5vuBjk/rc.cpp:3
 #, kde-format
 msgid "&Roaming"
 msgstr "&Roaming"
 
-#: /tmp/tmp.9BqxfDyvon/rc.cpp:4
+#: /tmp/tmp.ymOu5vuBjk/rc.cpp:4
 #, kde-format
 msgid "Main Toolbar"
 msgstr "Hoofdwerkbalk"
@@ -301,7 +301,7 @@ msgid ""
 "send speed shows as soon as your laptop sends data."
 msgstr ""
 "Verzenden: de laatste seconden alleen frames op een basissnelheid (%1 Mbit/"
-"s). De verzendsnelheid verschijnt zodra uw laptop data verstuurt."
+"s). De verzendsnelheid verschijnt zodra je laptop data verstuurt."
 
 #: src/connectionanalysis.cpp:317
 #, kde-format
@@ -361,7 +361,7 @@ msgid ""
 "less well than the other way round. A laptop transmits with less power than "
 "an access point, so this is common some distance away from it."
 msgstr ""
-"Verzenden gaat veel trager dan ontvangen: het access point hoort uw laptop "
+"Verzenden gaat veel trager dan ontvangen: het access point hoort je laptop "
 "slechter dan andersom. Een laptop zendt met minder vermogen dan een access "
 "point, dus op enige afstand is dit gebruikelijk."
 
@@ -371,7 +371,7 @@ msgid ""
 "The access point uses <b>%1 MHz</b>, this connection <b>%2 MHz</b>. Your Wi-"
 "Fi adapter or its driver does not use the wider channel at the moment."
 msgstr ""
-"Het access point gebruikt <b>%1 MHz</b>, deze verbinding <b>%2 MHz</b>. Uw "
+"Het access point gebruikt <b>%1 MHz</b>, deze verbinding <b>%2 MHz</b>. Je "
 "wifiadapter of het stuurprogramma ervan gebruikt het bredere kanaal op dit "
 "moment niet."
 
@@ -381,7 +381,7 @@ msgid ""
 "The access point supports <b>%1</b>, your laptop connects with <b>%2</b>. A "
 "newer Wi-Fi adapter would be faster."
 msgstr ""
-"Het access point ondersteunt <b>%1</b>, uw laptop verbindt met <b>%2</b>. "
+"Het access point ondersteunt <b>%1</b>, je laptop verbindt met <b>%2</b>. "
 "Een nieuwere wifiadapter zou sneller zijn."
 
 #: src/connectionanalysis.cpp:393
@@ -531,7 +531,7 @@ msgid ""
 "(%3, channel %4). Your laptop has not switched to it."
 msgstr ""
 "Access point <b>%1</b> van hetzelfde netwerk wordt <b>%2 dB</b> sterker "
-"ontvangen (%3, kanaal %4). Uw laptop is er niet naartoe overgestapt."
+"ontvangen (%3, kanaal %4). Je laptop is er niet naartoe overgestapt."
 
 #: src/connectionanalysis.cpp:516
 #, kde-format
@@ -559,11 +559,11 @@ msgid_plural ""
 msgstr[0] ""
 "Dit netwerk heeft %1 andere BSSID in de buurt, maar dit access point "
 "ondersteunt 802.11k, 802.11v en 802.11r geen van alle: roaming hangt "
-"helemaal van uw laptop af."
+"helemaal van je laptop af."
 msgstr[1] ""
 "Dit netwerk heeft %1 andere BSSID's in de buurt, maar dit access point "
 "ondersteunt 802.11k, 802.11v en 802.11r geen van alle: roaming hangt "
-"helemaal van uw laptop af."
+"helemaal van je laptop af."
 
 #: src/connectionanalysis.cpp:528
 #, kde-format
@@ -586,8 +586,8 @@ msgid ""
 "<b>%1%</b> of the frames your laptop sent had to be sent again: "
 "interference, or the access point hears your laptop badly."
 msgstr ""
-"<b>%1%</b> van de frames die uw laptop verstuurde, moest opnieuw worden "
-"verzonden: storing, of het access point hoort uw laptop slecht."
+"<b>%1%</b> van de frames die je laptop verstuurde, moest opnieuw worden "
+"verzonden: storing, of het access point hoort je laptop slecht."
 
 #: src/connectionanalysis.cpp:549
 #, kde-format
@@ -595,14 +595,14 @@ msgid ""
 "<b>%1%</b> of the frames your laptop sent had to be sent again, normal on a "
 "busy channel."
 msgstr ""
-"<b>%1%</b> van de frames die uw laptop verstuurde, moest opnieuw worden "
+"<b>%1%</b> van de frames die je laptop verstuurde, moest opnieuw worden "
 "verzonden; normaal op een druk kanaal."
 
 #: src/connectionanalysis.cpp:551
 #, kde-format
 msgid "Only <b>%1%</b> of the frames your laptop sent had to be sent again."
 msgstr ""
-"Slechts <b>%1%</b> van de frames die uw laptop verstuurde, moest opnieuw "
+"Slechts <b>%1%</b> van de frames die je laptop verstuurde, moest opnieuw "
 "worden verzonden."
 
 #: src/connectionanalysis.cpp:646
@@ -830,14 +830,14 @@ msgstr "Kies een wifi-interface in de werkbalk."
 msgctxt "@info"
 msgid "%1 device on your network"
 msgid_plural "%1 devices on your network"
-msgstr[0] "%1 apparaat op uw netwerk"
-msgstr[1] "%1 apparaten op uw netwerk"
+msgstr[0] "%1 apparaat op je netwerk"
+msgstr[1] "%1 apparaten op je netwerk"
 
 #: src/devicesview.cpp:286
 #, kde-format
 msgctxt "@info"
 msgid "Devices on your network"
-msgstr "Apparaten op uw netwerk"
+msgstr "Apparaten op je netwerk"
 
 #: src/devicesview.cpp:290
 #, kde-format
@@ -1439,7 +1439,7 @@ msgstr "SignalSquirrel-survey (*.ssq)"
 #: src/mainwindow.cpp:107
 #, kde-format
 msgid "%1 already exists. Do you want to replace it?"
-msgstr "%1 bestaat al. Wilt u het vervangen?"
+msgstr "%1 bestaat al. Wil je het vervangen?"
 
 #: src/mainwindow.cpp:108
 #, kde-format
@@ -1678,7 +1678,7 @@ msgid ""
 "Load an image of the floor plan, enable Measure Mode and click where you are "
 "standing."
 msgstr ""
-"Laad een afbeelding van de plattegrond, zet de meetmodus aan en klik waar u "
+"Laad een afbeelding van de plattegrond, zet de meetmodus aan en klik waar je "
 "staat."
 
 #: src/mainwindow.cpp:541
@@ -1794,7 +1794,7 @@ msgstr "%1 MHz"
 msgid ""
 "Channel width you plan to use; the advice looks for free blocks of this width"
 msgstr ""
-"De kanaalbreedte die u wilt gebruiken; het advies zoekt vrije blokken van "
+"De kanaalbreedte die je wilt gebruiken; het advies zoekt vrije blokken van "
 "deze breedte"
 
 #: src/mainwindow.cpp:678 src/mainwindow.cpp:830
@@ -1984,7 +1984,7 @@ msgstr "Naamloze survey"
 #: src/mainwindow.cpp:1186
 #, kde-format
 msgid "The survey has unsaved changes. Do you want to save them?"
-msgstr "De survey heeft niet-opgeslagen wijzigingen. Wilt u die opslaan?"
+msgstr "De survey heeft niet-opgeslagen wijzigingen. Wil je die opslaan?"
 
 #: src/mainwindow.cpp:1187
 #, kde-format
@@ -2088,7 +2088,7 @@ msgid ""
 "no measurement was recorded. Try again."
 msgstr ""
 "De scan was niet op tijd klaar en er waren geen recente resultaten, dus er "
-"is geen meting vastgelegd. Probeert u het opnieuw."
+"is geen meting vastgelegd. Probeer het opnieuw."
 
 #: src/mainwindow.cpp:1472
 #, kde-format
@@ -2202,7 +2202,8 @@ msgstr "Scan, doe metingen of loop rond om roaminggegevens te verzamelen."
 #: src/mainwindow.cpp:1676
 #, kde-format
 msgid "Load a floor plan and take measurements before exporting a heatmap."
-msgstr "Laad een plattegrond en doe metingen voordat u een heatmap exporteert."
+msgstr ""
+"Laad een plattegrond en doe metingen voordat je een heatmap exporteert."
 
 #: src/mainwindow.cpp:1679
 #, kde-format
@@ -2492,7 +2493,7 @@ msgstr "%1 gaf niet op tijd antwoord op de ping."
 msgid ""
 "HTTP status 429: the server limits how much you can test from this address"
 msgstr ""
-"HTTP-status 429: de server beperkt hoeveel u vanaf dit adres kunt testen"
+"HTTP-status 429: de server beperkt hoeveel je vanaf dit adres kunt testen"
 
 #: src/speedtest.cpp:469
 #, kde-format
@@ -2695,9 +2696,9 @@ msgid ""
 "only the Wi-Fi and has no limit."
 msgstr ""
 "Meet download, upload en ping naar de dichtstbijzijnde server van Cloudflare "
-"(speed.cloudflare.com). Cloudflare ziet uw IP-adres. De test draait alleen "
-"als u op Start klikt en verstuurt hoogstens ongeveer 300 megabytes. Gebruik "
-"voor een test op elke meetplek van een sitesurvey uw eigen LibreSpeed-"
+"(speed.cloudflare.com). Cloudflare ziet je IP-adres. De test draait alleen "
+"als je op Start klikt en verstuurt hoogstens ongeveer 300 megabytes. Gebruik "
+"voor een test op elke meetplek van een sitesurvey je eigen LibreSpeed-"
 "server: die meet alleen de wifi en kent geen limiet."
 
 #: src/speedtestview.cpp:401
@@ -2711,12 +2712,12 @@ msgid_plural ""
 "that tests a lot, for up to an hour; for more tests, use your own LibreSpeed "
 "server."
 msgstr[0] ""
-"U deed in het afgelopen uur %1 Cloudflare-test. Cloudflare blokkeert een "
-"adres dat veel test, tot een uur lang; gebruik voor meer tests uw eigen "
+"Je deed in het afgelopen uur %1 Cloudflare-test. Cloudflare blokkeert een "
+"adres dat veel test, tot een uur lang; gebruik voor meer tests je eigen "
 "LibreSpeed-server."
 msgstr[1] ""
-"U deed in het afgelopen uur %1 Cloudflare-tests. Cloudflare blokkeert een "
-"adres dat veel test, tot een uur lang; gebruik voor meer tests uw eigen "
+"Je deed in het afgelopen uur %1 Cloudflare-tests. Cloudflare blokkeert een "
+"adres dat veel test, tot een uur lang; gebruik voor meer tests je eigen "
 "LibreSpeed-server."
 
 #: src/speedtestview.cpp:446
@@ -2725,7 +2726,7 @@ msgid ""
 "Enter the address of your LibreSpeed server, for example http://"
 "speedtest.lan/."
 msgstr ""
-"Voer het adres van uw LibreSpeed-server in, bijvoorbeeld http://"
+"Voer het adres van je LibreSpeed-server in, bijvoorbeeld http://"
 "speedtest.lan/."
 
 #: src/speedtestview.cpp:461
@@ -2758,7 +2759,7 @@ msgid ""
 "Measures against your own LibreSpeed server. A server on your own network "
 "measures the Wi-Fi link without the internet connection."
 msgstr ""
-"Meet tegen uw eigen LibreSpeed-server. Een server in uw eigen netwerk meet "
+"Meet tegen je eigen LibreSpeed-server. Een server in je eigen netwerk meet "
 "de wifi-verbinding zonder de internetverbinding."
 
 #: src/speedtestview.cpp:502
@@ -2839,7 +2840,7 @@ msgstr "Snelheidstest mislukt"
 #, kde-format
 msgctxt "@info error, then the time from which a new test may start"
 msgid "%1. You can test this server again from %2."
-msgstr "%1. U kunt deze server weer testen vanaf %2."
+msgstr "%1. Je kunt deze server weer testen vanaf %2."
 
 #: src/survey.cpp:320
 #, kde-format
@@ -2897,7 +2898,7 @@ msgstr "BSSID: %1<br/>Kanaal: %2<br/>Signaal: %3 dBm<br/>%4 s geleden"
 #, kde-format
 msgctxt "@info:tooltip"
 msgid "Your current connection"
-msgstr "Uw huidige verbinding"
+msgstr "Je huidige verbinding"
 
 #: src/wifitypes.cpp:66
 #, kde-format

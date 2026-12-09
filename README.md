@@ -135,7 +135,7 @@ waarschuwt de pagina, en voor een survey raadt hij je eigen LibreSpeed-server aa
 een server terugstuurt, weigert compressie en doorverwijzingen en meldt een mislukte verbinding als
 fout in plaats van een te lage uitslag. Tijdens de test wordt niet gescand, en *Via* toont de interface
 richting de testserver. De tijdgrafiek blijft vlot bij heel veel access points en verspringt niet meer
-als de klok wordt verzet.
+als de klok wordt verzet. *Info over SignalSquirrel* is een eenvoudig venster, zoals in de zusterprogramma's.
 
 **0.5.0** Nieuwe pagina's Tijdgrafiek en Snelheidstest, en een kanaalbeoordeling met sterren op de
 pagina Kanalen. Daarnaast nauwkeurigere metingen: een meting gebruikt nu altijd een scan die na je klik begon,
@@ -152,6 +152,10 @@ netwerknamen meer bevatten, netwerknamen met vreemde tekens en verborgen netwerk
 afgehandeld, wifi 7 op 320 MHz wordt met de echte breedte getoond, en de dekkingsdiagnose telt ook de
 plekken waar het netwerk helemaal niet ontvangen wordt. Opslaan en exporteren vragen voordat een
 bestaand bestand wordt vervangen.
+
+**0.4.1** Aparte pakketten voor Arch, Manjaro en SteamOS op de Steam Deck, zodat SignalSquirrel op elk
+daarvan start. Elke versie wordt nu eerst op alle ondersteunde systemen geïnstalleerd en getest voordat hij
+verschijnt.
 
 **0.4.0** Twee nieuwe tabbladen. Analyse geeft je huidige verbinding een score van 0 tot 100, met
 deelscores voor signaal, snelheid, kanaal en beveiliging en in gewone taal wat goed is en wat beter kan.

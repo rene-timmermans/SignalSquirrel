@@ -19,8 +19,12 @@ The speed test respects the limits of the test server.
   every spot of a site survey; it measures only the Wi-Fi and has no limit. The handbook
   explains how to run one.
 
+- Dutch: the application and the handbook address you informally ("je"), like the README.
+
 ### Release tooling
 
+- A GitHub release shows the summary from "What's new" in the README, also when it is
+  published, instead of the text for a candidate awaiting the Steam Deck test.
 - The upgrade acceptance starts from v0.5.1.
 
 ## 0.5.1 (2026-12-07)
