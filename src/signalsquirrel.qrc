@@ -3,6 +3,9 @@
   <qresource prefix="/kxmlgui5/signalsquirrel">
     <file>signalsquirrelui.rc</file>
   </qresource>
+  <qresource prefix="/example">
+    <file alias="office.ssq">example/office.ssq</file>
+  </qresource>
   <qresource prefix="/icons">
     <file alias="signalsquirrel.png">../icons/256-apps-com.infodatek.signalsquirrel.png</file>
   </qresource>

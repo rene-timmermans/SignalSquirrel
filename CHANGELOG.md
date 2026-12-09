@@ -9,6 +9,9 @@ and a screen reader, and the Time Graph is saved with a survey.
 
 ### Added
 
+- First start: a new installation opens an example survey of a made-up office, so the
+  Site Survey page shows at once how it works. *Open Example* on the empty Site Survey page
+  brings it back; an update does not open it.
 - Keyboard: *View > Next Page* and *Previous Page* (Ctrl+PageDown, Ctrl+PageUp) switch
   pages, and Tab reaches every control, also the channel ratings and the Time Graph. On
   the Time Graph the arrow keys highlight one line after another, Escape shows all lines.

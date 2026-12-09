@@ -136,7 +136,8 @@ speed test history survive updates; every 1.x keeps it that way. After a "too ma
 *Start Test* counts down the time the server asks to wait; from five Cloudflare tests in an hour the
 page warns, and for a site survey it recommends your own LibreSpeed server. Every page works with the
 keyboard and the graphs are read out by a screen reader. The Time Graph is saved with a survey, and
-the speed test history can be exported as CSV.
+the speed test history can be exported as CSV. A first start opens an example survey of a made-up
+office, so you see at once how it works.
 
 **0.5.1** A sturdier speed test and time graph. The speed test transfers at most about 300 MB per test, no longer reads without limit what a
 server sends back, refuses compression and redirects, and reports a failed connection as an error

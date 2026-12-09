@@ -139,7 +139,8 @@ geschiedenis van de snelheidstest blijven bij een update bewaard; elke 1.x houdt
 "te veel verzoeken" telt *Test starten* de wachttijd af die de server vraagt; vanaf vijf Cloudflare-tests in
 een uur waarschuwt de pagina, en voor een survey raadt hij je eigen LibreSpeed-server aan. Elke pagina
 werkt met het toetsenbord en een schermlezer leest de grafieken voor. De Tijdgrafiek gaat mee met een
-survey, en de geschiedenis van de snelheidstest kun je als CSV exporteren.
+survey, en de geschiedenis van de snelheidstest kun je als CSV exporteren. Bij de eerste start opent een
+voorbeeldsurvey van een verzonnen kantoor, zodat je meteen ziet hoe het werkt.
 
 **0.5.1** Een robuustere snelheidstest en tijdgrafiek. De snelheidstest verstuurt hoogstens ongeveer 300 MB per test, leest niet meer onbeperkt wat
 een server terugstuurt, weigert compressie en doorverwijzingen en meldt een mislukte verbinding als

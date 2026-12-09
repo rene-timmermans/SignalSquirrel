@@ -41,6 +41,7 @@
 #include <QComboBox>
 #include <QDateTime>
 #include <QDockWidget>
+#include <QFile>
 #include <QFileDialog>
 #include <QFileInfo>
 #include <QHeaderView>
@@ -312,7 +313,16 @@ MainWindow::MainWindow(const Backend &backend, QWidget *parent)
     // setupGUI() restores the docks; hide them unless the survey page is shown.
     updateSurveyDocks();
     updateCaption();
+    // A new installation starts with the example survey; someone who used an
+    // earlier version (an interface is remembered) does not get it after an
+    // update. Read before populateInterfaces(), which remembers the interface.
+    KConfigGroup general = KSharedConfig::openConfig()->group(u"General"_s);
+    const bool firstStart = backend.exampleOnFirstStart && !general.readEntry("ExampleShown", false) && !general.hasKey("Interface");
     populateInterfaces();
+    if (firstStart) {
+        general.writeEntry("ExampleShown", true);
+        openExample();
+    }
 
     if (!m_monitor->isRunning()) {
         showMessage(i18n("Cannot listen to nl80211 events (%1). Roaming detection falls back to polling.", error), KMessageWidget::Warning);
@@ -562,9 +572,17 @@ QWidget *MainWindow::createSurveyPage()
     explanation->setEnabled(false);
     auto *button = new QPushButton(QIcon::fromTheme(u"insert-image"_s), i18nc("@action:button", "Load Floor Plan…"), placeholder);
     connect(button, &QPushButton::clicked, this, &MainWindow::loadFloorPlan);
+    auto *exampleButton = new QPushButton(QIcon::fromTheme(u"document-open"_s), i18nc("@action:button", "Open Example"), placeholder);
+    exampleButton->setObjectName(u"openExample"_s);
+    exampleButton->setToolTip(i18nc("@info:tooltip", "A survey of a made-up office, to see how SignalSquirrel works"));
+    connect(exampleButton, &QPushButton::clicked, this, [this] {
+        openExample();
+        showSurveyPage();
+    });
     auto *buttonRow = new QHBoxLayout;
     buttonRow->addStretch();
     buttonRow->addWidget(button);
+    buttonRow->addWidget(exampleButton);
     buttonRow->addStretch();
     pl->addWidget(icon);
     pl->addWidget(title);
@@ -1195,9 +1213,45 @@ void MainWindow::selectInterface(const WifiInterface &iface)
 // ---------------------------------------------------------------------------
 // Files
 
+void MainWindow::openExample()
+{
+    if (!queryClose()) {
+        return;
+    }
+    QFile file(u":/example/office.ssq"_s);
+    QString error;
+    if (!file.open(QIODevice::ReadOnly) || !m_survey->loadFromData(file.readAll(), &error)) {
+        showMessage(i18n("Could not open the example survey: %1", error.isEmpty() ? file.errorString() : error), KMessageWidget::Error);
+        return;
+    }
+    m_currentPath.clear();
+    m_example = true;
+    resetSurveyState();
+    updateCaption();
+    m_exampleMessage = i18n(
+        "An example survey of a made-up office is open on the Site Survey page. Load your own floor plan, or choose File > New, to "
+        "start your own.");
+    showMessage(m_exampleMessage, KMessageWidget::Information);
+}
+
+void MainWindow::leaveExample()
+{
+    if (m_example && m_message->text() == m_exampleMessage) {
+        m_message->animatedHide();
+    }
+    m_example = false;
+}
+
+bool MainWindow::isExample() const
+{
+    return m_example;
+}
+
 void MainWindow::updateCaption()
 {
-    const QString name = m_currentPath.isEmpty() ? i18nc("@title:window", "Untitled Survey") : QFileInfo(m_currentPath).completeBaseName();
+    const QString name = m_example ? i18nc("@title:window", "Example Survey")
+        : m_currentPath.isEmpty()  ? i18nc("@title:window", "Untitled Survey")
+                                   : QFileInfo(m_currentPath).completeBaseName();
     setCaption(name, m_survey->isModified());
 }
 
@@ -1223,6 +1277,7 @@ void MainWindow::newSurvey()
         return;
     }
     m_currentPath.clear();
+    leaveExample();
     m_survey->clear();
     resetSurveyState();
     updateCaption();
@@ -1247,6 +1302,7 @@ bool MainWindow::openFile(const QString &path)
         return false;
     }
     m_currentPath = path;
+    leaveExample();
     resetSurveyState();
     // A saved Time Graph comes back paused, ending at the right edge.
     if (!m_survey->timeGraph().isEmpty()) {
@@ -1292,6 +1348,7 @@ bool MainWindow::saveTo(const QString &path)
         return false;
     }
     m_currentPath = path;
+    leaveExample();
     m_survey->setModified(false);
     updateCaption();
     return true;
@@ -1317,6 +1374,16 @@ void MainWindow::loadFloorPlan()
     if (image.isNull()) {
         KMessageBox::error(this, i18n("Could not load %1:\n%2", path, reader.errorString()));
         return;
+    }
+    // A floor plan of your own starts your own survey instead of changing the example.
+    if (m_example) {
+        if (!queryClose()) {
+            return;
+        }
+        m_currentPath.clear();
+        leaveExample();
+        m_survey->clear();
+        updateCaption();
     }
     if (!m_survey->points().isEmpty()
         && KMessageBox::warningContinueCancel(this,

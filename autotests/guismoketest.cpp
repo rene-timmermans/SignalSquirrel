@@ -190,6 +190,7 @@ class GuiSmokeTest : public QObject
             m_restarts.append(arguments);
             return true;
         };
+        backend.exampleOnFirstStart = false;
         auto *window = new MainWindow(backend);
         window->resize(1200, 800);
         window->show();
@@ -236,6 +237,9 @@ private Q_SLOTS:
         logo.fill(Qt::darkMagenta);
         about.setProgramLogo(QIcon(logo));
         KAboutData::setApplicationData(about);
+        // The example of a first start is tested on its own, in firstStartOpensTheExample().
+        KSharedConfig::openConfig()->group(QStringLiteral("General")).writeEntry("ExampleShown", true);
+        KSharedConfig::openConfig()->sync();
     }
 
     void startsOnNetworks()
@@ -837,6 +841,10 @@ private Q_SLOTS:
                 }
             }
             QVERIFY(survey.save(tmp.filePath(QStringLiteral("office.ssq")), nullptr));
+            // scripts/screenshots.sh also refreshes the example survey of the application.
+            if (const QString example = qEnvironmentVariable("SSQ_EXAMPLE_OUT"); !example.isEmpty()) {
+                QVERIFY(survey.save(example, nullptr));
+            }
         }
 
         // Two earlier speed tests in the history.
@@ -998,6 +1006,62 @@ private Q_SLOTS:
         QVERIFY(live->isActive());
         QVERIFY(!again->findChild<Survey *>()->isModified());
         discard(again);
+    }
+
+    void firstStartOpensTheExample()
+    {
+        // A new installation shows the made-up office, still starting on
+        // Networks; the empty page can open it again; New leaves it.
+        KConfigGroup general = KSharedConfig::openConfig()->group(QStringLiteral("General"));
+        const QString interface = general.readEntry("Interface", QString());
+        general.deleteEntry("ExampleShown");
+        general.deleteEntry("Interface");
+        general.sync();
+        QPointer<MainWindow> window = new MainWindow;
+        window->resize(1200, 800);
+        window->show();
+        QVERIFY(QTest::qWaitForWindowExposed(window));
+        auto *survey = window->findChild<Survey *>();
+        QVERIFY(window->isExample());
+        QVERIFY(survey->points().size() > 10);
+        QVERIFY(!survey->floorPlan().isNull());
+        QVERIFY(!survey->isModified());
+        QVERIFY(window->windowTitle().contains(i18nc("@title:window", "Example Survey")));
+        auto *message = window->findChild<KMessageWidget *>();
+        QVERIFY(message);
+        QTRY_VERIFY(message->isVisible());
+        QCOMPARE(window->findChild<QTabWidget *>()->currentIndex(), 0);
+
+        // New leaves the example and its message; the empty page opens it again.
+        window->actionCollection()->action(KStandardAction::name(KStandardAction::New))->trigger();
+        QVERIFY(!window->isExample());
+        QVERIFY(survey->points().isEmpty());
+        QTRY_VERIFY(!message->isVisible());
+        auto *open = window->findChild<QPushButton *>(QStringLiteral("openExample"));
+        QVERIFY(open);
+        open->click();
+        QVERIFY(window->isExample());
+        QCOMPARE(window->findChild<QTabWidget *>()->tabText(window->findChild<QTabWidget *>()->currentIndex()).remove(QLatin1Char('&')),
+                 i18nc("@title:tab", "Site Survey"));
+        discard(window);
+
+        // Only once; and not for someone who used an earlier version.
+        QPointer<MainWindow> second = new MainWindow;
+        QVERIFY(!second->isExample());
+        discard(second);
+        general.deleteEntry("ExampleShown");
+        general.writeEntry("Interface", QStringLiteral("wlan0"));
+        general.sync();
+        QPointer<MainWindow> updated = new MainWindow;
+        QVERIFY(!updated->isExample());
+        discard(updated);
+        if (interface.isEmpty()) {
+            general.deleteEntry("Interface");
+        } else {
+            general.writeEntry("Interface", interface);
+        }
+        general.writeEntry("ExampleShown", true);
+        general.sync();
     }
 
     void timeGraphLegendByKeyboard()
