@@ -35,6 +35,8 @@ podman run --rm -v "$ROOT:/release:ro" -v "$OUT:/out" -v "$WORK:/work" \
         -DCMAKE_CXX_FLAGS="-fsanitize=address -fno-omit-frame-pointer" \
         -DCMAKE_EXE_LINKER_FLAGS="-fsanitize=address" -DCMAKE_BUILD_RPATH="\$ORIGIN" > /work/configure.log
     cmake --build /work/build --target signalsquirrel
+    # Resolve libasan from the baseline, not from an earlier copy next to the binary.
+    rm -f /out/libasan.so*
     install -m 755 /work/build/bin/signalsquirrel /out/signalsquirrel-asan
     asan=$(ldd /out/signalsquirrel-asan | awk "/libasan/ {print \$3}")
     test -n "$asan"
