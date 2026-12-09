@@ -26,7 +26,7 @@ Reviews: first pass on v0.4.1 (S, B, C), second pass on v0.4.2 (N), third pass o
 | B5 | False "only 20 MHz" remark | `connectionanalysistest::legacyRatesSayNothingAboutWidth` |
 | B6 | Save As overwrites without asking | `surveytest::saveNameGetsItsExtension` |
 | B7 | Stale selection after New or Open | `guismoketest::measurementDoesNotLandInAnotherSurvey` |
-| B8 | Unsaved changes lost on language restart | **gap**: dialog flow, manual check only |
+| B8 | Unsaved changes lost on language restart | `guismoketest::languageRestartKeepsUnsavedWork` (save, cancel) |
 | B9 | Combo label broken by `%1` in an SSID | `guismoketest::placeholdersInSsidStayLiteral` |
 | B10 | Channel ranking not a strict weak ordering | `channelplantest::rankingIsTransitive` |
 | B11 | Channel span without a centre frequency | `channelplantest::spanWithoutChannelNumber`, `surveytest::extremeIdsAndCentres` |
@@ -53,7 +53,7 @@ Reviews: first pass on v0.4.1 (S, B, C), second pass on v0.4.2 (N), third pass o
 | N11 | Interface switch during a scan | `guismoketest::interfaceSwitchDropsScanAndMeasurement` |
 | N12 | Cached results give an empty point | `surveytest::onlyRecentResultsAreUsable` |
 | N13 | Save As without extension for names with a dot | `surveytest::saveNameGetsItsExtension` |
-| N14 | Smaller UI items | `guismoketest::networkModelKeepsRowsAcrossRescans` (stable rows); plurals and sorting: **gap** |
+| N14 | Smaller UI items | `guismoketest::networkModelKeepsRowsAcrossRescans` (stable rows), `guismoketest::listsSortByValueAndIgnoreCase` (sorting), `diagnosticstest::coverageTextsUseSingularAndPlural` and the plural check in `scripts/translations.sh --check` (plurals) |
 | N15 | BSSIDs counted instead of access points | `diagnosticstest::oneAccessPointIsCountedOnce`, `heatmaptest::dualBandAccessPointIsNotSeveral` |
 | N16 | Device discovery edge cases | `devicediscoverytest::mdnsInstanceNames` |
 | N17 | Measurement time without offset | `surveytest::timesAreSavedInUtc` |

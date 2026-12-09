@@ -8,6 +8,7 @@
 #include "floorplanview.h"
 #include "handbookwindow.h"
 #include "heatmappanel.h"
+#include "language.h"
 #include "mainwindow.h"
 #include "networkmodel.h"
 #include "nl80211.h"
@@ -17,6 +18,7 @@
 #include "survey.h"
 #include "testhttpserver.h"
 #include "timegraph.h"
+#include "wifitypes.h"
 
 #include <KAboutData>
 #include <KActionCollection>
@@ -25,6 +27,7 @@
 #include <KSelectAction>
 #include <KSharedConfig>
 #include <KStandardAction>
+#include <KStandardGuiItem>
 
 #include <NetworkManagerQt/Manager>
 
@@ -55,6 +58,7 @@
 #include <QTextDocument>
 #include <QTimer>
 #include <QToolButton>
+#include <QTreeView>
 #include <QTreeWidget>
 
 // Stands in for the Wi-Fi hardware: a scan starts nowhere and ends when the
@@ -135,6 +139,29 @@ class GuiSmokeTest : public QObject
     // The window with fake hardware; the test changes m_ifaces to plug adapters.
     QList<WifiInterface> m_ifaces;
     FakeScanner *m_scanner = nullptr;
+    // Arguments of the restart after a language change; the test does not start anything.
+    QList<QStringList> m_restarts;
+
+    // Clicks the button with this text in the next modal dialog.
+    static void answerNextDialog(const QString &button)
+    {
+        auto *timer = new QTimer;
+        timer->setInterval(20);
+        QObject::connect(timer, &QTimer::timeout, timer, [timer, button] {
+            QWidget *dialog = QApplication::activeModalWidget();
+            if (!dialog) {
+                return;
+            }
+            for (auto *b : dialog->findChildren<QPushButton *>()) {
+                if (b->text().remove(QLatin1Char('&')) == QString(button).remove(QLatin1Char('&'))) {
+                    timer->deleteLater();
+                    b->click();
+                    return;
+                }
+            }
+        });
+        timer->start();
+    }
 
     MainWindow *fakeWindow()
     {
@@ -145,6 +172,10 @@ class GuiSmokeTest : public QObject
         };
         backend.interfaces = [this](QString *) {
             return m_ifaces;
+        };
+        backend.restart = [this](const QStringList &arguments) {
+            m_restarts.append(arguments);
+            return true;
         };
         auto *window = new MainWindow(backend);
         window->resize(1200, 800);
@@ -382,6 +413,137 @@ private Q_SLOTS:
         m_scanner->results = someResults();
         finishScan(window, 4100);
         QCOMPARE(survey->points().size(), open ? 1 : 0);
+        discard(window);
+    }
+
+    void languageRestartKeepsUnsavedWork_data()
+    {
+        QTest::addColumn<bool>("save");
+        QTest::newRow("save") << true;
+        QTest::newRow("cancel") << false;
+    }
+
+    void languageRestartKeepsUnsavedWork()
+    {
+        // Review B8: a language change restarts the application; unsaved
+        // changes are saved first when asked, and Cancel keeps the window
+        // and the changes without restarting.
+        QFETCH(bool, save);
+        QTemporaryDir tmp;
+        m_ifaces = {fakeInterface(4100, "wlfake0")};
+        MainWindow *window = fakeWindow();
+        const QString path = writeSurvey(tmp, "a.ssq", 2);
+        QVERIFY(window->openFile(path));
+        finishScan(window, 4100);
+        auto *survey = window->findChild<Survey *>();
+        Q_EMIT window->findChild<FloorPlanView *>()->measureRequested(QPointF(100, 100));
+        m_scanner->results = someResults();
+        finishScan(window, 4100);
+        QCOMPARE(survey->points().size(), 3);
+        QVERIFY(survey->isModified());
+
+        const QString original = Language::current();
+        auto *language = qobject_cast<KSelectAction *>(window->actionCollection()->action(QStringLiteral("options_language")));
+        QVERIFY(language);
+        QAction *other = nullptr;
+        for (QAction *item : language->actions()) {
+            if (item->data().toString() != original) {
+                other = item;
+            }
+        }
+        QVERIFY(other);
+        m_restarts.clear();
+        QPointer<MainWindow> alive = window;
+        answerNextDialog(i18nc("@action:button", "Restart Now"));
+        QTimer::singleShot(300, [save] {
+            answerNextDialog(save ? KStandardGuiItem::save().text() : KStandardGuiItem::cancel().text());
+        });
+        Q_EMIT language->actionTriggered(other);
+        Language::setCurrent(original);
+
+        if (save) {
+            QCOMPARE(m_restarts, QList<QStringList>{QStringList{path}});
+            Survey reopened;
+            QString error;
+            QVERIFY2(reopened.load(path, &error), qPrintable(error));
+            QCOMPARE(reopened.points().size(), 3);
+            QTRY_VERIFY(alive.isNull() || !alive->isVisible());
+        } else {
+            QVERIFY(m_restarts.isEmpty());
+            QVERIFY(alive && alive->isVisible());
+            QVERIFY(survey->isModified());
+            QCOMPARE(survey->points().size(), 3);
+        }
+        if (alive) {
+            discard(alive);
+        }
+    }
+
+    void listsSortByValueAndIgnoreCase()
+    {
+        // Review N14: the measurement details sort channels and signals by
+        // number ("6" before "100", "-100 dBm" before "-60 dBm"), and names in
+        // the details and on Networks without regard to case.
+        QTemporaryDir tmp;
+        Survey source;
+        QImage plan(400, 300, QImage::Format_ARGB32);
+        plan.fill(Qt::white);
+        source.setFloorPlan(plan);
+        QList<BssInfo> seen;
+        const struct {
+            const char *ssid;
+            int freq;
+            double signal;
+        } rows[] = {{"Zeta", 2437, -100}, {"alpha", 5500, -60}, {"beta", 5180, -45}};
+        int i = 0;
+        for (const auto &r : rows) {
+            BssInfo b;
+            b.bssid = QStringLiteral("02:00:00:00:00:0%1").arg(++i);
+            b.ssid = QString::fromLatin1(r.ssid);
+            b.freqMhz = r.freq;
+            b.channel = channelFromFrequency(r.freq);
+            b.signalDbm = r.signal;
+            seen << b;
+        }
+        source.addPoint(QPointF(50, 50), seen, {});
+        const QString path = tmp.filePath(QStringLiteral("sort.ssq"));
+        QVERIFY(source.save(path, nullptr));
+
+        m_ifaces = {fakeInterface(4100, "wlfake0")};
+        MainWindow *window = fakeWindow();
+        QVERIFY(window->openFile(path));
+        auto *survey = window->findChild<Survey *>();
+        Q_EMIT window->findChild<FloorPlanView *>()->pointActivated(survey->points().first().id);
+        auto *details = window->findChild<QTreeWidget *>(QStringLiteral("pointDetails"));
+        QVERIFY(details);
+        QCOMPARE(details->topLevelItemCount(), 3);
+        const auto column = [details](int c) {
+            QStringList values;
+            for (int row = 0; row < details->topLevelItemCount(); ++row) {
+                values << details->topLevelItem(row)->text(c);
+            }
+            return values;
+        };
+        details->sortByColumn(2, Qt::AscendingOrder);
+        QCOMPARE(column(2), (QStringList{QStringLiteral("6"), QStringLiteral("36"), QStringLiteral("100")}));
+        details->sortByColumn(3, Qt::AscendingOrder);
+        QCOMPARE(column(0), (QStringList{QStringLiteral("Zeta"), QStringLiteral("alpha"), QStringLiteral("beta")}));
+        details->sortByColumn(0, Qt::AscendingOrder);
+        QCOMPARE(column(0), (QStringList{QStringLiteral("alpha"), QStringLiteral("beta"), QStringLiteral("Zeta")}));
+
+        // Networks: the same names from a scan.
+        m_scanner->results = seen;
+        finishScan(window, 4100);
+        auto *networks = window->findChild<QTreeView *>(QStringLiteral("networkView"));
+        QVERIFY(networks);
+        QAbstractItemModel *model = networks->model();
+        QTRY_COMPARE(model->rowCount(), 3);
+        networks->sortByColumn(0, Qt::AscendingOrder);
+        QStringList names;
+        for (int row = 0; row < model->rowCount(); ++row) {
+            names << model->index(row, 0).data().toString();
+        }
+        QCOMPARE(names, (QStringList{QStringLiteral("alpha"), QStringLiteral("beta"), QStringLiteral("Zeta")}));
         discard(window);
     }
 

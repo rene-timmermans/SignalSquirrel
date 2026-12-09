@@ -153,6 +153,13 @@ MainWindow::MainWindow(const Backend &backend, QWidget *parent)
     , m_listInterfaces(backend.interfaces ? backend.interfaces : [](QString *error) {
         return Nl80211::interfaces(error);
     })
+    , m_restart(backend.restart ? backend.restart : [](const QStringList &arguments) {
+        QProcess process;
+        process.setProgram(QCoreApplication::applicationFilePath());
+        process.setArguments(arguments);
+        process.setProcessEnvironment(Language::originalEnvironment());
+        return process.startDetached();
+    })
 {
     QString error;
     if (!m_monitor->start(&error)) {
@@ -500,13 +507,8 @@ void MainWindow::changeLanguage(const QString &code)
     if (answer != KMessageBox::PrimaryAction || !queryClose()) {
         return;
     }
-    QProcess process;
-    process.setProgram(QCoreApplication::applicationFilePath());
-    if (!m_currentPath.isEmpty()) {
-        process.setArguments({m_currentPath});
-    }
-    process.setProcessEnvironment(Language::originalEnvironment());
-    if (!process.startDetached()) {
+    const QStringList arguments = m_currentPath.isEmpty() ? QStringList() : QStringList{m_currentPath};
+    if (!m_restart(arguments)) {
         showMessage(i18n("Could not restart SignalSquirrel. The new language is used the next time it starts."), KMessageWidget::Warning);
         return;
     }
@@ -580,6 +582,7 @@ QWidget *MainWindow::createNetworksPage()
     connect(m_networkFilter, &QLineEdit::textChanged, m_networkProxy, &QSortFilterProxyModel::setFilterFixedString);
 
     m_networkView = new QTreeView(page);
+    m_networkView->setObjectName(u"networkView"_s);
     m_networkView->setModel(m_networkProxy);
     m_networkView->setRootIsDecorated(false);
     m_networkView->setUniformRowHeights(true);
@@ -1014,6 +1017,7 @@ void MainWindow::createDocks()
         }
     });
     m_pointDetails = new QTreeWidget(splitter);
+    m_pointDetails->setObjectName(u"pointDetails"_s);
     m_pointDetails->setRootIsDecorated(false);
     m_pointDetails->setAlternatingRowColors(true);
     m_pointDetails->setHeaderLabels(

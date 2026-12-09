@@ -54,6 +54,8 @@ public:
     struct Backend {
         std::function<Scanner *(Nl80211Monitor *monitor, QObject *parent)> createScanner;
         std::function<QList<WifiInterface>(QString *error)> interfaces;
+        // Starts the new instance after a language change, with these arguments.
+        std::function<bool(const QStringList &arguments)> restart;
     };
 
     explicit MainWindow(QWidget *parent = nullptr);
@@ -138,6 +140,7 @@ private:
     QSortFilterProxyModel *m_networkProxy;
 
     std::function<QList<WifiInterface>(QString *error)> m_listInterfaces;
+    std::function<bool(const QStringList &arguments)> m_restart;
     QList<WifiInterface> m_interfaces;
     QList<BssInfo> m_lastScan;
     QString m_currentPath;

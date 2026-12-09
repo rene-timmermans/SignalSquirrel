@@ -61,6 +61,30 @@ if [ "$MODE" = "--check" ]; then
         if [[ $stats == *fuzzy* || $stats == *untranslated* ]]; then
             status=1
         fi
+        # Plural messages need both forms, the plural with every placeholder
+        # (review N14); Dutch may use the same word twice ("1 uur", "2 uur").
+        if ! python3 - "$po" <<'PY'
+import re
+import sys
+text = open(sys.argv[1], encoding='utf-8').read()
+bad = []
+for block in text.split('\n\n'):
+    if block.lstrip().startswith('#~') or 'msgid_plural' not in block:
+        continue
+    def joined(key):
+        m = re.search(r'^' + re.escape(key) + r' ((?:".*"\n?)+)', block, re.M)
+        return ''.join(re.findall(r'"(.*)"', m.group(1))) if m else ''
+    forms = [joined('msgstr[0]'), joined('msgstr[1]')]
+    wanted = set(re.findall(r'%\d', joined('msgid_plural')))
+    if not all(forms) or not wanted <= set(re.findall(r'%\d', forms[1])):
+        bad.append(joined('msgid'))
+for msgid in bad:
+    print('plural form missing or without its placeholders:', msgid)
+sys.exit(1 if bad else 0)
+PY
+        then
+            status=1
+        fi
     done
     exit $status
 fi
