@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Summarise a soak test run of run.sh into result.json (1.0 criterion A6)."""
+"""Summarise a soak test run of run.sh into result.json."""
 import argparse
 import csv
 import hashlib

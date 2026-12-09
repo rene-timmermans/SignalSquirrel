@@ -255,7 +255,7 @@ class ReleaseGateTest(unittest.TestCase):
             self.verify()
 
     def test_soak_summary_judges_memory_growth(self):
-        # 1.0 criterion A6: flat memory after the first hour passes, steady growth fails.
+        # Soak test: flat memory after the first hour passes, steady growth fails.
         script = release.ROOT / 'scripts/soak/summarize.py'
         binary = self.dist / 'signalsquirrel-asan'
         binary.write_bytes(b'binary')

@@ -20,7 +20,7 @@ class SurveyTest : public QObject
 private Q_SLOTS:
     void timeGraphIsSavedWithTheSurvey()
     {
-        // C3: the Time Graph goes with the survey, is no change of its own, and
+        // The Time Graph goes with the survey, is no change of its own, and
         // a hostile file cannot put more in it than a live hour holds.
         Survey survey;
         QSignalSpy changed(&survey, &Survey::changed);

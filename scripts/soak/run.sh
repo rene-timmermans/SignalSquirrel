@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Soak test of the AddressSanitizer build (1.0 criterion A6), on the machine
+# Soak test of the AddressSanitizer build, on the machine
 # under test as the normal user, in a desktop session.
 #
 #   ./run.sh [HOURS]          default 8

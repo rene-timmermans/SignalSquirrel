@@ -127,7 +127,7 @@ private Q_SLOTS:
 
     void savedRelativeAndRestored()
     {
-        // C3: a survey keeps the last hour relative to the moment of saving and
+        // A survey keeps the last hour relative to the moment of saving and
         // brings it back ending at another moment.
         SignalHistory h;
         h.addScan({bss(u"02:00:00:00:00:01"_s, u"A"_s, 2412, -60)}, 100000);

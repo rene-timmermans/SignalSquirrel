@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Build an AddressSanitizer binary for the soak test on SteamOS (1.0 criterion A6).
+# Build an AddressSanitizer binary for the soak test on SteamOS.
 # It is built in the same frozen SteamOS baseline as the release package. SteamOS
 # has no static libasan, so the libasan of that baseline goes along and is found
 # next to the binary (rpath $ORIGIN); it runs beside the installed package on a Deck.

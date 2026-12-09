@@ -911,7 +911,7 @@ private Q_SLOTS:
 
     void speedHistoryExportsAsCsv()
     {
-        // C2: the history as CSV, with the same protection against formulas
+        // The history as CSV, with the same protection against formulas
         // and separators as the other exports.
         SpeedTestResult a;
         a.timestampMs = QDateTime(QDate(2026, 12, 9), QTime(10, 0), QTimeZone::UTC).toMSecsSinceEpoch();
@@ -961,7 +961,7 @@ private Q_SLOTS:
 
     void timeGraphComesBackWithTheSurvey()
     {
-        // C3: saving keeps the Time Graph; opening shows it paused, ending at
+        // Saving keeps the Time Graph; opening shows it paused, ending at
         // the right edge, with a message; Resume measures live again.
         QTemporaryDir tmp;
         const QString path = writeSurvey(tmp, "with-graph.ssq", 2);
@@ -1002,7 +1002,7 @@ private Q_SLOTS:
 
     void timeGraphLegendByKeyboard()
     {
-        // A4: the legend works without a mouse, and a screen reader hears the
+        // The legend works without a mouse, and a screen reader hears the
         // lines, the strongest one and the highlighted one.
         SignalHistory history;
         TimeGraph graph(&history);
@@ -1043,7 +1043,7 @@ private Q_SLOTS:
 
     void drawnViewsDescribeTheirValues()
     {
-        // A4: what is only drawn (spectrum, signal chart, stars, gauge, score)
+        // What is only drawn (spectrum, signal chart, stars, gauge, score)
         // is also there as text for a screen reader.
         m_ifaces = {fakeInterface(4300, "wlfake0")};
         MainWindow *window = fakeWindow();
@@ -1077,7 +1077,7 @@ private Q_SLOTS:
 
     void everyPageWorksWithoutMouse()
     {
-        // A4: Ctrl+PageDown reaches every page, and Tab reaches every control
+        // Ctrl+PageDown reaches every page, and Tab reaches every control
         // on it, including the drawn graphs that can be operated.
         m_ifaces = {fakeInterface(4301, "wlfake0")};
         MainWindow *window = fakeWindow();
