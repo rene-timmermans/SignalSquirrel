@@ -4,6 +4,8 @@
 #include "testhelpers.h"
 
 #include <QBuffer>
+#include <QColor>
+#include <QDir>
 #include <QJsonArray>
 #include <QJsonDocument>
 #include <QJsonObject>
@@ -140,6 +142,82 @@ private Q_SLOTS:
         Survey legacy;
         QVERIFY2(legacy.loadFromData(QJsonDocument(root).toJson(), &error), qPrintable(error));
         QCOMPARE(legacy.points().first().time, QDateTime(QDate(2026, 6, 1), QTime(12, 30)));
+    }
+
+    void everyPublishedFormatOpens_data()
+    {
+        QTest::addColumn<QString>("version");
+        // The survey written by every published release (data/surveys/README.md).
+        const QStringList versions{QStringLiteral("0.2.0"),
+                                   QStringLiteral("0.2.1"),
+                                   QStringLiteral("0.3.0"),
+                                   QStringLiteral("0.3.1"),
+                                   QStringLiteral("0.4.0"),
+                                   QStringLiteral("0.4.1"),
+                                   QStringLiteral("0.4.2"),
+                                   QStringLiteral("0.4.3"),
+                                   QStringLiteral("0.5.0"),
+                                   QStringLiteral("0.5.1")};
+        for (const QString &v : versions) {
+            QTest::newRow(qPrintable(v)) << v;
+        }
+        // Every file in the folder is in the list above.
+        const QDir dir(QFINDTESTDATA("data/surveys"));
+        for (const QString &file : dir.entryList({QStringLiteral("*.ssq")})) {
+            const QString version = file.mid(7).chopped(4);
+            QVERIFY2(versions.contains(version), qPrintable(file));
+        }
+    }
+
+    void everyPublishedFormatOpens()
+    {
+        // SignalSquirrel 1.x promises that a survey of any earlier version
+        // opens with the same content.
+        QFETCH(QString, version);
+        const QString path = QFINDTESTDATA(QStringLiteral("data/surveys/survey-%1.ssq").arg(version));
+        QVERIFY2(!path.isEmpty(), qPrintable(version));
+        Survey survey;
+        QString error;
+        QVERIFY2(survey.load(path, &error), qPrintable(error));
+        QCOMPARE(survey.name(), QStringLiteral("Office, second floor"));
+        QCOMPARE(survey.scale(), 12.5);
+        QCOMPARE(survey.floorPlan().size(), QSize(64, 48));
+        QCOMPARE(QColor(survey.floorPlan().pixel(10, 20)), QColor(40, 100, 200));
+        QCOMPARE(survey.points().size(), 3);
+        const double strongest[] = {-48, -63, -77};
+        const double hidden[] = {-71, -80, -66};
+        for (int i = 0; i < 3; ++i) {
+            const MeasurementPoint &p = survey.points().at(i);
+            QCOMPARE(p.pos, QPointF(10 + 20 * i, 12 + 10 * i));
+            QCOMPARE(p.samples.size(), 2);
+            QCOMPARE(p.linkBssid, QStringLiteral("02:00:00:00:00:01"));
+            QCOMPARE(p.linkSignalDbm, strongest[i]);
+            QCOMPARE(p.linkTxBitrateMbps, 864.5);
+            QVERIFY(p.time.isValid());
+            for (const SurveySample &sample : p.samples) {
+                QCOMPARE(sample.signalDbm, sample.ssid.isEmpty() ? hidden[i] : strongest[i]);
+            }
+        }
+        const BssInfo office = survey.catalogue().value(QStringLiteral("02:00:00:00:00:01"));
+        QCOMPARE(office.ssid, QStringLiteral("Office"));
+        QCOMPARE(office.channel, 36);
+        QCOMPARE(office.widthMhz, 80);
+        QCOMPARE(office.mobilityDomain, 0xa1b2);
+        QVERIFY(office.ft());
+        QVERIFY(office.rrmNeighborReport && office.btm);
+        QCOMPARE(office.akms, (QStringList{QStringLiteral("SAE"), QStringLiteral("FT-SAE")}));
+        QCOMPARE(office.stationCount, 7);
+        QCOMPARE(office.channelUtilization, 23);
+        const BssInfo other = survey.catalogue().value(QStringLiteral("02:00:00:00:00:02"));
+        QVERIFY(other.ssid.isEmpty());
+        QCOMPARE(other.channel, 6);
+        QVERIFY(!survey.isModified());
+
+        // Saved again by this version, it reads back the same.
+        Survey again;
+        QVERIFY(again.loadFromData(survey.saveToData(), &error));
+        QCOMPARE(again.points().size(), 3);
+        QCOMPARE(again.catalogue().value(QStringLiteral("02:00:00:00:00:01")).mobilityDomain, 0xa1b2);
     }
 
     void version1MobilityDomainIsConverted()

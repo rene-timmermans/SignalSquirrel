@@ -23,8 +23,8 @@ profile.mkdir(parents=True,exist_ok=True)
 env=os.environ.copy()
 env.update(QT_QPA_PLATFORM='xcb', SSQ_DEVICE_SCAN='manual', LANG='en_US.UTF-8', LANGUAGE='en_US',
            XDG_CONFIG_HOME=str(profile/'config'), XDG_CACHE_HOME=str(profile/'cache'),
-           XDG_DATA_HOME=str(profile/'data'), GIO_USE_VFS='local', GTK_USE_PORTAL='0')
-for key in ('XDG_CONFIG_HOME','XDG_CACHE_HOME','XDG_DATA_HOME'):
+           XDG_DATA_HOME=str(profile/'data'), XDG_STATE_HOME=str(profile/'state'), GIO_USE_VFS='local', GTK_USE_PORTAL='0')
+for key in ('XDG_CONFIG_HOME','XDG_CACHE_HOME','XDG_DATA_HOME','XDG_STATE_HOME'):
  Path(env[key]).mkdir(parents=True,exist_ok=True)
 log=a.output/'gui.log'
 checks={}

@@ -71,7 +71,7 @@ class ReleaseGateTest(unittest.TestCase):
                        phases={phase: dict(mode='container-x11', uid=12345, binary_sha256='binaryhash',
                                            checks={key: True for key in release.GUI_CHECKS})
                                for phase in ('clean', 'previous', 'upgrade')},
-                       languages={'en_US': True, 'nl': True})
+                       languages={'en_US': True, 'nl': True}, settings_survive_upgrade=True)
             release.write_json(folder / 'gui-acceptance.json', gui)
             report = release.read_json(folder / 'report.json')
             for name in (asset, 'previous-installer.json', 'previous-version.txt',
@@ -251,6 +251,17 @@ class ReleaseGateTest(unittest.TestCase):
         self.edit_gui('fedora', 'languages', {'en_US': True})
         with self.assertRaisesRegex(ValueError, 'language probe'):
             self.verify()
+
+    def test_settings_must_survive_the_upgrade(self):
+        # 1.x keeps language, interface, speed test server and history across updates.
+        self.edit_gui('ubuntu', 'settings_survive_upgrade', False)
+        with self.assertRaisesRegex(ValueError, 'settings were not checked'):
+            self.verify()
+        script = (release.ROOT / 'scripts/container-package.sh').read_text()
+        summary = (release.ROOT / 'scripts/acceptance/summarize.py').read_text()
+        self.assertIn('seed_settings', script)
+        self.assertIn('SSQ_CHECK_SETTINGS=1', script)
+        self.assertIn('history=2', summary)
 
     def test_gui_must_run_unprivileged(self):
         data = release.read_json(self.dist / 'debian/gui-acceptance.json')['phases']

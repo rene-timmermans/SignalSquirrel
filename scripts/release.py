@@ -326,6 +326,8 @@ def verify_ci(dist):
                 raise ValueError(f'{target}: GUI phase tested a different executable')
         if any(gui['languages'].get(language) is not True for language in ('en_US', 'nl')):
             raise ValueError(f'{target}: missing installed GUI language probe')
+        if gui.get('settings_survive_upgrade') is not True:
+            raise ValueError(f'{target}: settings were not checked after the upgrade')
     return reports
 
 
