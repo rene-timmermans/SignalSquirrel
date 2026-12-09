@@ -11,7 +11,7 @@ set -euo pipefail
 ROOT=$(cd "$(dirname "$0")/.." && pwd)
 MODE=${1:-update}
 
-for tool in xgettext msgmerge msgfmt msgcmp python3; do
+for tool in xgettext msgmerge msgattrib msgfmt msgcmp python3; do
     if ! command -v "$tool" >/dev/null; then
         echo "SKIP: $tool not found"
         exit 77
@@ -55,6 +55,11 @@ if [ "$MODE" = "--check" ]; then
             grep -m 20 "this message is used but not defined" "$WORK/msgcmp.log" || cat "$WORK/msgcmp.log"
             status=1
         fi
+        # No obsolete (#~) entries: scripts/translations.sh removes them.
+        if grep -q '^#~' "$po"; then
+            echo "$lang: obsolete entries in the catalog, run scripts/translations.sh"
+            status=1
+        fi
         # ...and every one of them translated, none fuzzy.
         stats=$(LC_ALL=C msgfmt --statistics -o /dev/null "$po" 2>&1)
         echo "$lang: $stats"
@@ -92,5 +97,8 @@ fi
 cp "$WORK/signalsquirrel.pot" "$ROOT/po/signalsquirrel.pot"
 for po in "$ROOT"/po/*/signalsquirrel.po; do
     msgmerge --quiet --update --backup=none --no-fuzzy-matching "$po" "$ROOT/po/signalsquirrel.pot"
+    # Obsolete (#~) entries are never used and would pile up with every text
+    # change; git history keeps them.
+    msgattrib --no-obsolete --output-file="$po" "$po"
     echo "$(basename "$(dirname "$po")"): $(LC_ALL=C msgfmt --statistics -o /dev/null "$po" 2>&1)"
 done

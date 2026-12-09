@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: signalsquirrel\n"
 "Report-Msgid-Bugs-To: rene.timmermans@gmail.com\n"
-"POT-Creation-Date: 2026-12-09 18:33+0100\n"
+"POT-Creation-Date: 2026-12-09 18:42+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -18,22 +18,22 @@ msgstr ""
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=INTEGER; plural=EXPRESSION;\n"
 
-#: /tmp/tmp.fxU4P3AT2S/rc.cpp:1
+#: /tmp/tmp.UfN1Doet4q/rc.cpp:1
 #, kde-format
 msgid "&Export"
 msgstr ""
 
-#: /tmp/tmp.fxU4P3AT2S/rc.cpp:2
+#: /tmp/tmp.UfN1Doet4q/rc.cpp:2
 #, kde-format
 msgid "&Survey"
 msgstr ""
 
-#: /tmp/tmp.fxU4P3AT2S/rc.cpp:3
+#: /tmp/tmp.UfN1Doet4q/rc.cpp:3
 #, kde-format
 msgid "&Roaming"
 msgstr ""
 
-#: /tmp/tmp.fxU4P3AT2S/rc.cpp:4
+#: /tmp/tmp.UfN1Doet4q/rc.cpp:4
 #, kde-format
 msgid "Main Toolbar"
 msgstr ""

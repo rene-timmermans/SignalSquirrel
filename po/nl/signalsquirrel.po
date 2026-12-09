@@ -2,7 +2,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: signalsquirrel\n"
 "Report-Msgid-Bugs-To: rene.timmermans@gmail.com\n"
-"POT-Creation-Date: 2026-12-09 18:33+0100\n"
+"POT-Creation-Date: 2026-12-09 18:42+0100\n"
 "PO-Revision-Date: 2026-12-02 12:00+0100\n"
 "Last-Translator: René Timmermans <rene.timmermans@gmail.com>\n"
 "Language-Team: Dutch\n"
@@ -12,22 +12,22 @@ msgstr ""
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=2; plural=n != 1;\n"
 
-#: /tmp/tmp.fxU4P3AT2S/rc.cpp:1
+#: /tmp/tmp.UfN1Doet4q/rc.cpp:1
 #, kde-format
 msgid "&Export"
 msgstr "&Exporteren"
 
-#: /tmp/tmp.fxU4P3AT2S/rc.cpp:2
+#: /tmp/tmp.UfN1Doet4q/rc.cpp:2
 #, kde-format
 msgid "&Survey"
 msgstr "&Survey"
 
-#: /tmp/tmp.fxU4P3AT2S/rc.cpp:3
+#: /tmp/tmp.UfN1Doet4q/rc.cpp:3
 #, kde-format
 msgid "&Roaming"
 msgstr "&Roaming"
 
-#: /tmp/tmp.fxU4P3AT2S/rc.cpp:4
+#: /tmp/tmp.UfN1Doet4q/rc.cpp:4
 #, kde-format
 msgid "Main Toolbar"
 msgstr "Hoofdwerkbalk"
@@ -2094,7 +2094,10 @@ msgstr "Kan de voorbeeldsurvey niet openen: %1"
 msgid ""
 "An example survey of a made-up office is open on the Site Survey page. Load "
 "your own floor plan, or choose File > New to remove the example."
-msgstr "Op de pagina Sitesurvey staat een voorbeeldsurvey van een verzonnen kantoor. Laad je eigen plattegrond, of kies Bestand > Nieuw om het voorbeeld te verwijderen."
+msgstr ""
+"Op de pagina Sitesurvey staat een voorbeeldsurvey van een verzonnen kantoor. "
+"Laad je eigen plattegrond, of kies Bestand > Nieuw om het voorbeeld te "
+"verwijderen."
 
 #: src/mainwindow.cpp:1265
 #, kde-format
@@ -3231,43 +3234,3 @@ msgstr "Poort geautoriseerd"
 msgctxt "@item mlme event"
 msgid "Channel switch"
 msgstr "Kanaalwissel"
-
-#, kde-format
-#~ msgid ""
-#~ "An example survey of a made-up office is open on the Site Survey page. "
-#~ "Load your own floor plan, or choose File > New, to start your own."
-#~ msgstr ""
-#~ "Op de pagina Sitesurvey staat een voorbeeldsurvey van een verzonnen "
-#~ "kantoor. Laad je eigen plattegrond of kies Bestand > Nieuw om zelf te "
-#~ "beginnen."
-
-#, kde-format
-#~ msgid ""
-#~ "HTTP status 429: the server limits how often you can test; try again in a "
-#~ "few minutes"
-#~ msgstr ""
-#~ "HTTP-status 429: de server beperkt hoe vaak u kunt testen; probeer het "
-#~ "over een paar minuten opnieuw"
-
-#, kde-format
-#~ msgid ""
-#~ "Measures download, upload and ping to the nearest Cloudflare server "
-#~ "(speed.cloudflare.com). Cloudflare sees your IP address. The test only "
-#~ "runs when you click Start and transfers at most about 300 megabytes."
-#~ msgstr ""
-#~ "Meet download, upload en ping naar de dichtstbijzijnde server van "
-#~ "Cloudflare (speed.cloudflare.com). Cloudflare ziet uw IP-adres. De test "
-#~ "draait alleen als u op Start klikt en verstuurt hoogstens ongeveer 300 "
-#~ "megabytes."
-
-#, kde-format
-#~ msgid ""
-#~ "Measures download, upload and ping to the nearest Cloudflare server "
-#~ "(speed.cloudflare.com). Cloudflare sees your IP address. The test only "
-#~ "runs when you click Start and transfers up to a few hundred megabytes on "
-#~ "a fast connection."
-#~ msgstr ""
-#~ "Meet download, upload en ping naar de dichtstbijzijnde server van "
-#~ "Cloudflare (speed.cloudflare.com). Cloudflare ziet uw IP-adres. De test "
-#~ "draait alleen als u op Start klikt en verstuurt op een snelle verbinding "
-#~ "tot enkele honderden megabytes."
