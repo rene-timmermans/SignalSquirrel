@@ -61,6 +61,10 @@ and a screen reader, and the Time Graph is saved with a survey.
 
 ### Fixed
 
+- The window can be made narrow again. The Heatmap panel shrinks again after it was wide;
+  rows of controls on Channels, Time Graph and Speed Test continue on a next line; long
+  texts on Roaming and Devices wrap, and a long network name in the status bar is cut off
+  with its full text in the tooltip.
 - Handbook: the sections of "Roaming" and "All menu commands" were numbered 8.x and 11.x.
 - Time Graph: with only connected access points above the per-band limit, trimming the
   history could read before the start of a list.

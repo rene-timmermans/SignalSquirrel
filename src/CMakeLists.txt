@@ -37,6 +37,7 @@ add_library(signalsquirrel_ui STATIC
     floorplanview.cpp
     networkmodel.cpp
     signalchart.cpp
+    flowlayout.cpp
     heatmappanel.cpp
     channelgraph.cpp
     channelrating.cpp

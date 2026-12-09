@@ -27,4 +27,7 @@ public:
     void setCandidates(const QList<ChannelPlan::Candidate> &ranked, Band band, int widthMhz);
 
     QSize sizeHint() const override;
+
+private:
+    int m_columnsWidth = 0;
 };

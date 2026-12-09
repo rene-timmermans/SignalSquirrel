@@ -29,6 +29,7 @@
 #include <KMessageWidget>
 #include <KSelectAction>
 #include <KSharedConfig>
+#include <KSqueezedTextLabel>
 #include <KStandardAction>
 #include <KStandardGuiItem>
 
@@ -38,6 +39,7 @@
 #include <QAbstractScrollArea>
 #include <QAction>
 #include <QApplication>
+#include <QCheckBox>
 #include <QComboBox>
 #include <QDateTime>
 #include <QDir>
@@ -58,6 +60,7 @@
 #include <QPointer>
 #include <QPushButton>
 #include <QRandomGenerator>
+#include <QScrollBar>
 #include <QSignalSpy>
 #include <QStandardPaths>
 #include <QTabBar>
@@ -140,6 +143,8 @@ int tabIndex(QTabWidget *tabs, const char *title)
 class GuiSmokeTest : public QObject
 {
     Q_OBJECT
+    // Narrowest window every page must allow, Site Survey docks included.
+    static constexpr int MaxMinimumWidth = 820;
 
     void snapshot(QWidget *window, const QString &name)
     {
@@ -241,6 +246,66 @@ private Q_SLOTS:
         // The example of a first start is tested on its own, in firstStartOpensTheExample().
         KSharedConfig::openConfig()->group(QStringLiteral("General")).writeEntry("ExampleShown", true);
         KSharedConfig::openConfig()->sync();
+    }
+
+    void windowCanBeMadeNarrow()
+    {
+        // No page, panel or status text may hold the window wide: the widest
+        // page counts on every page, because the pages share one stack.
+        m_ifaces = {fakeInterface(4300, "wlfake0")};
+        MainWindow *window = fakeWindow();
+        window->resize(1200, 760);
+        window->show();
+        QVERIFY(QTest::qWaitForWindowExposed(window));
+        auto *tabs = window->findChild<QTabWidget *>();
+        // The longest SSID there is, in the status bar.
+        auto *status = window->findChild<KSqueezedTextLabel *>();
+        QVERIFY(status);
+        status->setText(QStringLiteral("wlfake0: %1 · 02:00:00:00:00:01 · channel 149 · -54 dBm · 2401 Mbit/s").arg(QString(32, QLatin1Char('W'))));
+        for (int i = 0; i < tabs->count(); ++i) {
+            tabs->setCurrentIndex(i);
+            QApplication::processEvents();
+            // A long text wraps or is cut off; it never sets the window width.
+            for (auto *label : window->findChildren<QLabel *>()) {
+                if (label->isVisible() && label->sizePolicy().horizontalPolicy() != QSizePolicy::Ignored && !label->wordWrap()
+                    && !qobject_cast<KSqueezedTextLabel *>(label)) {
+                    QVERIFY2(label->minimumSizeHint().width() <= 300, qPrintable(label->text()));
+                }
+            }
+            QVERIFY2(window->minimumSizeHint().width() <= MaxMinimumWidth,
+                     qPrintable(QStringLiteral("%1: %2").arg(tabs->tabText(i)).arg(window->minimumSizeHint().width())));
+        }
+
+        // The heatmap panel shrinks again after it was wide: its legend is
+        // drawn as wide as the panel, but does not set its minimum.
+        tabs->setCurrentIndex(tabIndex(tabs, "Site Survey"));
+        auto *dock = window->findChild<QDockWidget *>(QStringLiteral("heatmapDock"));
+        QVERIFY(dock && dock->isVisible());
+        window->resizeDocks({dock}, {650}, Qt::Horizontal);
+        QTRY_VERIFY(dock->width() >= 600);
+        window->resizeDocks({dock}, {280}, Qt::Horizontal);
+        QTRY_VERIFY2(dock->width() <= std::max(280, dock->minimumSizeHint().width()) + 2, qPrintable(QString::number(dock->width())));
+        QVERIFY(dock->minimumSizeHint().width() < 400);
+
+        // In a normal window the channel table shows all its columns.
+        window->resize(1280, 760);
+        tabs->setCurrentIndex(tabIndex(tabs, "Channels"));
+        auto *ratings = tabs->currentWidget()->findChild<ChannelRatingView *>();
+        QVERIFY(ratings);
+        QTRY_VERIFY(ratings->isVisible());
+        QApplication::processEvents();
+        QVERIFY(!ratings->horizontalScrollBar()->isVisible());
+
+        // Rows of controls continue on a next line instead of holding the page wide.
+        window->resize(window->minimumSizeHint().width(), 760);
+        tabs->setCurrentIndex(tabIndex(tabs, "Channels"));
+        QApplication::processEvents();
+        auto *hidden = tabs->currentWidget()->findChild<QCheckBox *>();
+        auto *band = tabs->currentWidget()->findChild<QComboBox *>();
+        QVERIFY(hidden && band);
+        QTRY_VERIFY(hidden->mapTo(window, QPoint()).y() > band->mapTo(window, QPoint()).y());
+        QVERIFY(hidden->mapTo(window, QPoint()).x() + hidden->width() <= window->width());
+        discard(window);
     }
 
     void startsOnNetworks()

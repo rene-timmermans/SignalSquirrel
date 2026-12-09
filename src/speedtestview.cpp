@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "speedtestview.h"
+#include "flowlayout.h"
 #include "wifitypes.h"
 
 #include <KConfigGroup>
@@ -159,8 +160,20 @@ private:
 
 namespace
 {
+// Prefers its maximum width, so a flow layout gives it the full width when
+// there is room and less only in a narrow window.
+class AddressEdit : public QLineEdit
+{
+public:
+    using QLineEdit::QLineEdit;
+    QSize sizeHint() const override
+    {
+        return {maximumWidth(), QLineEdit::sizeHint().height()};
+    }
+};
+
 // A big value with its caption beneath.
-QLabel *makeTile(QWidget *parent, QHBoxLayout *row)
+QLabel *makeTile(QWidget *parent, QLayout *row)
 {
     auto *frame = new QFrame(parent);
     frame->setFrameShape(QFrame::StyledPanel);
@@ -204,25 +217,36 @@ SpeedTestView::SpeedTestView(QWidget *parent)
     m_serverKind->addItem(i18nc("@item:inlistbox speed test server", "Cloudflare (internet)"), int(SpeedTestServer::Cloudflare));
     m_serverKind->addItem(i18nc("@item:inlistbox speed test server", "Own LibreSpeed server"), int(SpeedTestServer::LibreSpeed));
     label->setBuddy(m_serverKind);
-    m_serverUrl = new QLineEdit(this);
+    m_serverUrl = new AddressEdit(this);
     m_serverUrl->setObjectName(u"speedServerUrl"_s);
     m_serverUrl->setPlaceholderText(i18nc("@info:placeholder", "http://server.lan/ (address of the LibreSpeed page)"));
     m_serverUrl->setClearButtonEnabled(true);
     m_start = new QPushButton(this);
     m_start->setObjectName(u"speedStart"_s);
     // The row looks the same for both server kinds: the server list keeps its
-    // width next to the label, the address field has a fixed width, and Start
+    // width next to the label, the address field has its own width, and Start
     // sits at the right with one size, so nothing jumps when the kind changes.
+    // In a narrow window the address field gets narrower and then continues on
+    // the next line, so the row never holds the window wide.
     m_serverKind->setSizeAdjustPolicy(QComboBox::AdjustToContents);
     m_serverKind->setSizePolicy(QSizePolicy::Fixed, QSizePolicy::Fixed);
     const int charWidth = fontMetrics().averageCharWidth();
-    m_serverUrl->setFixedWidth(charWidth * UrlFieldChars);
-    m_start->setFixedWidth(charWidth * StartButtonChars);
-    row->addWidget(label);
-    row->addWidget(m_serverKind);
-    row->addWidget(m_serverUrl);
-    row->addStretch(1);
-    row->addWidget(m_start);
+    m_serverUrl->setMinimumWidth(charWidth * UrlFieldMinChars);
+    m_serverUrl->setMaximumWidth(charWidth * UrlFieldChars);
+    // One width for Start, whatever it says: its longest text plus room.
+    int startWidth = 0;
+    for (const QString &text : {i18nc("@action:button", "Start Test"),
+                                i18nc("@action:button", "Stop"),
+                                i18nc("@action:button speed test may start again after minutes:seconds", "Start Test (%1)", u"88:88"_s)}) {
+        m_start->setText(text);
+        startWidth = std::max(startWidth, m_start->sizeHint().width());
+    }
+    m_start->setFixedWidth(startWidth + charWidth * StartButtonExtraChars);
+    auto *choice = new FlowLayout(nullptr, row->spacing());
+    choice->addGroup({label, m_serverKind});
+    choice->addWidget(m_serverUrl);
+    row->addLayout(choice, 1);
+    row->addWidget(m_start, 0, Qt::AlignTop);
     layout->addLayout(row);
 
     m_notice = new QLabel(this);
@@ -243,11 +267,11 @@ SpeedTestView::SpeedTestView(QWidget *parent)
     statusFont.setBold(true);
     m_status->setFont(statusFont);
     right->addWidget(m_status);
-    auto *tiles = new QHBoxLayout;
+    // The tiles continue below each other in a narrow window.
+    auto *tiles = new FlowLayout;
     m_download = makeTile(this, tiles);
     m_upload = makeTile(this, tiles);
     m_ping = makeTile(this, tiles);
-    tiles->addStretch();
     right->addLayout(tiles);
     m_connection = new QLabel(this);
     m_connection->setTextFormat(Qt::PlainText);
@@ -269,8 +293,11 @@ SpeedTestView::SpeedTestView(QWidget *parent)
     connect(exportButton, &QPushButton::clicked, this, &SpeedTestView::exportRequested);
     historyRow->addWidget(historyLabel);
     historyRow->addStretch();
-    historyRow->addWidget(exportButton);
-    historyRow->addWidget(clear);
+    // The buttons continue below each other in a narrow window.
+    auto *historyButtons = new FlowLayout;
+    historyButtons->addWidget(exportButton);
+    historyButtons->addWidget(clear);
+    historyRow->addLayout(historyButtons);
     layout->addLayout(historyRow);
     m_list = new QTreeWidget(this);
     m_list->setRootIsDecorated(false);

@@ -39,6 +39,7 @@ protected:
     void changeEvent(QEvent *event) override;
 
 private:
+    static constexpr int LegendMinWidth = 120;
     void updateVisibility();
     void updateLegend();
 
