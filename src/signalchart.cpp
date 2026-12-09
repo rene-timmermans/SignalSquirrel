@@ -8,6 +8,8 @@
 #include <QPainter>
 #include <QPainterPath>
 
+#include <cmath>
+
 using namespace Qt::StringLiterals;
 
 namespace
@@ -23,11 +25,50 @@ SignalChart::SignalChart(const RoamingMonitor *monitor, QWidget *parent)
     setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Expanding);
     connect(monitor, &RoamingMonitor::sampleAdded, this, qOverload<>(&QWidget::update));
     connect(monitor, &RoamingMonitor::cleared, this, qOverload<>(&QWidget::update));
+    connect(monitor, &RoamingMonitor::sampleAdded, this, &SignalChart::updateAccessible);
+    connect(monitor, &RoamingMonitor::cleared, this, &SignalChart::updateAccessible);
+    setAccessibleName(i18nc("@info:accessible", "Signal of the connection over time"));
+    updateAccessible();
+}
+
+QString SignalChart::accessibleSummary() const
+{
+    const auto &samples = m_monitor->samples();
+    double low = NAN;
+    double high = NAN;
+    double latest = NAN;
+    const qint64 last = samples.isEmpty() ? 0 : samples.constLast().timestampMs;
+    for (const auto &s : samples) {
+        if (std::isnan(s.signalDbm) || s.timestampMs < last - qint64(m_windowSeconds) * 1000) {
+            continue;
+        }
+        low = std::isnan(low) ? s.signalDbm : std::min(low, s.signalDbm);
+        high = std::isnan(high) ? s.signalDbm : std::max(high, s.signalDbm);
+        latest = s.signalDbm;
+    }
+    if (std::isnan(latest)) {
+        return i18nc("@info:accessible", "No signal measured yet.");
+    }
+    return i18nc("@info:accessible latest signal, lowest, highest, roams",
+                 "Now %1 dBm; between %2 and %3 dBm in the chosen time. Roams so far: %4.",
+                 qRound(latest),
+                 qRound(low),
+                 qRound(high),
+                 int(m_monitor->roams().size()));
+}
+
+void SignalChart::updateAccessible()
+{
+    const QString text = accessibleSummary();
+    if (accessibleDescription() != text) {
+        setAccessibleDescription(text);
+    }
 }
 
 void SignalChart::setWindowSeconds(int seconds)
 {
     m_windowSeconds = seconds;
+    updateAccessible();
     update();
 }
 

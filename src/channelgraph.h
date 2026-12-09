@@ -27,6 +27,10 @@ public:
     // The qualitative palette behind it, also used by the time graph.
     static QColor seriesColor(int index);
 
+    // What a screen reader says: networks per channel, strongest first, and
+    // the recommended channels.
+    QString accessibleSummary() const;
+
     QSize sizeHint() const override;
     QSize minimumSizeHint() const override;
 
@@ -45,6 +49,7 @@ private:
     double xFor(double mhz, const QRectF &plot) const;
     double yFor(double dbm, const QRectF &plot) const;
     void rebuild();
+    void updateAccessible();
 
     QList<BssInfo> m_networks;
     QList<Shape> m_shapes;

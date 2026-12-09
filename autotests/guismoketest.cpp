@@ -2,6 +2,7 @@
 // Opens the main window with a survey loaded and visits every page, so crashes
 // in widget code show up under ASan. Optional screenshots for visual review.
 #include "aboutdialog.h"
+#include "channelgraph.h"
 #include "channelrating.h"
 #include "devicescanner.h"
 #include "devicesview.h"
@@ -13,6 +14,7 @@
 #include "networkmodel.h"
 #include "nl80211.h"
 #include "scanner.h"
+#include "signalchart.h"
 #include "signalhistory.h"
 #include "speedtestview.h"
 #include "survey.h"
@@ -31,6 +33,8 @@
 
 #include <NetworkManagerQt/Manager>
 
+#include <QAbstractButton>
+#include <QAbstractScrollArea>
 #include <QAction>
 #include <QApplication>
 #include <QComboBox>
@@ -52,6 +56,7 @@
 #include <QPushButton>
 #include <QSignalSpy>
 #include <QStandardPaths>
+#include <QTabBar>
 #include <QTabWidget>
 #include <QTemporaryDir>
 #include <QTest>
@@ -688,6 +693,134 @@ private Q_SLOTS:
         QVERIFY(!lines.contains(QStringLiteral("02:00:00:00:07:ce")));
         QVERIFY(graph.visibleBssids().contains(QStringLiteral("02:00:00:00:07:ce")));
         QCOMPARE(graph.visibleBssids().size(), TimeGraph::MaxLines + 2);
+    }
+
+    void timeGraphLegendByKeyboard()
+    {
+        // A4: the legend works without a mouse, and a screen reader hears the
+        // lines, the strongest one and the highlighted one.
+        SignalHistory history;
+        TimeGraph graph(&history);
+        graph.resize(900, 420);
+        graph.show();
+        QVERIFY(QTest::qWaitForWindowExposed(&graph));
+        QCOMPARE(graph.accessibleDescription(), graph.accessibleSummary());
+        QVERIFY(graph.accessibleSummary().startsWith(i18nc("@info:accessible", "No access points in this band in the chosen time.")));
+        QList<BssInfo> scan;
+        for (int i = 0; i < 3; ++i) {
+            BssInfo b;
+            b.bssid = QStringLiteral("02:00:00:00:00:1%1").arg(i);
+            b.ssid = QStringLiteral("Key%1").arg(i);
+            b.freqMhz = 2412;
+            b.channel = 1;
+            b.signalDbm = -40 - 10 * i;
+            scan << b;
+        }
+        history.addScan(scan, SignalHistory::monotonicNowMs());
+        graph.refresh();
+        const QStringList lines = graph.visibleBssids();
+        QCOMPARE(lines.size(), 3);
+        QVERIFY(graph.focusPolicy() & Qt::TabFocus);
+        QTest::keyClick(&graph, Qt::Key_Down);
+        QCOMPARE(graph.highlightedBssid(), lines.at(0));
+        QTest::keyClick(&graph, Qt::Key_Down);
+        QCOMPARE(graph.highlightedBssid(), lines.at(1));
+        QTest::keyClick(&graph, Qt::Key_Up);
+        QTest::keyClick(&graph, Qt::Key_Up);
+        QCOMPARE(graph.highlightedBssid(), lines.at(2)); // wraps around
+        QVERIFY(graph.accessibleDescription().contains(QStringLiteral("Key2")));
+        QVERIFY(graph.accessibleDescription().contains(QStringLiteral("-60")));
+        QVERIFY(graph.accessibleDescription().contains(QStringLiteral("-40"))); // the strongest
+        QTest::keyClick(&graph, Qt::Key_Escape);
+        QVERIFY(graph.highlightedBssid().isEmpty());
+        QVERIFY(!graph.accessibleDescription().contains(i18nc("@info:accessible", "Highlighted: %1.", QString()).left(8)));
+    }
+
+    void drawnViewsDescribeTheirValues()
+    {
+        // A4: what is only drawn (spectrum, signal chart, stars, gauge, score)
+        // is also there as text for a screen reader.
+        m_ifaces = {fakeInterface(4300, "wlfake0")};
+        MainWindow *window = fakeWindow();
+        m_scanner->results = someResults();
+        finishScan(window, m_scanner->interface().ifindex);
+        auto *spectrum = window->findChild<ChannelGraph *>();
+        QVERIFY(spectrum);
+        QVERIFY(!spectrum->accessibleName().isEmpty());
+        QCOMPARE(spectrum->accessibleDescription(), spectrum->accessibleSummary());
+        QVERIFY2(spectrum->accessibleDescription().contains(QStringLiteral("Example")), qPrintable(spectrum->accessibleDescription()));
+        QVERIFY(spectrum->accessibleDescription().contains(QStringLiteral("-50")));
+        auto *chart = window->findChild<SignalChart *>();
+        QVERIFY(chart && !chart->accessibleName().isEmpty());
+        QCOMPARE(chart->accessibleDescription(), i18nc("@info:accessible", "No signal measured yet."));
+        auto *gauge = window->findChild<QWidget *>(QStringLiteral("speedGauge"));
+        QVERIFY(gauge && !gauge->accessibleName().isEmpty() && !gauge->accessibleDescription().isEmpty());
+        const auto ratings = window->findChildren<ChannelRatingView *>();
+        QVERIFY(!ratings.isEmpty());
+        bool rated = false;
+        for (auto *view : ratings) {
+            QVERIFY(view->focusPolicy() & Qt::TabFocus);
+            for (int i = 0; i < view->topLevelItemCount(); ++i) {
+                const QString text = view->topLevelItem(i)->data(ChannelRatingView::RatingColumn, Qt::AccessibleTextRole).toString();
+                QVERIFY(!text.isEmpty());
+                rated = true;
+            }
+        }
+        QVERIFY(rated);
+        discard(window);
+    }
+
+    void everyPageWorksWithoutMouse()
+    {
+        // A4: Ctrl+PageDown reaches every page, and Tab reaches every control
+        // on it, including the drawn graphs that can be operated.
+        m_ifaces = {fakeInterface(4301, "wlfake0")};
+        MainWindow *window = fakeWindow();
+        m_scanner->results = someResults();
+        finishScan(window, m_scanner->interface().ifindex);
+        window->activateWindow();
+        QVERIFY(QTest::qWaitForWindowActive(window));
+        auto *tabs = window->findChild<QTabWidget *>();
+        QVERIFY(tabs);
+        tabs->setCurrentIndex(0);
+        tabs->tabBar()->setFocus();
+        QStringList missing;
+        for (int page = 0; page < tabs->count(); ++page) {
+            QCOMPARE(tabs->currentIndex(), page);
+            QWidget *current = tabs->currentWidget();
+            QSet<QWidget *> wanted;
+            for (auto *w : current->findChildren<QWidget *>()) {
+                if (w->isVisibleTo(window) && w->isEnabled() && (w->focusPolicy() & Qt::TabFocus) && !w->focusProxy()
+                    && !qobject_cast<QAbstractScrollArea *>(w->parentWidget())) {
+                    wanted.insert(w);
+                }
+            }
+            QSet<QWidget *> reached;
+            tabs->tabBar()->setFocus();
+            // Once round the whole window: the focus ends on the tab bar again.
+            for (int i = 0; i < 400 && !reached.contains(wanted); ++i) {
+                QTest::keyClick(QApplication::focusWidget(), Qt::Key_Tab);
+                reached.insert(QApplication::focusWidget());
+                if (QApplication::focusWidget() == tabs->tabBar()) {
+                    break;
+                }
+            }
+            for (auto *w : std::as_const(wanted)) {
+                if (!reached.contains(w)) {
+                    missing << QStringLiteral("%1: %2 %3 %4")
+                                   .arg(tabs->tabText(page),
+                                        QString::fromLatin1(w->metaObject()->className()),
+                                        w->objectName(),
+                                        w->accessibleName().isEmpty() && qobject_cast<QAbstractButton *>(w) ? qobject_cast<QAbstractButton *>(w)->text()
+                                                                                                            : w->accessibleName());
+                }
+            }
+            tabs->tabBar()->setFocus();
+            QTest::keyClick(QApplication::focusWidget(), Qt::Key_PageDown, Qt::ControlModifier);
+        }
+        QVERIFY2(missing.isEmpty(), qPrintable(missing.join(u'\n')));
+        QCOMPARE(tabs->currentIndex(), 0); // wrapped around to the first page
+        discard(window);
     }
 
     void timeGraphWithoutAdapter()

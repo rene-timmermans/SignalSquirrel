@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE gui SYSTEM "kpartgui.dtd">
-<gui name="signalsquirrel" version="2"
+<gui name="signalsquirrel" version="3"
      xmlns="http://www.kde.org/standards/kxmlgui/1.0"
      xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
      xsi:schemaLocation="http://www.kde.org/standards/kxmlgui/1.0 http://www.kde.org/standards/kxmlgui/1.0/kxmlgui.xsd">
@@ -15,6 +15,9 @@
       </Menu>
     </Menu>
     <Menu name="view">
+      <Action name="next_page"/>
+      <Action name="previous_page"/>
+      <Separator/>
       <Action name="show_heatmap_panel"/>
       <Action name="show_points_panel"/>
       <Separator/>

@@ -59,6 +59,7 @@
 <li><b>Panelen</b> rechts, alleen op het tabblad Sitesurvey: <i>Heatmap</i> en <i>Meetpunten</i>. Sleep ze aan hun titel naar een andere kant of uit het venster. Een gesloten paneel haal je terug met <i>Beeld &gt; Heatmappaneel tonen</i> of <i>Meetpuntenpaneel tonen</i>.</li>
 <li><b>Statusbalk</b>: links je verbinding (interface, SSID, BSSID, kanaal, signaal en zendsnelheid), rechts de scanstatus en het aantal gevonden access points.</li>
 <li><b>Meldingsbalk</b>: problemen, zoals een mislukte scan, verschijnen in een gekleurde balk bovenaan. Sluit die met het kruisje.</li>
+<li><b>Zonder muis</b>: met Ctrl+PageDown en Ctrl+PageUp ga je naar de volgende en vorige pagina, met Tab loop je langs de bedieningselementen van een pagina. Een schermlezer leest ook de grafieken en meters voor, met hun waarden.</li>
 </ul>
 
 <h2><a name="ch-survey">4. Sitesurvey: plattegrond en metingen</a></h2>
@@ -204,7 +205,7 @@
 <ul>
 <li>Elke SSID heeft een eigen kleur, dezelfde als op de pagina Kanalen zolang dezelfde netwerken te zien zijn. Meerdere access points met dezelfde naam delen de kleur en hebben elk een eigen streeppatroon; de legenda toont dan ook het kanaal en het einde van de BSSID.</li>
 <li>Je huidige verbinding is dikker getekend en staat vet in de legenda.</li>
-<li>Klik op een regel in de legenda om die lijn uit te lichten; klik er nog eens op, of ergens in de grafiek, om weer alle lijnen te zien.</li>
+<li>Klik op een regel in de legenda om die lijn uit te lichten; klik er nog eens op, of ergens in de grafiek, om weer alle lijnen te zien. Met het toetsenbord: ga met Tab naar de grafiek, dan licht je met de pijltjestoetsen de ene na de andere lijn uit en zie je met Escape weer alle lijnen.</li>
 <li>Beweeg over een lijn voor SSID, BSSID, kanaal, signaal en hoe lang geleden het gemeten is.</li>
 <li>Een onderbreking betekent dat het access point langer dan 45 seconden niet gezien is. Een losse stip is een access point dat maar in één scan voorkwam.</li>
 <li>Er worden hoogstens 48 lijnen getekend: de sterkste, plus je eigen verbinding en de gemarkeerde lijn. De legenda telt de overige. Bij heel veel netwerken (bijvoorbeeld een vloed van nepbeacons) bewaart SignalSquirrel per band de 256 access points die het laatst gezien zijn.</li>
@@ -227,14 +228,14 @@
 
 <h2><a name="ch-roaming">12. Roaming</a></h2>
 <p>Bovenaan een samenvatting van de huidige verbinding: SSID, BSSID, signaal en gemiddeld signaal, zend- en ontvangstsnelheid, herhalingen, mislukte verzendingen, gemiste beacons, en of het huidige access point 802.11k, v en r ondersteunt.</p>
-<h3><a name="ch-chart">8.1 De signaalgrafiek</a></h3>
+<h3><a name="ch-chart">12.1 De signaalgrafiek</a></h3>
 <ul>
 <li>De lijn is het signaal van je verbinding in de tijd. Ze wordt onderbroken als je van access point wisselt of de verbinding kwijtraakt.</li>
 <li>De gekleurde banden tonen de kwaliteit: groen boven -67 dBm, geel tot -70, oranje tot -80, rood daaronder.</li>
 <li>Gestreepte verticale lijnen markeren roams: in de accentkleur als ze gelukt zijn, oranje bij een harde roam, rood als ze mislukt zijn.</li>
 <li>Kies hoeveel tijd de grafiek toont met <i>Beeld &gt; Tijdspanne grafiek</i>: 1, 5 of 15 minuten of 1 uur. De laatste vier uur worden bewaard.</li>
 </ul>
-<h3><a name="ch-roams">8.2 De lijst Roams</a></h3>
+<h3><a name="ch-roams">12.2 De lijst Roams</a></h3>
 <table width="100%" border="1" cellspacing="0" cellpadding="4" style="border-collapse: collapse; border-color: #8c8c8c;">
 <tr><th>Kolom</th><th>Betekenis</th></tr>
 <tr><td>Tijd</td><td>Wanneer de roam plaatsvond. Het icoon is groen bij een goede roam, een waarschuwing bij een harde of trage roam (boven 100 ms), rood bij een mislukte.</td></tr>
@@ -245,9 +246,9 @@
 <tr><td>Signaal vooraf, Signaal achteraf</td><td>Het laatste signaal van het oude access point en het eerste van het nieuwe.</td></tr>
 <tr><td>Opmerkingen</td><td>Extra informatie, zoals een time-out of een weigeringsstatus.</td></tr>
 </table>
-<h3><a name="ch-events">8.3 MLME-gebeurtenissen</a></h3>
+<h3><a name="ch-events">12.3 MLME-gebeurtenissen</a></h3>
 <p>De ruwe gebeurtenissen uit de kernel, voor als je precies wilt zien wat er gebeurde: Authenticeren, Associëren, Verbinden, Roam, Verbreken, Deauthenticeren, Disassociëren, Poort geautoriseerd en Kanaalwissel, met de BSSID en details zoals het algoritme, de status- of redencode en of het access point het initiatief nam.</p>
-<h3><a name="ch-detection">8.4 Hoe roams worden herkend</a></h3>
+<h3><a name="ch-detection">12.4 Hoe roams worden herkend</a></h3>
 <ul>
 <li>SignalSquirrel luistert naar de draadloze gebeurtenissen van de kernel en leest de verbinding twee keer per seconde uit. Meldt een driver geen gebeurtenissen, dan wordt een wisseling van BSSID toch opgemerkt door dat uitlezen, en staat dat bij de roam vermeld.</li>
 <li>Een <b>harde roam</b> is een roam waarbij de verbinding wegviel (deauthenticatie of disassociatie door het access point, of een verloren link) voordat de client met het volgende access point verbond.</li>
@@ -288,7 +289,7 @@
 </ul>
 
 <h2><a name="ch-menus">15. Alle menu-opdrachten</a></h2>
-<h3><a name="ch-menu-file">11.1 Bestand</a></h3>
+<h3><a name="ch-menu-file">15.1 Bestand</a></h3>
 <ul>
 <li><a name="action-file_new"><b>Nieuw</b></a> (Ctrl+N): begint een lege survey.</li>
 <li><a name="action-file_open"><b>Openen</b></a> (Ctrl+O): opent een .ssq-survey.</li>
@@ -297,32 +298,33 @@
 <li><b>Exporteren</b>: <a name="action-export_heatmap"><b>Heatmap als afbeelding exporteren</b></a>, <a name="action-export_points"><b>Metingen als CSV exporteren</b></a> en <a name="action-export_roaming"><b>Roaminglogboek als CSV exporteren</b></a>, zie <a href="#ch-files">Bestanden en exporteren</a>.</li>
 <li><a name="action-file_quit"><b>Afsluiten</b></a> (Ctrl+Q): sluit SignalSquirrel.</li>
 </ul>
-<h3><a name="ch-menu-view">11.2 Beeld</a></h3>
+<h3><a name="ch-menu-view">15.2 Beeld</a></h3>
 <ul>
+<li><a name="action-next_page"><b>Volgende pagina</b></a> (Ctrl+PageDown) en <a name="action-previous_page"><b>Vorige pagina</b></a> (Ctrl+PageUp): naar het volgende of vorige tabblad.</li>
 <li><a name="action-view_actual_size"><b>Zoomen naar actuele grootte</b></a> (Ctrl+0), <a name="action-view_fit_to_page"><b>Passend in pagina</b></a>, <a name="action-view_zoom_in"><b>Inzoomen</b></a> (Ctrl++) en <a name="action-view_zoom_out"><b>Uitzoomen</b></a> (Ctrl+-): zoomen op de plattegrond.</li>
 <li><a name="action-show_heatmap_panel"><b>Heatmappaneel tonen</b></a> en <a name="action-show_points_panel"><b>Meetpuntenpaneel tonen</b></a>: tonen of verbergen de panelen.</li>
 <li><a name="action-chart_window"><b>Tijdspanne grafiek</b></a>: 1, 5 of 15 minuten of 1 uur geschiedenis in de signaalgrafiek.</li>
 </ul>
-<h3><a name="ch-menu-survey">11.3 Survey</a></h3>
+<h3><a name="ch-menu-survey">15.3 Survey</a></h3>
 <ul>
 <li><a name="action-interface"><b>Interface</b></a>: de draadloze interface die wordt gescand en gevolgd.</li>
 <li><a name="action-scan_now"><b>Nu scannen</b></a> (F5) en <a name="action-auto_scan"><b>Doorlopend scannen</b></a> (elke 15 seconden).</li>
 <li><a name="action-measure_mode"><b>Meetmodus</b></a> (M): een klik op de plattegrond doet een meting.</li>
 <li><a name="action-delete_point"><b>Meetpunt verwijderen</b></a> (Del): verwijdert het geselecteerde punt.</li>
 </ul>
-<h3><a name="ch-menu-roaming">11.4 Roaming</a></h3>
+<h3><a name="ch-menu-roaming">15.4 Roaming</a></h3>
 <ul>
 <li><a name="action-clear_roaming"><b>Roaminglogboek wissen</b></a>: begint de roamingregistratie opnieuw.</li>
 <li><b>Roaminglogboek als CSV exporteren</b>: dezelfde opdracht als in het menu Bestand.</li>
 </ul>
-<h3><a name="ch-menu-settings">11.5 Instellingen</a></h3>
+<h3><a name="ch-menu-settings">15.5 Instellingen</a></h3>
 <ul>
 <li><a name="action-options_language"><b>Taal</b></a>: Systeemstandaard, English of Nederlands, zie <a href="#ch-settings">Instellingen en taal</a>.</li>
 <li><b>Werkbalk tonen</b> en <a name="action-options_show_statusbar"><b>Statusbalk tonen</b></a>: tonen of verbergen deze balken.</li>
 <li><a name="action-options_configure_keybinding"><b>Sneltoetsen configureren</b></a> (Ctrl+Alt+,): wijzig de sneltoets van elke opdracht.</li>
 <li><a name="action-options_configure_toolbars"><b>Werkbalken configureren</b></a>: kies welke opdrachten in de werkbalk staan.</li>
 </ul>
-<h3><a name="ch-menu-help">11.6 Help</a></h3>
+<h3><a name="ch-menu-help">15.6 Help</a></h3>
 <ul>
 <li><a name="action-help_contents"><b>SignalSquirrel-handboek</b></a> (F1): dit handboek.</li>
 <li><a name="action-open_kcommand_bar"><b>Actie zoeken</b></a> (Ctrl+Alt+I): typ een deel van de naam van een opdracht en voer die uit, zonder in de menu's te zoeken.</li>

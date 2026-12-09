@@ -22,6 +22,53 @@ ChannelGraph::ChannelGraph(QWidget *parent)
 {
     setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Expanding);
     setMouseTracking(true);
+    setAccessibleName(i18nc("@info:accessible", "Channel spectrum"));
+    updateAccessible();
+}
+
+QString ChannelGraph::accessibleSummary() const
+{
+    QList<BssInfo> list;
+    for (const auto &b : std::as_const(m_networks)) {
+        if (b.band() == m_band && !std::isnan(b.signalDbm) && (m_showHidden || !b.ssid.isEmpty())) {
+            list << b;
+        }
+    }
+    std::sort(list.begin(), list.end(), [](const BssInfo &a, const BssInfo &b) {
+        return a.signalDbm > b.signalDbm;
+    });
+    QStringList parts;
+    if (list.isEmpty()) {
+        parts << i18nc("@info:accessible", "No networks in this band.");
+    } else {
+        QStringList strongest;
+        for (qsizetype i = 0; i < std::min<qsizetype>(list.size(), 5); ++i) {
+            const BssInfo &b = list.at(i);
+            strongest << i18nc("@info:accessible network: SSID, channel, signal",
+                               "%1 on channel %2 at %3 dBm",
+                               b.ssid.isEmpty() ? i18nc("@label hidden network", "(hidden)") : b.ssid,
+                               b.channel,
+                               qRound(b.signalDbm));
+        }
+        parts << i18ncp("@info:accessible", "%1 network.", "%1 networks.", int(list.size()))
+              << i18nc("@info:accessible list of the strongest networks", "Strongest: %1.", strongest.join(u"; "_s));
+    }
+    if (!m_best.isEmpty()) {
+        QStringList channels;
+        for (const auto &c : m_best) {
+            channels << QString::number(c.channel);
+        }
+        parts << i18nc("@info:accessible", "Recommended channels: %1.", channels.join(u", "_s));
+    }
+    return parts.join(u' ');
+}
+
+void ChannelGraph::updateAccessible()
+{
+    const QString text = accessibleSummary();
+    if (accessibleDescription() != text) {
+        setAccessibleDescription(text);
+    }
 }
 
 QSize ChannelGraph::sizeHint() const
@@ -60,6 +107,7 @@ void ChannelGraph::setShowHidden(bool show)
 void ChannelGraph::setRecommendations(const QList<ChannelPlan::Candidate> &best)
 {
     m_best = best;
+    updateAccessible();
     update();
 }
 
@@ -116,6 +164,7 @@ double ChannelGraph::yFor(double dbm, const QRectF &plot) const
 
 void ChannelGraph::rebuild()
 {
+    updateAccessible();
     m_shapes.clear();
     const QRectF plot = plotRect();
     QList<BssInfo> list;

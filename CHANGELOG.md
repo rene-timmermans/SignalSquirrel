@@ -4,6 +4,14 @@
 
 The speed test respects the limits of the test server.
 
+### Added
+
+- Keyboard: *View > Next Page* and *Previous Page* (Ctrl+PageDown, Ctrl+PageUp) switch
+  pages, and Tab reaches every control, also the channel ratings and the Time Graph. On
+  the Time Graph the arrow keys highlight one line after another, Escape shows all lines.
+- Screen readers: the channel spectrum, the Time Graph, the signal chart, the channel
+  stars, the speed gauge and the connection score are described with their values.
+
 ### Changed
 
 - Speed test: when a server answers "429 Too Many Requests", *Start Test* counts down the
@@ -18,14 +26,20 @@ The speed test respects the limits of the test server.
 - Speed test: the page and the handbook recommend an own LibreSpeed server for a test at
   every spot of a site survey; it measures only the Wi-Fi and has no limit. The handbook
   explains how to run one.
-
 - Dutch: the application and the handbook address you informally ("je"), like the README.
 
 ### Release tooling
 
 - A GitHub release shows the summary from "What's new" in the README, also when it is
   published, instead of the text for a candidate awaiting the Steam Deck test.
-- The upgrade acceptance starts from v0.5.1.
+- The upgrade acceptance starts from v0.5.1, and checks that the language, the Wi-Fi
+  interface, the speed test server and the speed test history survive the update.
+- A survey saved by every published release (0.2.0 to 0.5.1) is kept in the tests and
+  must open with all its content; `docs/compatibility.md` states what 1.x keeps.
+
+### Fixed
+
+- Handbook: the sections of "Roaming" and "All menu commands" were numbered 8.x and 11.x.
 
 ## 0.5.1 (2026-12-07)
 

@@ -32,6 +32,7 @@
 #include <KSelectAction>
 #include <KSharedConfig>
 #include <KStandardAction>
+#include <KStandardShortcut>
 #include <KToggleAction>
 #include <NetworkManagerQt/Manager>
 
@@ -357,6 +358,20 @@ void MainWindow::setupActions()
             showSurveyPage();
         }
     });
+
+    // Pages without a mouse, with the shortcuts of tabs elsewhere in KDE.
+    auto *nextPage = ac->addAction(u"next_page"_s, this, [this] {
+        m_tabs->setCurrentIndex((m_tabs->currentIndex() + 1) % m_tabs->count());
+    });
+    nextPage->setText(i18nc("@action", "&Next Page"));
+    nextPage->setIcon(QIcon::fromTheme(u"go-next-view-page"_s));
+    ac->setDefaultShortcuts(nextPage, KStandardShortcut::tabNext());
+    auto *previousPage = ac->addAction(u"previous_page"_s, this, [this] {
+        m_tabs->setCurrentIndex((m_tabs->currentIndex() + m_tabs->count() - 1) % m_tabs->count());
+    });
+    previousPage->setText(i18nc("@action", "&Previous Page"));
+    previousPage->setIcon(QIcon::fromTheme(u"go-previous-view-page"_s));
+    ac->setDefaultShortcuts(previousPage, KStandardShortcut::tabPrev());
 
     m_scanAction = ac->addAction(u"scan_now"_s, m_scanner, &Scanner::requestScan);
     m_scanAction->setText(i18nc("@action", "&Scan Now"));

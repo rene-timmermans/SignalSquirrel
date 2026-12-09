@@ -9,7 +9,8 @@
 
 // Signal of every access point in one band over time, one line per BSS.
 // Lines of the same SSID share a colour and differ in dash pattern; the
-// current connection is drawn thicker. Click a legend entry to highlight it.
+// current connection is drawn thicker. Click a legend entry to highlight it,
+// or step through the lines with the arrow keys (Escape removes the highlight).
 class TimeGraph : public QWidget
 {
     Q_OBJECT
@@ -34,6 +35,9 @@ public:
     // BSSIDs drawn in the current view, in legend order. Only kept up to date
     // while the graph is visible.
     QStringList visibleBssids() const;
+    // What a screen reader says about the graph: the number of lines, the
+    // strongest access point and the highlighted one.
+    QString accessibleSummary() const;
 
     QSize sizeHint() const override;
     QSize minimumSizeHint() const override;
@@ -41,6 +45,7 @@ public:
 protected:
     void paintEvent(QPaintEvent *event) override;
     void mousePressEvent(QMouseEvent *event) override;
+    void keyPressEvent(QKeyEvent *event) override;
     bool event(QEvent *event) override;
     void showEvent(QShowEvent *event) override;
     void hideEvent(QHideEvent *event) override;
@@ -56,6 +61,7 @@ private:
     QRectF plotRect() const;
     void rebuild();
     void layoutLegend();
+    void updateAccessible();
 
     const SignalHistory *m_history;
     QList<Line> m_lines;

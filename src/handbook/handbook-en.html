@@ -59,6 +59,7 @@
 <li><b>Panels</b> on the right, only on the Site Survey tab: <i>Heatmap</i> and <i>Measurement Points</i>. Drag them by their title to another side or out of the window. A closed panel comes back with <i>View &gt; Show Heatmap Panel</i> or <i>Show Measurement Points Panel</i>.</li>
 <li><b>Status bar</b>: on the left your connection (interface, SSID, BSSID, channel, signal and transmit rate), on the right the scan status and the number of access points found.</li>
 <li><b>Message bar</b>: problems, such as a scan that failed, appear in a coloured bar at the top. Close it with the cross.</li>
+<li><b>Without a mouse</b>: Ctrl+PageDown and Ctrl+PageUp go to the next and previous page, Tab moves through the controls of a page. The graphs and gauges are also read out by a screen reader, with their values.</li>
 </ul>
 
 <h2><a name="ch-survey">4. Site Survey: floor plan and measurements</a></h2>
@@ -204,7 +205,7 @@
 <ul>
 <li>Each SSID has its own colour, the same as on the Channels page as long as the same networks are shown. Several access points with the same name share the colour and have their own dash pattern; the legend then also shows the channel and the end of the BSSID.</li>
 <li>Your current connection is drawn thicker and is bold in the legend.</li>
-<li>Click a legend entry to highlight that line; click it again, or anywhere in the graph, to show all lines.</li>
+<li>Click a legend entry to highlight that line; click it again, or anywhere in the graph, to show all lines. With the keyboard: Tab to the graph, then the arrow keys highlight one line after another and Escape shows all lines again.</li>
 <li>Hover over a line for SSID, BSSID, channel, signal and how long ago it was measured.</li>
 <li>A gap means the access point was not seen for more than 45 seconds. A single dot is an access point seen in only one scan.</li>
 <li>At most 48 lines are drawn: the strongest, plus your connection and the highlighted line. The legend counts the others. With very many networks (for example a flood of fake beacons) SignalSquirrel keeps the 256 most recently seen access points per band.</li>
@@ -227,14 +228,14 @@
 
 <h2><a name="ch-roaming">12. Roaming</a></h2>
 <p>At the top a summary of the current connection: SSID, BSSID, signal and average signal, transmit and receive rate, retries, failed transmissions, lost beacons, and whether the current access point supports 802.11k, v and r.</p>
-<h3><a name="ch-chart">8.1 The signal chart</a></h3>
+<h3><a name="ch-chart">12.1 The signal chart</a></h3>
 <ul>
 <li>The line is the signal of your connection over time. It breaks when you change access point or lose the connection.</li>
 <li>The coloured bands show the quality: green above -67 dBm, yellow down to -70, orange down to -80, red below.</li>
 <li>Dashed vertical lines mark roams: in the highlight colour when they succeeded, orange for a hard roam, red when they failed.</li>
 <li>Choose how much time the chart shows with <i>View &gt; Chart Time Span</i>: 1, 5, 15 minutes or 1 hour. The last four hours are kept.</li>
 </ul>
-<h3><a name="ch-roams">8.2 The Roams list</a></h3>
+<h3><a name="ch-roams">12.2 The Roams list</a></h3>
 <table width="100%" border="1" cellspacing="0" cellpadding="4" style="border-collapse: collapse; border-color: #8c8c8c;">
 <tr><th>Column</th><th>Meaning</th></tr>
 <tr><td>Time</td><td>When the roam happened. The icon is green for a good roam, a warning for a hard or slow roam (over 100 ms), red for a failed one.</td></tr>
@@ -245,9 +246,9 @@
 <tr><td>Signal Before, Signal After</td><td>The last signal from the old access point and the first from the new one.</td></tr>
 <tr><td>Notes</td><td>Extra information, such as a timeout or a rejection status.</td></tr>
 </table>
-<h3><a name="ch-events">8.3 MLME Events</a></h3>
+<h3><a name="ch-events">12.3 MLME Events</a></h3>
 <p>The raw events from the kernel, for when you want to see exactly what happened: Authenticate, Associate, Connect, Roam, Disconnect, Deauthenticate, Disassociate, Port authorized and Channel switch, with the BSSID and details such as the algorithm, the status or reason code and whether the access point started it.</p>
-<h3><a name="ch-detection">8.4 How roams are detected</a></h3>
+<h3><a name="ch-detection">12.4 How roams are detected</a></h3>
 <ul>
 <li>SignalSquirrel listens to the kernel's wireless events and reads the connection twice per second. When a driver reports no events, a change of BSSID is still noticed by this polling, and the roam is noted as such.</li>
 <li>A <b>hard roam</b> is one where the connection was lost (deauthentication or disassociation by the access point, or a lost link) before the client connected to the next access point.</li>
@@ -288,7 +289,7 @@
 </ul>
 
 <h2><a name="ch-menus">15. All menu commands</a></h2>
-<h3><a name="ch-menu-file">11.1 File</a></h3>
+<h3><a name="ch-menu-file">15.1 File</a></h3>
 <ul>
 <li><a name="action-file_new"><b>New</b></a> (Ctrl+N): starts an empty survey.</li>
 <li><a name="action-file_open"><b>Open</b></a> (Ctrl+O): opens a .ssq survey.</li>
@@ -297,32 +298,33 @@
 <li><b>Export</b>: <a name="action-export_heatmap"><b>Export Heatmap as Image</b></a>, <a name="action-export_points"><b>Export Measurements as CSV</b></a> and <a name="action-export_roaming"><b>Export Roaming Log as CSV</b></a>, see <a href="#ch-files">Files and export</a>.</li>
 <li><a name="action-file_quit"><b>Quit</b></a> (Ctrl+Q): closes SignalSquirrel.</li>
 </ul>
-<h3><a name="ch-menu-view">11.2 View</a></h3>
+<h3><a name="ch-menu-view">15.2 View</a></h3>
 <ul>
+<li><a name="action-next_page"><b>Next Page</b></a> (Ctrl+PageDown) and <a name="action-previous_page"><b>Previous Page</b></a> (Ctrl+PageUp): go to the next or previous tab.</li>
 <li><a name="action-view_actual_size"><b>Zoom to Actual Size</b></a> (Ctrl+0), <a name="action-view_fit_to_page"><b>Fit to Page</b></a>, <a name="action-view_zoom_in"><b>Zoom In</b></a> (Ctrl++) and <a name="action-view_zoom_out"><b>Zoom Out</b></a> (Ctrl+-): zoom the floor plan.</li>
 <li><a name="action-show_heatmap_panel"><b>Show Heatmap Panel</b></a> and <a name="action-show_points_panel"><b>Show Measurement Points Panel</b></a>: show or hide the panels.</li>
 <li><a name="action-chart_window"><b>Chart Time Span</b></a>: 1, 5 or 15 minutes or 1 hour of history in the signal chart.</li>
 </ul>
-<h3><a name="ch-menu-survey">11.3 Survey</a></h3>
+<h3><a name="ch-menu-survey">15.3 Survey</a></h3>
 <ul>
 <li><a name="action-interface"><b>Interface</b></a>: the wireless interface to scan and follow.</li>
 <li><a name="action-scan_now"><b>Scan Now</b></a> (F5) and <a name="action-auto_scan"><b>Scan Continuously</b></a> (every 15 seconds).</li>
 <li><a name="action-measure_mode"><b>Measure Mode</b></a> (M): a click on the floor plan takes a measurement.</li>
 <li><a name="action-delete_point"><b>Delete Measurement Point</b></a> (Del): removes the selected point.</li>
 </ul>
-<h3><a name="ch-menu-roaming">11.4 Roaming</a></h3>
+<h3><a name="ch-menu-roaming">15.4 Roaming</a></h3>
 <ul>
 <li><a name="action-clear_roaming"><b>Clear Roaming Log</b></a>: starts the roaming record afresh.</li>
 <li><b>Export Roaming Log as CSV</b>: the same command as in the File menu.</li>
 </ul>
-<h3><a name="ch-menu-settings">11.5 Settings</a></h3>
+<h3><a name="ch-menu-settings">15.5 Settings</a></h3>
 <ul>
 <li><a name="action-options_language"><b>Language</b></a>: System Default, English or Nederlands, see <a href="#ch-settings">Settings and language</a>.</li>
 <li><b>Show Toolbar</b> and <a name="action-options_show_statusbar"><b>Show Statusbar</b></a>: show or hide these bars.</li>
 <li><a name="action-options_configure_keybinding"><b>Configure Keyboard Shortcuts</b></a> (Ctrl+Alt+,): change the shortcut of any command.</li>
 <li><a name="action-options_configure_toolbars"><b>Configure Toolbars</b></a>: choose which commands appear in the toolbar.</li>
 </ul>
-<h3><a name="ch-menu-help">11.6 Help</a></h3>
+<h3><a name="ch-menu-help">15.6 Help</a></h3>
 <ul>
 <li><a name="action-help_contents"><b>SignalSquirrel Handbook</b></a> (F1): this handbook.</li>
 <li><a name="action-open_kcommand_bar"><b>Find Action</b></a> (Ctrl+Alt+I): type part of a command's name and run it, without searching the menus.</li>

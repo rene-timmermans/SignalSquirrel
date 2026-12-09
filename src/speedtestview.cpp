@@ -77,7 +77,11 @@ QJsonValue fromDouble(double value)
 class SpeedGauge : public QWidget
 {
 public:
-    using QWidget::QWidget;
+    explicit SpeedGauge(QWidget *parent)
+        : QWidget(parent)
+    {
+        set(u"–"_s, QString(), QString(), 0);
+    }
 
     void set(const QString &value, const QString &unit, const QString &caption, double fraction)
     {
@@ -85,6 +89,12 @@ public:
         m_unit = unit;
         m_caption = caption;
         m_fraction = std::clamp(fraction, 0.0, 1.0);
+        // The ring is drawn; a screen reader reads the same values.
+        const QString text = caption.isEmpty() ? i18nc("@info:accessible speed gauge", "No measurement yet")
+                                               : i18nc("@info:accessible gauge: value, unit, what is measured", "%1 %2, %3", value, unit, caption);
+        if (accessibleDescription() != text) {
+            setAccessibleDescription(text);
+        }
         update();
     }
 
@@ -223,6 +233,8 @@ SpeedTestView::SpeedTestView(QWidget *parent)
     // Gauge and results
     auto *middle = new QHBoxLayout;
     m_gauge = new SpeedGauge(this);
+    m_gauge->setObjectName(u"speedGauge"_s);
+    m_gauge->setAccessibleName(i18nc("@info:accessible", "Speed gauge"));
     middle->addWidget(m_gauge);
     auto *right = new QVBoxLayout;
     m_status = new QLabel(this);

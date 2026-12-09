@@ -105,7 +105,7 @@ ChannelRatingView::ChannelRatingView(QWidget *parent)
     setRootIsDecorated(false);
     setUniformRowHeights(true);
     setSelectionMode(QAbstractItemView::NoSelection);
-    setFocusPolicy(Qt::NoFocus);
+    // Reachable with Tab, so the rows can be read with the arrow keys.
     setHeaderLabels({i18nc("@title:column", "Channel Rating"),
                      i18nc("@title:column", "Channel"),
                      i18nc("@title:column", "Access Points"),
@@ -136,6 +136,12 @@ void ChannelRatingView::setCandidates(const QList<ChannelPlan::Candidate> &ranke
         item->setData(RatingColumn, RecommendedRole, ChannelPlan::isRecommended(ranked, i));
         item->setData(RatingColumn, Qt::UserRole + 2, stars);
         item->setToolTip(RatingColumn, i18nc("@info:tooltip star rating", "%1 of 10 stars", QLocale().toString(stars, 'g', 3)));
+        // The stars are drawn; a screen reader reads the rating as text.
+        item->setData(RatingColumn,
+                      Qt::AccessibleTextRole,
+                      ChannelPlan::isRecommended(ranked, i)
+                          ? i18nc("@info:accessible star rating", "%1 of 10 stars, recommended", QLocale().toString(stars, 'g', 3))
+                          : item->toolTip(RatingColumn));
 
         // Wide blocks: the primary channel and the last 20 MHz channel of the block.
         QString channel = QString::number(c.channel);
