@@ -42,6 +42,25 @@ constexpr qint64 MaxFloorPlanPixels = 50'000'000;
 // Point ids above this are reassigned, so m_nextId cannot overflow.
 constexpr int MaxPointId = 1 << 30;
 
+// The saved Time Graph: at most the series and samples a live hour can hold.
+constexpr int MaxTimeGraphSeries = 3 * SignalHistory::MaxSeriesPerBand;
+constexpr int MaxTimeGraphPoints = 7200; // one per half second for an hour
+
+QString bandKey(Band band)
+{
+    switch (band) {
+    case Band::Band24:
+        return u"2.4"_s;
+    case Band::Band5:
+        return u"5"_s;
+    case Band::Band6:
+        return u"6"_s;
+    case Band::Unknown:
+        break;
+    }
+    return QString();
+}
+
 // A signal in dBm, NaN when missing or not plausible.
 double signalOrNan(const QJsonValue &v)
 {
@@ -68,6 +87,8 @@ void Survey::clear()
     m_points.clear();
     m_catalogue.clear();
     m_nextId = 1;
+    m_timeGraph.clear();
+    m_timeGraphEnd = QDateTime();
     Q_EMIT floorPlanChanged();
     Q_EMIT changed();
     setModified(false);
@@ -289,6 +310,29 @@ QByteArray Survey::saveToData() const
         });
     }
     root[u"catalogue"_s] = catalogue;
+
+    if (!m_timeGraph.isEmpty()) {
+        QJsonArray series;
+        for (const auto &s : m_timeGraph) {
+            QJsonArray points; // time and signal after each other, to keep the file small
+            for (const auto &p : s.points) {
+                points.append(p.timestampMs);
+                points.append(p.signalDbm);
+            }
+            series.append(QJsonObject{
+                {u"bssid"_s, s.bssid},
+                {u"ssid"_s, s.ssid},
+                {u"channel"_s, s.channel},
+                {u"band"_s, bandKey(s.band)},
+                {u"associated"_s, s.associated},
+                {u"points"_s, points},
+            });
+        }
+        root[u"timeGraph"_s] = QJsonObject{
+            {u"end"_s, m_timeGraphEnd.toUTC().toString(Qt::ISODateWithMs)},
+            {u"series"_s, series},
+        };
+    }
     return QJsonDocument(root).toJson(QJsonDocument::Compact);
 }
 
@@ -441,8 +485,67 @@ bool Survey::loadFromData(const QByteArray &data, QString *error)
         m_catalogue.insert(b.bssid, b);
     }
 
+    // Since 1.0; older versions ignore it.
+    m_timeGraph.clear();
+    m_timeGraphEnd = QDateTime();
+    const auto timeGraph = root[u"timeGraph"_s].toObject();
+    const auto series = timeGraph[u"series"_s].toArray();
+    for (const auto &v : series) {
+        if (m_timeGraph.size() >= MaxTimeGraphSeries) {
+            break;
+        }
+        const auto o = v.toObject();
+        SignalHistory::Series s;
+        s.bssid = o[u"bssid"_s].toString();
+        s.ssid = cleanSsid(o[u"ssid"_s].toString());
+        s.channel = o[u"channel"_s].toInt();
+        s.associated = o[u"associated"_s].toBool();
+        const QString band = o[u"band"_s].toString();
+        for (const Band b : {Band::Band24, Band::Band5, Band::Band6}) {
+            if (band == bandKey(b)) {
+                s.band = b;
+            }
+        }
+        if (s.bssid.isEmpty() || band != bandKey(s.band) || s.channel <= 0 || s.channel > 255) {
+            continue;
+        }
+        const auto points = o[u"points"_s].toArray();
+        for (qsizetype i = 0; i + 1 < points.size() && s.points.size() < MaxTimeGraphPoints; i += 2) {
+            const double t = points.at(i).toDouble(NAN);
+            const double dbm = signalOrNan(points.at(i + 1));
+            // Within the saved hour, in order, with a plausible signal.
+            if (!std::isfinite(t) || t > 0 || t < -double(SignalHistory::MaxAgeMs) || std::isnan(dbm)
+                || (!s.points.isEmpty() && qint64(t) <= s.points.constLast().timestampMs)) {
+                continue;
+            }
+            s.points.append({qint64(t), dbm});
+        }
+        if (!s.points.isEmpty()) {
+            m_timeGraph << s;
+        }
+    }
+    if (!m_timeGraph.isEmpty()) {
+        m_timeGraphEnd = QDateTime::fromString(timeGraph[u"end"_s].toString(), Qt::ISODateWithMs).toLocalTime();
+    }
+
     Q_EMIT floorPlanChanged();
     Q_EMIT changed();
     setModified(false);
     return true;
+}
+
+const QList<SignalHistory::Series> &Survey::timeGraph() const
+{
+    return m_timeGraph;
+}
+
+QDateTime Survey::timeGraphEnd() const
+{
+    return m_timeGraphEnd;
+}
+
+void Survey::setTimeGraph(const QList<SignalHistory::Series> &relative, const QDateTime &end)
+{
+    m_timeGraph = relative;
+    m_timeGraphEnd = end;
 }

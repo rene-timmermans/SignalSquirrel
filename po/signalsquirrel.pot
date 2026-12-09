@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: signalsquirrel\n"
 "Report-Msgid-Bugs-To: rene.timmermans@gmail.com\n"
-"POT-Creation-Date: 2026-12-09 10:17+0100\n"
+"POT-Creation-Date: 2026-12-09 10:22+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -18,22 +18,22 @@ msgstr ""
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=INTEGER; plural=EXPRESSION;\n"
 
-#: /tmp/tmp.FX4yV66foZ/rc.cpp:1
+#: /tmp/tmp.eL0inTfJoo/rc.cpp:1
 #, kde-format
 msgid "&Export"
 msgstr ""
 
-#: /tmp/tmp.FX4yV66foZ/rc.cpp:2
+#: /tmp/tmp.eL0inTfJoo/rc.cpp:2
 #, kde-format
 msgid "&Survey"
 msgstr ""
 
-#: /tmp/tmp.FX4yV66foZ/rc.cpp:3
+#: /tmp/tmp.eL0inTfJoo/rc.cpp:3
 #, kde-format
 msgid "&Roaming"
 msgstr ""
 
-#: /tmp/tmp.FX4yV66foZ/rc.cpp:4
+#: /tmp/tmp.eL0inTfJoo/rc.cpp:4
 #, kde-format
 msgid "Main Toolbar"
 msgstr ""
@@ -220,7 +220,7 @@ msgctxt "@info:tooltip ssid, bssid, channel, width, signal"
 msgid "<b>%1</b> %2<br/>channel %3, %4 MHz, %5 dBm"
 msgstr ""
 
-#: src/channelgraph.cpp:365 src/heatmappanel.cpp:151 src/mainwindow.cpp:1397
+#: src/channelgraph.cpp:365 src/heatmappanel.cpp:151 src/mainwindow.cpp:1410
 #, kde-format
 msgid "(hidden)"
 msgstr ""
@@ -1030,7 +1030,7 @@ msgid ""
 "have no roaming candidate until the current link is already poor."
 msgstr ""
 
-#: src/diagnostics.cpp:236 src/mainwindow.cpp:1678
+#: src/diagnostics.cpp:236 src/mainwindow.cpp:1691
 #, kde-format
 msgctxt "@item scope of a finding"
 msgid "Roaming"
@@ -1307,7 +1307,7 @@ msgctxt "@label:slider"
 msgid "Spread:"
 msgstr ""
 
-#: src/heatmappanel.cpp:154 src/mainwindow.cpp:1660
+#: src/heatmappanel.cpp:154 src/mainwindow.cpp:1673
 #, kde-format
 msgctxt "@item:inlistbox"
 msgid "All networks"
@@ -1932,38 +1932,45 @@ msgid ""
 "%2"
 msgstr ""
 
-#: src/mainwindow.cpp:1266
+#: src/mainwindow.cpp:1258
+#, kde-format
+msgid ""
+"The Time Graph shows the hour saved with this survey, up to %1. Press Resume "
+"there to measure live again."
+msgstr ""
+
+#: src/mainwindow.cpp:1277
 #, kde-format
 msgctxt "@title:window"
 msgid "Save Survey"
 msgstr ""
 
-#: src/mainwindow.cpp:1278
+#: src/mainwindow.cpp:1291
 #, kde-format
 msgid ""
 "Could not save %1:\n"
 "%2"
 msgstr ""
 
-#: src/mainwindow.cpp:1295
+#: src/mainwindow.cpp:1308
 #, kde-format
 msgctxt "@title:window"
 msgid "Load Floor Plan"
 msgstr ""
 
-#: src/mainwindow.cpp:1297
+#: src/mainwindow.cpp:1310
 #, kde-format
 msgid "Images (%1)"
 msgstr ""
 
-#: src/mainwindow.cpp:1305
+#: src/mainwindow.cpp:1318
 #, kde-format
 msgid ""
 "Could not load %1:\n"
 "%2"
 msgstr ""
 
-#: src/mainwindow.cpp:1310
+#: src/mainwindow.cpp:1323
 #, kde-format
 msgid ""
 "The survey already has %1 measurement point. Its position will not match a "
@@ -1974,23 +1981,23 @@ msgid_plural ""
 msgstr[0] ""
 msgstr[1] ""
 
-#: src/mainwindow.cpp:1313
+#: src/mainwindow.cpp:1326
 #, kde-format
 msgctxt "@title:window"
 msgid "Replace Floor Plan"
 msgstr ""
 
-#: src/mainwindow.cpp:1332
+#: src/mainwindow.cpp:1345
 #, kde-format
 msgid "A measurement is still in progress."
 msgstr ""
 
-#: src/mainwindow.cpp:1338
+#: src/mainwindow.cpp:1351
 #, kde-format
 msgid "Measuring, stay at this spot…"
 msgstr ""
 
-#: src/mainwindow.cpp:1478
+#: src/mainwindow.cpp:1491
 #, kde-format
 msgctxt "@info:status"
 msgid "%1 access point"
@@ -1998,51 +2005,51 @@ msgid_plural "%1 access points"
 msgstr[0] ""
 msgstr[1] ""
 
-#: src/mainwindow.cpp:1489
+#: src/mainwindow.cpp:1502
 #, kde-format
 msgid ""
 "The scan did not complete in time and no recent results were available, so "
 "no measurement was recorded. Try again."
 msgstr ""
 
-#: src/mainwindow.cpp:1496
+#: src/mainwindow.cpp:1509
 #, kde-format
 msgid "Measurement %1 recorded."
 msgstr ""
 
-#: src/mainwindow.cpp:1497
+#: src/mainwindow.cpp:1510
 #, kde-format
 msgid ""
 "Measurement %1 recorded from cached results; the scan did not complete in "
 "time."
 msgstr ""
 
-#: src/mainwindow.cpp:1508
+#: src/mainwindow.cpp:1521
 #, kde-format
 msgctxt "@info:status"
 msgid "Scan failed"
 msgstr ""
 
-#: src/mainwindow.cpp:1537
+#: src/mainwindow.cpp:1550
 #, kde-format
 msgctxt "@info:status"
 msgid "%1: not connected"
 msgstr ""
 
-#: src/mainwindow.cpp:1538
+#: src/mainwindow.cpp:1551
 #, kde-format
 msgid ""
 "<b>Not connected.</b> Roaming events are still recorded once the interface "
 "associates."
 msgstr ""
 
-#: src/mainwindow.cpp:1549
+#: src/mainwindow.cpp:1562
 #, kde-format
 msgctxt "@info:status interface: ssid, bssid, channel, signal, bitrate"
 msgid "%1: %2 · %3 · channel %4 · %5 · %6 Mbit/s"
 msgstr ""
 
-#: src/mainwindow.cpp:1561
+#: src/mainwindow.cpp:1574
 #, kde-format
 msgid ""
 "<b>%1</b> on %2 · signal %3 (avg %4) · TX %5 Mbit/s, RX %6 Mbit/s · retries "
@@ -2050,103 +2057,103 @@ msgid ""
 "802.11r %12 · %13"
 msgstr ""
 
-#: src/mainwindow.cpp:1575
+#: src/mainwindow.cpp:1588
 #, kde-format
 msgid "not in last scan"
 msgstr ""
 
-#: src/mainwindow.cpp:1599
+#: src/mainwindow.cpp:1612
 #, kde-format
 msgctxt "@item suffix"
 msgid " (after disconnect)"
 msgstr ""
 
-#: src/mainwindow.cpp:1600 src/mainwindow.cpp:1601 src/speedtestview.cpp:664
+#: src/mainwindow.cpp:1613 src/mainwindow.cpp:1614 src/speedtestview.cpp:664
 #: src/speedtestview.cpp:665
 #, kde-format
 msgctxt "@item milliseconds"
 msgid "%1 ms"
 msgstr ""
 
-#: src/mainwindow.cpp:1618
+#: src/mainwindow.cpp:1631
 #, kde-format
 msgid "algorithm: %1"
 msgstr ""
 
-#: src/mainwindow.cpp:1621
+#: src/mainwindow.cpp:1634
 #, kde-format
 msgid "frequency %1 MHz"
 msgstr ""
 
-#: src/mainwindow.cpp:1621
+#: src/mainwindow.cpp:1634
 #, kde-format
 msgid "status %1"
 msgstr ""
 
-#: src/mainwindow.cpp:1624
+#: src/mainwindow.cpp:1637
 #, kde-format
 msgid "reason %1"
 msgstr ""
 
-#: src/mainwindow.cpp:1627
+#: src/mainwindow.cpp:1640
 #, kde-format
 msgid "initiated by AP"
 msgstr ""
 
-#: src/mainwindow.cpp:1630
+#: src/mainwindow.cpp:1643
 #, kde-format
 msgid "timed out"
 msgstr ""
 
-#: src/mainwindow.cpp:1688
+#: src/mainwindow.cpp:1701
 #, kde-format
 msgid "Nothing to report yet"
 msgstr ""
 
-#: src/mainwindow.cpp:1688
+#: src/mainwindow.cpp:1701
 #, kde-format
 msgid "Scan, take measurements or walk around to collect roaming data."
 msgstr ""
 
-#: src/mainwindow.cpp:1700
+#: src/mainwindow.cpp:1713
 #, kde-format
 msgid "Load a floor plan and take measurements before exporting a heatmap."
 msgstr ""
 
-#: src/mainwindow.cpp:1703
+#: src/mainwindow.cpp:1716
 #, kde-format
 msgctxt "@title:window"
 msgid "Export Heatmap"
 msgstr ""
 
-#: src/mainwindow.cpp:1703
+#: src/mainwindow.cpp:1716
 #, kde-format
 msgid "PNG Image (*.png)"
 msgstr ""
 
-#: src/mainwindow.cpp:1735
+#: src/mainwindow.cpp:1748
 #, kde-format
 msgid "Could not write %1."
 msgstr ""
 
-#: src/mainwindow.cpp:1741 src/mainwindow.cpp:1768 src/mainwindow.cpp:1781
+#: src/mainwindow.cpp:1754 src/mainwindow.cpp:1781 src/mainwindow.cpp:1794
 #, kde-format
 msgid "CSV File (*.csv)"
 msgstr ""
 
-#: src/mainwindow.cpp:1741
+#: src/mainwindow.cpp:1754
 #, kde-format
 msgctxt "@title:window"
 msgid "Export Measurements"
 msgstr ""
 
-#: src/mainwindow.cpp:1768
+#: src/mainwindow.cpp:1781
 #, kde-format
 msgctxt "@title:window"
 msgid "Export Speed Test History"
 msgstr ""
 
-#: src/mainwindow.cpp:1781
+#: src/mainwindow.cpp:1794
 #, kde-format
 msgctxt "@title:window"
 msgid "Export Roaming Log"
@@ -2777,17 +2784,17 @@ msgctxt "@info error, then the time from which a new test may start"
 msgid "%1. You can test this server again from %2."
 msgstr ""
 
-#: src/survey.cpp:320
+#: src/survey.cpp:364
 #, kde-format
 msgid "This is not a SignalSquirrel survey."
 msgstr ""
 
-#: src/survey.cpp:327
+#: src/survey.cpp:371
 #, kde-format
 msgid "This survey was saved by a newer version of SignalSquirrel."
 msgstr ""
 
-#: src/survey.cpp:340
+#: src/survey.cpp:384
 #, kde-format
 msgid "The floor plan in this survey is too large (%1 × %2 pixels)."
 msgstr ""

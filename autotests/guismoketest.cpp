@@ -26,6 +26,7 @@
 #include <KActionCollection>
 #include <KConfigGroup>
 #include <KLocalizedString>
+#include <KMessageWidget>
 #include <KSelectAction>
 #include <KSharedConfig>
 #include <KStandardAction>
@@ -943,6 +944,47 @@ private Q_SLOTS:
         button->click();
         QCOMPARE(triggered.size(), 1);
         discard(window);
+    }
+
+    void timeGraphComesBackWithTheSurvey()
+    {
+        // C3: saving keeps the Time Graph; opening shows it paused, ending at
+        // the right edge, with a message; Resume measures live again.
+        QTemporaryDir tmp;
+        const QString path = writeSurvey(tmp, "with-graph.ssq", 2);
+        m_ifaces = {fakeInterface(4600, "wlfake0")};
+        MainWindow *window = fakeWindow();
+        auto *tabs = window->findChild<QTabWidget *>();
+        tabs->setCurrentIndex(tabIndex(tabs, "Time Graph"));
+        m_scanner->results = someResults();
+        finishScan(window, m_scanner->interface().ifindex);
+        QVERIFY(window->openFile(path));
+        window->actionCollection()->action(KStandardAction::name(KStandardAction::Save))->trigger(); // to the opened path, no dialog
+        discard(window);
+        Survey saved;
+        QVERIFY(saved.load(path, nullptr));
+        QCOMPARE(saved.timeGraph().size(), 1);
+        QCOMPARE(saved.points().size(), 2);
+
+        m_ifaces = {fakeInterface(4601, "wlfake0")};
+        MainWindow *again = fakeWindow();
+        auto *graph = again->findChild<TimeGraph *>();
+        auto *pause = again->findChild<QToolButton *>(QStringLiteral("timePause"));
+        auto *message = again->findChild<KMessageWidget *>();
+        QVERIFY(graph && pause && message);
+        QVERIFY(again->openFile(path));
+        QVERIFY(pause->isChecked());
+        QVERIFY(graph->isPaused());
+        QVERIFY(message->text().contains(QLocale().toString(saved.timeGraphEnd(), QLocale::ShortFormat)));
+        auto *againTabs = again->findChild<QTabWidget *>();
+        againTabs->setCurrentIndex(tabIndex(againTabs, "Time Graph"));
+        QCOMPARE(graph->visibleBssids(), QStringList{QStringLiteral("02:00:00:00:00:02")});
+        auto *live = again->findChild<QTimer *>(QStringLiteral("liveScanTimer"));
+        QVERIFY(!live->isActive());
+        pause->setChecked(false);
+        QVERIFY(live->isActive());
+        QVERIFY(!again->findChild<Survey *>()->isModified());
+        discard(again);
     }
 
     void timeGraphLegendByKeyboard()

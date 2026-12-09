@@ -9,6 +9,9 @@ The speed test respects the limits of the test server.
 - Keyboard: *View > Next Page* and *Previous Page* (Ctrl+PageDown, Ctrl+PageUp) switch
   pages, and Tab reaches every control, also the channel ratings and the Time Graph. On
   the Time Graph the arrow keys highlight one line after another, Escape shows all lines.
+- Time Graph: saving a survey also saves the last hour of the Time Graph. Opening the
+  survey shows it paused, ending at the right edge; *Resume* continues live. Older versions
+  open such a survey and ignore the Time Graph.
 - Speed test: *Export as CSV* beside the earlier results, also as *File > Export > Export
   Speed Test History as CSV*.
 - Screenshots of a made-up office in the AppStream metadata, so software centres show
@@ -44,6 +47,8 @@ The speed test respects the limits of the test server.
 ### Fixed
 
 - Handbook: the sections of "Roaming" and "All menu commands" were numbered 8.x and 11.x.
+- Time Graph: with only connected access points above the per-band limit, trimming the
+  history could read before the start of a list.
 
 ## 0.5.1 (2026-12-07)
 

@@ -13,6 +13,9 @@ From 1.0 on, an update within 1.x does not lose your work.
 - A survey saved by a newer version than the one you run is refused with the message
   "This survey was saved by a newer version of SignalSquirrel", never opened partly.
 
+- The last hour of the Time Graph is saved with a survey (since 1.0). Older versions open
+  such a survey and ignore the Time Graph.
+
 ## Settings and history
 
 - The language choice, the Wi-Fi interface, the speed test server and its address, and

@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #pragma once
 
+#include "signalhistory.h"
 #include "wifitypes.h"
 
 #include <QDateTime>
@@ -57,6 +58,12 @@ public:
     void updateCatalogue(const QList<BssInfo> &scan);
     QStringList ssids() const;
 
+    // The Time Graph saved with the survey: series with point times relative
+    // to timeGraphEnd() (0 or less). Not a change of the survey itself.
+    const QList<SignalHistory::Series> &timeGraph() const;
+    QDateTime timeGraphEnd() const;
+    void setTimeGraph(const QList<SignalHistory::Series> &relative, const QDateTime &end);
+
     bool isModified() const;
     void setModified(bool modified);
 
@@ -79,5 +86,7 @@ private:
     QList<MeasurementPoint> m_points;
     QHash<QString, BssInfo> m_catalogue;
     int m_nextId = 1;
+    QList<SignalHistory::Series> m_timeGraph;
+    QDateTime m_timeGraphEnd;
     bool m_modified = false;
 };

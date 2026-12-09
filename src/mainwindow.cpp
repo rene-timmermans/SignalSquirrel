@@ -1248,6 +1248,17 @@ bool MainWindow::openFile(const QString &path)
     }
     m_currentPath = path;
     resetSurveyState();
+    // A saved Time Graph comes back paused, ending at the right edge.
+    if (!m_survey->timeGraph().isEmpty()) {
+        m_history.restore(m_survey->timeGraph(), SignalHistory::monotonicNowMs());
+        m_timePause->setChecked(true);
+        m_timeGraph->setPaused(true); // also when it was paused already
+        refreshTimeGraph();
+        m_timeGraph->refresh();
+        showMessage(i18n("The Time Graph shows the hour saved with this survey, up to %1. Press Resume there to measure live again.",
+                         QLocale().toString(m_survey->timeGraphEnd(), QLocale::ShortFormat)),
+                    KMessageWidget::Information);
+    }
     updateCaption();
     showSurveyPage();
     return true;
@@ -1274,6 +1285,8 @@ bool MainWindow::saveSurveyAs()
 bool MainWindow::saveTo(const QString &path)
 {
     QString error;
+    // The last hour of the Time Graph goes with the survey.
+    m_survey->setTimeGraph(m_history.relativeTo(SignalHistory::monotonicNowMs()), QDateTime::currentDateTime());
     if (!m_survey->save(path, &error)) {
         KMessageBox::error(this, i18n("Could not save %1:\n%2", path, error));
         return false;
