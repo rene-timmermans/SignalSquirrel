@@ -154,7 +154,7 @@ private Q_SLOTS:
         QList<SignalHistory::Series> saved;
         for (int i = 0; i < SignalHistory::MaxSeriesPerBand + 20; ++i) {
             SignalHistory::Series s;
-            s.bssid = u"02:00:00:00:%1:%2"_s.arg(i / 256, 2, 16, u'0').arg(i % 256, 2, 16, u'0');
+            s.bssid = u"02:00:00:00:%1:%2"_s.arg(i / 256, 2, 16, QLatin1Char('0')).arg(i % 256, 2, 16, QLatin1Char('0'));
             s.band = Band::Band24;
             s.channel = 1;
             s.associated = true;
