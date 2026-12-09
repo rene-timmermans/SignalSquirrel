@@ -1,8 +1,11 @@
 # Changelog
 
-## 0.5.2 (2026-12-09)
+## 1.0.0 (2026-12-10)
 
-The speed test respects the limits of the test server.
+The first stable release. Surveys saved by any earlier version open, settings and the speed
+test history survive updates, and every 1.x keeps it that way (`docs/compatibility.md`). The
+speed test respects the limits of the test server, the application works with the keyboard
+and a screen reader, and the Time Graph is saved with a survey.
 
 ### Added
 

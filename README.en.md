@@ -131,9 +131,12 @@ including the menus, dialogs and the handbook, uses the new language. Your open 
 
 ## What's new
 
-**0.5.2** The speed test respects the limits of the test server. After a "too many requests" answer,
-*Start Test* counts down the time the server asks to wait. From five Cloudflare tests in an hour the
-page warns, and for a site survey it recommends your own LibreSpeed server.
+**1.0.0** The first stable release. Surveys saved by any earlier version open, and settings and the
+speed test history survive updates; every 1.x keeps it that way. After a "too many requests" answer,
+*Start Test* counts down the time the server asks to wait; from five Cloudflare tests in an hour the
+page warns, and for a site survey it recommends your own LibreSpeed server. Every page works with the
+keyboard and the graphs are read out by a screen reader. The Time Graph is saved with a survey, and
+the speed test history can be exported as CSV.
 
 **0.5.1** A sturdier speed test and time graph. The speed test transfers at most about 300 MB per test, no longer reads without limit what a
 server sends back, refuses compression and redirects, and reports a failed connection as an error

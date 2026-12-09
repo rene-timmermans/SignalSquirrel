@@ -1,9 +1,13 @@
-signalsquirrel (0.5.2-1) unstable; urgency=medium
+signalsquirrel (1.0.0-1) unstable; urgency=medium
 
+  * First stable release: surveys of every earlier version open, settings
+    survive updates.
   * Speed test waits as long as a server asks after a 429 answer, with a
     countdown on Start; warning after many Cloudflare tests in an hour.
+  * Keyboard and screen reader support; Time Graph saved with a survey;
+    speed test history as CSV; screenshots in the AppStream metadata.
 
- -- René Timmermans <rene.timmermans@gmail.com>  Wed, 09 Dec 2026 12:00:00 +0100
+ -- René Timmermans <rene.timmermans@gmail.com>  Thu, 10 Dec 2026 12:00:00 +0100
 
 signalsquirrel (0.5.1-1) unstable; urgency=medium
 

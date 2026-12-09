@@ -134,9 +134,12 @@ gewoon weer open.
 
 ## Wat er nieuw is
 
-**0.5.2** De snelheidstest houdt zich aan de grenzen van de testserver. Na een antwoord "te veel
-verzoeken" telt *Test starten* de wachttijd af die de server vraagt. Vanaf vijf Cloudflare-tests in een uur
-waarschuwt de pagina, en voor een survey raadt hij je eigen LibreSpeed-server aan.
+**1.0.0** De eerste stabiele versie. Surveys van elke eerdere versie gaan open, en instellingen en de
+geschiedenis van de snelheidstest blijven bij een update bewaard; elke 1.x houdt dat zo. Na een antwoord
+"te veel verzoeken" telt *Test starten* de wachttijd af die de server vraagt; vanaf vijf Cloudflare-tests in
+een uur waarschuwt de pagina, en voor een survey raadt hij je eigen LibreSpeed-server aan. Elke pagina
+werkt met het toetsenbord en een schermlezer leest de grafieken voor. De Tijdgrafiek gaat mee met een
+survey, en de geschiedenis van de snelheidstest kun je als CSV exporteren.
 
 **0.5.1** Een robuustere snelheidstest en tijdgrafiek. De snelheidstest verstuurt hoogstens ongeveer 300 MB per test, leest niet meer onbeperkt wat
 een server terugstuurt, weigert compressie en doorverwijzingen en meldt een mislukte verbinding als
