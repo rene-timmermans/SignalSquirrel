@@ -321,7 +321,8 @@ MainWindow::MainWindow(const Backend &backend, QWidget *parent)
     populateInterfaces();
     if (firstStart) {
         general.writeEntry("ExampleShown", true);
-        openExample();
+        // Not openExample(): nothing to ask yet, and no virtual queryClose() in a constructor.
+        loadExample();
     }
 
     if (!m_monitor->isRunning()) {
@@ -1215,9 +1216,13 @@ void MainWindow::selectInterface(const WifiInterface &iface)
 
 void MainWindow::openExample()
 {
-    if (!queryClose()) {
-        return;
+    if (queryClose()) {
+        loadExample();
     }
+}
+
+void MainWindow::loadExample()
+{
     QFile file(u":/example/office.ssq"_s);
     QString error;
     if (!file.open(QIODevice::ReadOnly) || !m_survey->loadFromData(file.readAll(), &error)) {

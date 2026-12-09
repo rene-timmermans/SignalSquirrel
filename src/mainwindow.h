@@ -103,6 +103,8 @@ private:
     void updateCaption();
     // The survey is no longer the example: its message goes away.
     void leaveExample();
+    // Loads the example without asking about unsaved changes.
+    void loadExample();
 
     // Survey
     void startMeasurement(const QPointF &pos);
