@@ -8,6 +8,11 @@ Wifi-sitesurvey voor Linux en KDE Plasma. Loop met je laptop door een gebouw, kl
 je staat en zie meteen waar de dekking goed is, welke kanalen vrij zijn en hoe soepel je verbinding van het
 ene access point naar het andere roamt, met 802.11k, 802.11v en 802.11r.
 
+![Heatmap van een sitesurvey op een plattegrond](docs/screenshots/site-survey.png)
+
+Meer: [netwerken](docs/screenshots/networks.png) · [kanalen](docs/screenshots/channels.png) ·
+[snelheidstest](docs/screenshots/speed-test.png). Het kantoor op deze afbeeldingen is verzonnen.
+
 ## Wat het kan
 
 **Sitesurvey**

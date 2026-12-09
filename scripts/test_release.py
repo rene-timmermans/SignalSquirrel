@@ -252,6 +252,20 @@ class ReleaseGateTest(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, 'language probe'):
             self.verify()
 
+    def test_metainfo_screenshots_exist(self):
+        # The software centres load them from main; scripts/screenshots.sh makes them.
+        import struct
+        import xml.etree.ElementTree as ET
+        root = ET.parse(release.ROOT / 'com.infodatek.signalsquirrel.metainfo.xml').getroot()
+        images = root.findall('./screenshots/screenshot/image')
+        self.assertGreaterEqual(len(images), 3)
+        prefix = 'https://raw.githubusercontent.com/rene-timmermans/SignalSquirrel/main/'
+        for image in images:
+            self.assertTrue(image.text.startswith(prefix), image.text)
+            data = (release.ROOT / image.text[len(prefix):]).read_bytes()
+            self.assertEqual(data[:8], b'\x89PNG\r\n\x1a\n')
+            self.assertEqual(struct.unpack('>II', data[16:24]), (int(image.get('width')), int(image.get('height'))))
+
     def test_settings_must_survive_the_upgrade(self):
         # 1.x keeps language, interface, speed test server and history across updates.
         self.edit_gui('ubuntu', 'settings_survive_upgrade', False)

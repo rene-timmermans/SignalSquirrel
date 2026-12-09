@@ -9,6 +9,8 @@ The speed test respects the limits of the test server.
 - Keyboard: *View > Next Page* and *Previous Page* (Ctrl+PageDown, Ctrl+PageUp) switch
   pages, and Tab reaches every control, also the channel ratings and the Time Graph. On
   the Time Graph the arrow keys highlight one line after another, Escape shows all lines.
+- Screenshots of a made-up office in the AppStream metadata, so software centres show
+  them, and in the README; `scripts/screenshots.sh` recreates them.
 - Screen readers: the channel spectrum, the Time Graph, the signal chart, the channel
   stars, the speed gauge and the connection score are described with their values.
 

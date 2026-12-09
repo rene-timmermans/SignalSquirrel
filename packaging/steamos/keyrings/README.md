@@ -38,3 +38,6 @@ The copy from the Steam Deck was compared with sources other than that device:
 
 Repeat this check when `holo-trusted` changes: compare with the package on the mirror,
 and look up any new fingerprint outside Valve's infrastructure.
+
+Rechecked on 2026-12-09 for 1.0: `holo-keyring-20250801-2` is still the newest on the
+holo-3.9 mirror, with the same SHA256, and its three files are identical to the ones here.

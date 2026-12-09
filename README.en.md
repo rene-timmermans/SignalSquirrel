@@ -8,6 +8,11 @@ Wi-Fi site survey for Linux and KDE Plasma. Walk through a building with your la
 where you are standing and see straight away where coverage is good, which channels are free and how smoothly
 your connection roams from one access point to the next, with 802.11k, 802.11v and 802.11r.
 
+![Heatmap of a site survey on a floor plan](docs/screenshots/site-survey.png)
+
+More: [networks](docs/screenshots/networks.png) · [channels](docs/screenshots/channels.png) ·
+[speed test](docs/screenshots/speed-test.png). The office in these pictures is made up.
+
 ## What it does
 
 **Site survey**

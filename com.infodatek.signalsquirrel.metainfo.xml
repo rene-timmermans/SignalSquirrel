@@ -20,6 +20,28 @@
     <category>Network</category>
     <category>Monitor</category>
   </categories>
+  <screenshots>
+    <screenshot type="default">
+      <caption>Heatmap of a site survey on a floor plan</caption>
+      <caption xml:lang="nl">Heatmap van een sitesurvey op een plattegrond</caption>
+      <image type="source" width="1280" height="800">https://raw.githubusercontent.com/rene-timmermans/SignalSquirrel/main/docs/screenshots/site-survey.png</image>
+    </screenshot>
+    <screenshot>
+      <caption>All access points with their 802.11k/v/r support</caption>
+      <caption xml:lang="nl">Alle access points met hun ondersteuning voor 802.11k/v/r</caption>
+      <image type="source" width="1280" height="800">https://raw.githubusercontent.com/rene-timmermans/SignalSquirrel/main/docs/screenshots/networks.png</image>
+    </screenshot>
+    <screenshot>
+      <caption>Channel spectrum and channel rating</caption>
+      <caption xml:lang="nl">Kanaalspectrum en kanaalbeoordeling</caption>
+      <image type="source" width="1280" height="800">https://raw.githubusercontent.com/rene-timmermans/SignalSquirrel/main/docs/screenshots/channels.png</image>
+    </screenshot>
+    <screenshot>
+      <caption>Speed test against an own LibreSpeed server</caption>
+      <caption xml:lang="nl">Snelheidstest tegen een eigen LibreSpeed-server</caption>
+      <image type="source" width="1280" height="800">https://raw.githubusercontent.com/rene-timmermans/SignalSquirrel/main/docs/screenshots/speed-test.png</image>
+    </screenshot>
+  </screenshots>
   <launchable type="desktop-id">com.infodatek.signalsquirrel.desktop</launchable>
   <releases>
     <release version="0.5.2" date="2026-12-09">

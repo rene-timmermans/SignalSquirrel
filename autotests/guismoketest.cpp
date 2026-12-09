@@ -50,6 +50,8 @@
 #include <QJsonObject>
 #include <QLabel>
 #include <QLineEdit>
+#include <QLineF>
+#include <QPainter>
 #include <QPersistentModelIndex>
 #include <QPixmap>
 #include <QPointer>
@@ -65,6 +67,9 @@
 #include <QToolButton>
 #include <QTreeView>
 #include <QTreeWidget>
+
+#include <cmath>
+#include <tuple>
 
 // Stands in for the Wi-Fi hardware: a scan starts nowhere and ends when the
 // test sends the monitor's "results ready" for the interface. Everything else
@@ -693,6 +698,200 @@ private Q_SLOTS:
         QVERIFY(!lines.contains(QStringLiteral("02:00:00:00:07:ce")));
         QVERIFY(graph.visibleBssids().contains(QStringLiteral("02:00:00:00:07:ce")));
         QCOMPARE(graph.visibleBssids().size(), TimeGraph::MaxLines + 2);
+    }
+
+    void screenshotsForSoftwareCentres()
+    {
+        // The screenshots in the metainfo and the README (scripts/screenshots.sh).
+        // Everything shown is made up here: no real network appears in them.
+        struct Ap {
+            QPointF pos;
+            int index;
+            int channel24;
+            int channel5;
+        };
+        const QList<Ap> aps = {{{170, 150}, 1, 1, 36}, {{560, 330}, 2, 6, 44}, {{830, 130}, 3, 11, 52}};
+        const double pixelsPerMetre = 30;
+        const auto signalAt = [&](const Ap &ap, QPointF pos, double offset) {
+            const double metres = std::max(1.0, QLineF(ap.pos, pos).length() / pixelsPerMetre);
+            return std::round(-36 - 28 * std::log10(metres) + offset);
+        };
+        const auto scanAt = [&](QPointF pos) {
+            QList<BssInfo> scan;
+            for (const Ap &ap : aps) {
+                for (const auto &[ssid, band5] : {std::pair{"Office", false}, {"Office", true}, {"Office Guest", false}, {"Office Guest", true}}) {
+                    BssInfo b;
+                    const int radio = (band5 ? 2 : 0) + (QString::fromLatin1(ssid).endsWith(QLatin1String("Guest")) ? 1 : 0);
+                    b.bssid = QStringLiteral("02:5a:00:0%1:00:0%2").arg(ap.index).arg(radio);
+                    b.ssid = QString::fromLatin1(ssid);
+                    b.channel = band5 ? ap.channel5 : ap.channel24;
+                    b.freqMhz = band5 ? 5000 + 5 * b.channel : 2407 + 5 * b.channel;
+                    b.widthMhz = band5 ? 80 : 20;
+                    b.centerFreqMhz = band5 ? (b.channel < 52 ? 5210 : 5290) : b.freqMhz;
+                    b.signalDbm = signalAt(ap, pos, band5 ? -6 : 0);
+                    b.privacy = b.rsn = true;
+                    b.akms =
+                        b.ssid == QLatin1String("Office") ? QStringList{QStringLiteral("SAE"), QStringLiteral("FT-SAE")} : QStringList{QStringLiteral("PSK")};
+                    b.ftAkm = b.ssid == QLatin1String("Office");
+                    b.mdiePresent = b.ftAkm;
+                    b.mobilityDomain = b.ftAkm ? 0x5a5a : -1;
+                    b.rrm = b.rrmNeighborReport = b.btm = true;
+                    b.stationCount = 3 + ap.index * 2;
+                    b.channelUtilization = 12 + ap.index * 7;
+                    b.phy = QStringLiteral("ax");
+                    scan << b;
+                }
+            }
+            // Neighbours on the same floor.
+            const struct {
+                const char *ssid;
+                int channel;
+                double dbm;
+            } others[] = {{"Neighbour", 1, -71}, {"Neighbour", 40, -78}, {"Printer-Direct", 6, -66}, {"", 11, -82}, {"Lab", 149, -74}};
+            int n = 0;
+            for (const auto &o : others) {
+                BssInfo b;
+                b.bssid = QStringLiteral("02:6b:00:00:00:%1").arg(++n, 2, 10, QLatin1Char('0'));
+                b.ssid = QString::fromLatin1(o.ssid);
+                b.channel = o.channel;
+                b.freqMhz = o.channel > 14 ? 5000 + 5 * o.channel : 2407 + 5 * o.channel;
+                b.widthMhz = o.channel > 14 ? 40 : 20;
+                b.centerFreqMhz = o.channel > 14 ? b.freqMhz + 10 : b.freqMhz;
+                b.signalDbm = o.dbm - QLineF(QPointF(0, 0), pos).length() / 200;
+                b.privacy = b.rsn = true;
+                b.akms = {QStringLiteral("PSK")};
+                b.phy = QStringLiteral("ac");
+                scan << b;
+            }
+            return scan;
+        };
+
+        // A floor with offices along a corridor.
+        QImage plan(1000, 520, QImage::Format_ARGB32);
+        plan.fill(Qt::white);
+        {
+            QPainter p(&plan);
+            p.setRenderHint(QPainter::Antialiasing);
+            p.setPen(QPen(QColor(70, 70, 70), 6));
+            p.drawRect(QRectF(20, 20, 960, 480));
+            p.setPen(QPen(QColor(70, 70, 70), 4));
+            p.drawLine(QPointF(20, 250), QPointF(980, 250));
+            p.drawLine(QPointF(20, 300), QPointF(980, 300));
+            for (double x : {260.0, 480.0, 700.0}) {
+                p.drawLine(QPointF(x, 20), QPointF(x, 250));
+            }
+            for (double x : {360.0, 760.0}) {
+                p.drawLine(QPointF(x, 300), QPointF(x, 500));
+            }
+            p.setPen(QPen(Qt::white, 8));
+            for (double x : {200.0, 420.0, 640.0, 900.0}) {
+                p.drawLine(QPointF(x - 20, 250), QPointF(x + 20, 250));
+            }
+            for (double x : {300.0, 700.0, 900.0}) {
+                p.drawLine(QPointF(x - 20, 300), QPointF(x + 20, 300));
+            }
+            QFont f = p.font();
+            f.setPointSize(14);
+            p.setFont(f);
+            p.setPen(QColor(120, 120, 120));
+            const struct {
+                QRectF r;
+                const char *name;
+            } rooms[] = {{{20, 20, 240, 230}, "Office 1"},
+                         {{260, 20, 220, 230}, "Office 2"},
+                         {{480, 20, 220, 230}, "Meeting room"},
+                         {{700, 20, 280, 230}, "Office 3"},
+                         {{20, 300, 340, 200}, "Canteen"},
+                         {{360, 300, 400, 200}, "Open plan"},
+                         {{760, 300, 220, 200}, "Storage"}};
+            for (const auto &room : rooms) {
+                p.drawText(room.r.adjusted(10, 10, -10, -10), Qt::AlignLeft | Qt::AlignTop, QString::fromLatin1(room.name));
+            }
+        }
+        QTemporaryDir tmp;
+        {
+            Survey survey;
+            survey.setName(QStringLiteral("Office, ground floor"));
+            survey.setFloorPlan(plan);
+            survey.setScale(pixelsPerMetre);
+            for (int row = 0; row < 4; ++row) {
+                for (int col = 0; col < 8; ++col) {
+                    // Clear of the room names in the top left corners.
+                    const QPointF pos(80 + col * 120 + (row % 2) * 30, (const double[]){110, 200, 370, 450}[row]);
+                    survey.addPoint(pos, scanAt(pos), {});
+                }
+            }
+            QVERIFY(survey.save(tmp.filePath(QStringLiteral("office.ssq")), nullptr));
+        }
+
+        // Two earlier speed tests in the history.
+        KConfigGroup state = KSharedConfig::openStateConfig()->group(QStringLiteral("SpeedTest"));
+        const QByteArray previousHistory = state.readEntry("History", QByteArray());
+        const qint64 now = QDateTime::currentMSecsSinceEpoch();
+        QJsonArray history;
+        for (const auto &[ago, down, up, ping] : {std::tuple{3600000, 612.4, 388.1, 4.0}, {600000, 574.9, 401.7, 3.0}}) {
+            history.append(QJsonObject{{QStringLiteral("time"), now - ago},
+                                       {QStringLiteral("server"), QStringLiteral("speedtest.lan")},
+                                       {QStringLiteral("down"), down},
+                                       {QStringLiteral("up"), up},
+                                       {QStringLiteral("ping"), ping},
+                                       {QStringLiteral("jitter"), 0.6},
+                                       {QStringLiteral("iface"), QStringLiteral("wlan0")},
+                                       {QStringLiteral("ssid"), QStringLiteral("Office")},
+                                       {QStringLiteral("bssid"), QStringLiteral("02:5a:00:02:00:02")},
+                                       {QStringLiteral("channel"), 44},
+                                       {QStringLiteral("signal"), -49},
+                                       {QStringLiteral("route"), QStringLiteral("wlan0")}});
+        }
+        state.writeEntry("History", QJsonDocument(history).toJson(QJsonDocument::Compact));
+        state.sync();
+
+        WifiInterface iface = fakeInterface(4400, "wlan0");
+        iface.ssid = QStringLiteral("Office");
+        m_ifaces = {iface};
+        MainWindow *window = fakeWindow();
+        window->resize(1280, 800);
+        QVERIFY(QTest::qWaitForWindowExposed(window));
+        QVERIFY(window->openFile(tmp.filePath(QStringLiteral("office.ssq"))));
+        m_scanner->results = scanAt(QPointF(520, 280));
+        finishScan(window, m_scanner->interface().ifindex);
+
+        // Not this computer's routes, and the own LibreSpeed server of the history.
+        auto *speed = window->findChild<SpeedTestView *>();
+        QVERIFY(speed);
+        speed->setRouteProvider([] {
+            return QStringList{QStringLiteral("wlan0")};
+        });
+        auto *kind = speed->findChild<QComboBox *>(QStringLiteral("speedServerKind"));
+        auto *url = speed->findChild<QLineEdit *>(QStringLiteral("speedServerUrl"));
+        QVERIFY(kind && url);
+        kind->setCurrentIndex(kind->findData(int(SpeedTestServer::LibreSpeed)));
+        url->setText(QStringLiteral("http://speedtest.lan:8080/"));
+
+        auto *tabs = window->findChild<QTabWidget *>();
+        const struct {
+            const char *tab;
+            const char *file;
+        } shots[] = {{"Site Survey", "site-survey"}, {"Networks", "networks"}, {"Channels", "channels"}, {"Speed Test", "speed-test"}};
+        for (const auto &shot : shots) {
+            tabs->setCurrentIndex(tabIndex(tabs, shot.tab));
+            QTest::qWait(200);
+            if (qstrcmp(shot.file, "channels") == 0) {
+                auto *band = tabs->currentWidget()->findChild<QComboBox *>();
+                QVERIFY(band);
+                band->setCurrentIndex(1); // 5 GHz, as if chosen by hand
+                Q_EMIT band->activated(1);
+                QTest::qWait(100);
+            }
+            QVERIFY(!window->grab().isNull());
+            snapshot(window, QString::fromLatin1(shot.file));
+        }
+        // Leave the settings as the other cases expect them.
+        url->clear();
+        kind->setCurrentIndex(kind->findData(int(SpeedTestServer::Cloudflare)));
+        state.writeEntry("History", previousHistory);
+        state.sync();
+        discard(window);
     }
 
     void timeGraphLegendByKeyboard()
