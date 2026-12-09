@@ -57,6 +57,7 @@
 #include <QPixmap>
 #include <QPointer>
 #include <QPushButton>
+#include <QRandomGenerator>
 #include <QSignalSpy>
 #include <QStandardPaths>
 #include <QTabBar>
@@ -714,9 +715,15 @@ private Q_SLOTS:
         };
         const QList<Ap> aps = {{{170, 150}, 1, 1, 36}, {{560, 330}, 2, 6, 44}, {{830, 130}, 3, 11, 52}};
         const double pixelsPerMetre = 30;
+        // Racks and thick walls towards the back of the storage room: the
+        // signal fades gradually towards its far corner, up to 26 dB weaker.
+        const auto storageLoss = [](QPointF pos) {
+            const double near = std::clamp(1.0 - QLineF(QPointF(980, 500), pos).length() / 380.0, 0.0, 1.0);
+            return -26 * near * near;
+        };
         const auto signalAt = [&](const Ap &ap, QPointF pos, double offset) {
             const double metres = std::max(1.0, QLineF(ap.pos, pos).length() / pixelsPerMetre);
-            return std::round(-36 - 28 * std::log10(metres) + offset);
+            return std::round(-36 - 28 * std::log10(metres) + offset + storageLoss(pos));
         };
         const auto scanAt = [&](QPointF pos) {
             QList<BssInfo> scan;
@@ -759,7 +766,7 @@ private Q_SLOTS:
                 b.freqMhz = o.channel > 14 ? 5000 + 5 * o.channel : 2407 + 5 * o.channel;
                 b.widthMhz = o.channel > 14 ? 40 : 20;
                 b.centerFreqMhz = o.channel > 14 ? b.freqMhz + 10 : b.freqMhz;
-                b.signalDbm = o.dbm - QLineF(QPointF(0, 0), pos).length() / 200;
+                b.signalDbm = o.dbm - QLineF(QPointF(0, 0), pos).length() / 200 + storageLoss(pos);
                 b.privacy = b.rsn = true;
                 b.akms = {QStringLiteral("PSK")};
                 b.phy = QStringLiteral("ac");
@@ -816,11 +823,16 @@ private Q_SLOTS:
             survey.setName(QStringLiteral("Office, ground floor"));
             survey.setFloorPlan(plan);
             survey.setScale(pixelsPerMetre);
-            // Rows clear of the room names in the top left corners.
-            const double rows[] = {110, 200, 370, 450};
+            // Where someone walked: roughly spread over the rooms, never on a
+            // grid, clear of the room names. A fixed seed keeps the picture stable.
+            QRandomGenerator random(20261209);
+            const double rows[] = {115, 200, 375, 450};
             for (int row = 0; row < 4; ++row) {
                 for (int col = 0; col < 8; ++col) {
-                    const QPointF pos(80 + col * 120 + (row % 2) * 30, rows[row]);
+                    if (random.bounded(100) < 15) {
+                        continue; // a spot that was skipped
+                    }
+                    const QPointF pos(std::clamp(80 + col * 120 + (random.bounded(80.0) - 40.0), 45.0, 955.0), rows[row] + (random.bounded(50.0) - 25.0));
                     survey.addPoint(pos, scanAt(pos), {});
                 }
             }
