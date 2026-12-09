@@ -398,7 +398,10 @@ void ChannelGraph::paintGap(QPainter &p, const QRectF &plot) const
 
 QString ChannelGraph::gapExplanation()
 {
-    return i18nc("@info", "There are no Wi-Fi channels between 64 and 100 (%1–%2 MHz): this range is reserved for radar and aviation.", QString::number(GapLowMhz), QString::number(GapHighMhz));
+    return i18nc("@info",
+                 "There are no Wi-Fi channels between 64 and 100 (%1–%2 MHz): this range is reserved for radar and aviation.",
+                 QString::number(GapLowMhz),
+                 QString::number(GapHighMhz));
 }
 
 bool ChannelGraph::event(QEvent *event)
