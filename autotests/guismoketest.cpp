@@ -1003,8 +1003,22 @@ private Q_SLOTS:
         QCOMPARE(graph->visibleBssids(), QStringList{QStringLiteral("02:00:00:00:00:02")});
         auto *live = again->findChild<QTimer *>(QStringLiteral("liveScanTimer"));
         QVERIFY(!live->isActive());
-        pause->setChecked(false);
+        // Resume is in the message itself, so it works from every page.
+        againTabs->setCurrentIndex(tabIndex(againTabs, "Site Survey"));
+        auto *resume = again->findChild<QAction *>(QStringLiteral("resumeTimeGraph"));
+        QVERIFY(resume && message->actions().contains(resume));
+        resume->trigger();
+        QCOMPARE(againTabs->currentIndex(), tabIndex(againTabs, "Time Graph"));
+        QVERIFY(!pause->isChecked());
+        QVERIFY(!graph->isPaused());
         QVERIFY(live->isActive());
+        QTRY_VERIFY(!message->isVisible());
+        QVERIFY(!message->actions().contains(resume));
+        // Resuming on the Time Graph page itself also ends the message.
+        QVERIFY(again->openFile(path));
+        QVERIFY(message->actions().contains(resume));
+        pause->setChecked(false);
+        QTRY_VERIFY(!message->isVisible());
         QVERIFY(!again->findChild<Survey *>()->isModified());
         discard(again);
     }

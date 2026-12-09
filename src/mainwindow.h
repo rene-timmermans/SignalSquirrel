@@ -171,6 +171,9 @@ private:
     SpeedTestView *m_speedTestView = nullptr;
     QComboBox *m_timeBand = nullptr;
     QToolButton *m_timePause = nullptr;
+    // Resume in the message after opening a survey with a Time Graph, so it
+    // works from every page.
+    QAction *m_resumeAction = nullptr;
     bool m_timeBandChosen = false;
     QTimer *m_liveScanTimer = nullptr; // scans while the time graph is shown
     QTimer m_interfaceRefresh;
