@@ -241,7 +241,8 @@ private Q_SLOTS:
                                    QStringLiteral("0.4.2"),
                                    QStringLiteral("0.4.3"),
                                    QStringLiteral("0.5.0"),
-                                   QStringLiteral("0.5.1")};
+                                   QStringLiteral("0.5.1"),
+                                   QStringLiteral("1.0.0")};
         for (const QString &v : versions) {
             QTest::newRow(qPrintable(v)) << v;
         }
