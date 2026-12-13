@@ -4,7 +4,7 @@
 
 <img src="icons/256-apps-com.infodatek.signalsquirrel.png" width="64" alt="SignalSquirrel icon">
 
-Wi-Fi site survey for Linux and KDE Plasma. Walk through a building with your laptop, click on the floor plan
+Wi-Fi site survey for Linux (KDE Plasma) and Windows. Walk through a building with your laptop, click on the floor plan
 where you are standing and see straight away where coverage is good, which channels are free and how smoothly
 your connection roams from one access point to the next, with 802.11k, 802.11v and 802.11r.
 
@@ -91,7 +91,7 @@ More: [networks](docs/screenshots/networks.png) · [channels](docs/screenshots/c
 **Workspace**
 - Looks and works like any other KDE application: Breeze icons, your own colour scheme, toolbars and
   shortcuts to your liking, and panels you can detach and place anywhere.
-- No administrator rights needed: scans go through NetworkManager.
+- No administrator rights needed: scans go through NetworkManager, on Windows through the Windows Wi-Fi service.
 
 ## Installing
 
@@ -122,6 +122,18 @@ automated X11 and upgrade checks on Debian, Ubuntu and Fedora. Arch uses the con
 baseline; SteamOS requires confirmation of the final installer. Checksums and test evidence ship
 with the release. Existing releases are not retroactively certified: the original 0.4.0-1 Arch package
 requires Qt 6.12 and is unsuitable for SteamOS with Qt 6.11. Use the separate SteamOS build instead.
+
+### Windows
+
+For Windows 10 and 11 (64-bit) the release has `signalsquirrel-<version>-windows-x64-setup.exe`. The
+installer installs for you only by default, without administrator rights, and opens .ssq files with
+SignalSquirrel. You can also unpack the zip and start `signalsquirrel.exe` directly. Remove it under
+Settings > Apps.
+
+Windows shows Wi-Fi networks only to apps that may use your location. Turn on *Location services* and
+*Let desktop apps access your location* under Settings > Privacy & security > Location; the installer
+offers to open that page straight away. On Windows, Analysis shows the speed of your connection without
+MCS, spatial streams and channel width, which Windows does not report.
 
 ## Language
 

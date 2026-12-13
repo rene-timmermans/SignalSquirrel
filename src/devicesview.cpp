@@ -2,6 +2,7 @@
 #include "devicesview.h"
 
 #include "devicescanner.h"
+#include "wifitypes.h"
 
 #include <KBusyIndicatorWidget>
 #include <KLocalizedString>
@@ -291,12 +292,15 @@ void DevicesView::updateHeader()
     if (!m_error.isEmpty()) {
         m_status->setText(m_error);
     } else if (running) {
-        m_status->setText(i18nc("@info:status", "Looking for devices on %1…", m_interface));
+        m_status->setText(i18nc("@info:status", "Looking for devices on %1…", interfaceLabel(m_interface)));
     } else if (m_scanner->lastScan().isValid()) {
         const qint64 minutes = m_scanner->lastScan().secsTo(QDateTime::currentDateTime()) / 60;
-        m_status->setText(
-            minutes < 1 ? i18nc("@info:status", "Scanned just now on %1", m_scanner->interfaceName())
-                        : i18ncp("@info:status", "Scanned %1 minute ago on %2", "Scanned %1 minutes ago on %2", int(minutes), m_scanner->interfaceName()));
+        m_status->setText(minutes < 1 ? i18nc("@info:status", "Scanned just now on %1", interfaceLabel(m_scanner->interfaceName()))
+                                      : i18ncp("@info:status",
+                                               "Scanned %1 minute ago on %2",
+                                               "Scanned %1 minutes ago on %2",
+                                               int(minutes),
+                                               interfaceLabel(m_scanner->interfaceName())));
     } else {
         m_status->setText(i18nc("@info:status", "Not scanned yet."));
     }

@@ -4,7 +4,7 @@
 
 <img src="icons/256-apps-com.infodatek.signalsquirrel.png" width="64" alt="SignalSquirrel-icoon">
 
-Wifi-sitesurvey voor Linux en KDE Plasma. Loop met je laptop door een gebouw, klik op de plattegrond waar
+Wifi-sitesurvey voor Linux (KDE Plasma) en Windows. Loop met je laptop door een gebouw, klik op de plattegrond waar
 je staat en zie meteen waar de dekking goed is, welke kanalen vrij zijn en hoe soepel je verbinding van het
 ene access point naar het andere roamt, met 802.11k, 802.11v en 802.11r.
 
@@ -92,7 +92,7 @@ Meer: [netwerken](docs/screenshots/networks.png) · [kanalen](docs/screenshots/c
 **Werkplek**
 - Ziet eruit en werkt als elke andere KDE-toepassing: Breeze-iconen, je eigen kleurenschema, werkbalken en
   sneltoetsen naar wens in te stellen, en panelen die je los kunt maken en vrij kunt plaatsen.
-- Geen beheerdersrechten nodig: scannen gaat via NetworkManager.
+- Geen beheerdersrechten nodig: scannen gaat via NetworkManager, op Windows via de wifiservice van Windows.
 
 ## Installeren
 
@@ -124,6 +124,18 @@ Arch gebruikt de bevestigde praktijktest; SteamOS vereist een bevestiging van de
 bijbehorende testresultaten worden met de release meegeleverd. Bestaande releases worden daardoor niet
 achteraf gecertificeerd; het oorspronkelijke Arch-pakket 0.4.0-1 vereist Qt 6.12 en is niet geschikt voor
 SteamOS met Qt 6.11. Gebruik daarvoor de afzonderlijke SteamOS-build.
+
+### Windows
+
+Voor Windows 10 en 11 (64-bit) staat bij de release `signalsquirrel-<versie>-windows-x64-setup.exe`.
+Het installatieprogramma installeert standaard alleen voor jou, zonder beheerdersrechten, en koppelt
+.ssq-bestanden aan SignalSquirrel. Je kunt ook de zip uitpakken en `signalsquirrel.exe` direct starten.
+Verwijderen gaat via Instellingen > Apps.
+
+Windows laat wifinetwerken alleen zien aan apps die je locatie mogen gebruiken. Zet daarom onder
+Instellingen > Privacy en beveiliging > Locatie *Locatieservices* aan en geef bureaublad-apps toegang tot
+je locatie; het installatieprogramma biedt aan die pagina meteen te openen. Op Windows toont de Analyse de
+snelheid van je verbinding zonder MCS, spatial streams en kanaalbreedte, die Windows niet doorgeeft.
 
 ## Taal
 

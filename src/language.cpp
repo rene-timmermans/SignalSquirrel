@@ -60,6 +60,18 @@ SavedVariable save(const char *name)
     return {qEnvironmentVariableIsSet(name), qgetenv(name)};
 }
 
+#ifdef Q_OS_WIN
+// The C library of Windows has no message locale: gettext follows LANGUAGE.
+bool messagesLocaleIsC()
+{
+    return false;
+}
+
+bool localeAvailable(const QString &)
+{
+    return false;
+}
+#else
 bool isCLocale(const char *name)
 {
     return !name || std::strcmp(name, "C") == 0 || std::strcmp(name, "POSIX") == 0 || std::strncmp(name, "C.", 2) == 0;
@@ -91,6 +103,7 @@ bool localeAvailable(const QString &name)
     resetMessagesLocale();
     return ok;
 }
+#endif
 
 void restore(QProcessEnvironment &env, const QString &name, const SavedVariable &saved)
 {

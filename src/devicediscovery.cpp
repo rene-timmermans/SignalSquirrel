@@ -5,6 +5,7 @@
 
 #include <QFile>
 #include <QRegularExpression>
+#include <QStandardPaths>
 #include <QtEndian>
 
 #include <algorithm>
@@ -318,7 +319,12 @@ bool isRandomMac(const QString &mac)
 
 QStringList OuiDatabase::defaultPaths()
 {
+#ifdef Q_OS_WIN
+    // Shipped with the application, in its data folder.
+    return {QStandardPaths::locate(QStandardPaths::GenericDataLocation, u"hwdata/oui.txt"_s)};
+#else
     return {u"/usr/share/hwdata/oui.txt"_s, u"/usr/share/ieee-data/oui.txt"_s, u"/usr/share/misc/oui.txt"_s};
+#endif
 }
 
 bool OuiDatabase::load(const QStringList &paths)

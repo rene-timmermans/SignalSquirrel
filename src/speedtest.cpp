@@ -19,6 +19,16 @@
 #include <algorithm>
 #include <utility>
 
+#ifdef Q_OS_WIN
+// clang-format off
+#include <winsock2.h>
+#include <ws2ipdef.h>
+#include <windows.h>
+#include <iphlpapi.h>
+#include <netioapi.h>
+// clang-format on
+#endif
+
 using namespace Qt::StringLiterals;
 
 namespace
@@ -294,6 +304,48 @@ QStringList SpeedTest::defaultRouteInterfaces(const QByteArray &ipv4Routes, cons
     return result;
 }
 
+#ifdef Q_OS_WIN
+QStringList SpeedTest::defaultRouteInterfaces()
+{
+    // Windows ranks routes by the route metric plus the interface metric.
+    struct Route {
+        QString iface;
+        quint64 metric = 0;
+    };
+    QList<Route> routes;
+    MIB_IPFORWARD_TABLE2 *table = nullptr;
+    if (GetIpForwardTable2(AF_UNSPEC, &table) == NO_ERROR) {
+        for (ULONG i = 0; i < table->NumEntries; ++i) {
+            const MIB_IPFORWARD_ROW2 &row = table->Table[i];
+            if (row.DestinationPrefix.PrefixLength != 0 || row.Loopback) {
+                continue;
+            }
+            // Only the family and the index are needed for the lookup.
+            MIB_IPINTERFACE_ROW ifRow = {};
+            ifRow.Family = row.DestinationPrefix.Prefix.si_family;
+            ifRow.InterfaceIndex = row.InterfaceIndex;
+            if (GetIpInterfaceEntry(&ifRow) != NO_ERROR || !ifRow.Connected) {
+                continue;
+            }
+            const QString name = QNetworkInterface::interfaceNameFromIndex(int(row.InterfaceIndex));
+            if (!name.isEmpty()) {
+                routes.append({name, quint64(row.Metric) + ifRow.Metric});
+            }
+        }
+        FreeMibTable(table);
+    }
+    std::stable_sort(routes.begin(), routes.end(), [](const Route &a, const Route &b) {
+        return a.metric < b.metric;
+    });
+    QStringList result;
+    for (const auto &r : std::as_const(routes)) {
+        if (!result.contains(r.iface)) {
+            result << r.iface;
+        }
+    }
+    return result;
+}
+#else
 QStringList SpeedTest::defaultRouteInterfaces()
 {
     QFile v4(u"/proc/net/route"_s);
@@ -302,6 +354,7 @@ QStringList SpeedTest::defaultRouteInterfaces()
     const QByteArray b = v6.open(QIODevice::ReadOnly) ? v6.readAll() : QByteArray();
     return defaultRouteInterfaces(a, b);
 }
+#endif
 
 QString SpeedTest::interfaceForPeer(const QHostAddress &peer)
 {

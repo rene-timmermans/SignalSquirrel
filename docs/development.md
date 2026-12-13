@@ -52,6 +52,31 @@ Every candidate must pass the installed-package probe and its own platform check
 cannot qualify a release. See [releasing.md](releasing.md) for the support matrix, desktop acceptance,
 upgrade tests, evidence collection, publication gate and CI workflows.
 
+## Windows
+
+The Windows version is built with MSYS2 (UCRT64), which ships Qt 6 and KDE Frameworks 6. Instead of
+nl80211 and NetworkManager it uses the Native Wi-Fi API (`src/wlan_win.cpp` implements the functions and
+the monitor of `src/nl80211.h`), the IP Helper API for the neighbour cache, the default gateway and the
+routes, and it bundles the IEEE OUI list. Everything else is shared.
+
+In an MSYS2 UCRT64 shell with the packages listed in `.github/workflows/windows.yml`:
+
+```sh
+scripts/windows-package.sh dist
+```
+
+builds with warnings as errors, runs the unit and GUI tests, deploys every DLL, plugin, icon and catalog
+next to the program (`packaging/windows/deploy.py`), runs `--check-installation` in English and Dutch with
+only Windows on the PATH, and makes the installer (Inno Setup, `packaging/windows/signalsquirrel.iss`) and
+a portable zip. The installer is installed silently, checked again and uninstalled. The `Windows` workflow
+does this on every push and pull request; started by hand with a release tag, it attaches the installer,
+the zip and `SHA256SUMS-windows` to that release.
+
+What Windows does not report: MCS, spatial streams and channel width of the link (the Analysis tab
+describes the speed without a link maximum), the authentication method of a roam, beacon loss and
+signal averages. Scans need location access for desktop apps (Windows 11 24H2 and later).
+`icons/signalsquirrel.ico` is made from the PNG icons by `packaging/windows/make-ico.py`.
+
 ## Privileges
 
 No root needed. Scans are requested through NetworkManager (polkit), results and link statistics are read via

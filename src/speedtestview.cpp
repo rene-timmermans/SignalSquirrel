@@ -570,8 +570,8 @@ void SpeedTestView::updateRouteWarning()
         parts << u"<b>%1</b>"_s.arg(
             i18n("Internet traffic goes via %1, not via the Wi-Fi adapter %2: the test measures that connection. Unplug the cable or disconnect %1 to measure "
                  "Wi-Fi.",
-                 route.toHtmlEscaped(),
-                 wifi.toHtmlEscaped()));
+                 interfaceLabel(route).toHtmlEscaped(),
+                 interfaceLabel(wifi).toHtmlEscaped()));
     }
     m_notice->setText(parts.join(u"<br/>"_s));
 }
@@ -694,7 +694,7 @@ void SpeedTestView::addToList(const SpeedTestResult &r, bool atTop)
     item->setToolTip(5, r.bssid);
     item->setText(6, r.channel > 0 ? QString::number(r.channel) : u"–"_s);
     item->setText(7, std::isnan(r.signalDbm) ? u"–"_s : i18n("%1 dBm", boundedRound(r.signalDbm)));
-    item->setText(8, r.routeInterface == u"?"_s ? u"–"_s : r.routeInterface);
+    item->setText(8, r.routeInterface == u"?"_s ? u"–"_s : interfaceLabel(r.routeInterface));
     item->setText(9, r.server);
     for (int c = 1; c <= 4; ++c) {
         item->setTextAlignment(c, Qt::AlignRight | Qt::AlignVCenter);

@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "speedtest.h"
+#include "loopback.h"
 #include "testhttpserver.h"
 
 #include <QElapsedTimer>
@@ -140,7 +141,7 @@ private Q_SLOTS:
         QVERIFY(!std::isnan(result.jitterMs));
         QCOMPARE(result.ssid, u"Example"_s); // context is kept
         // Review R10: the interface that really carries the traffic, not the default route.
-        QCOMPARE(result.routeInterface, u"lo"_s);
+        QCOMPARE(result.routeInterface, loopbackName());
         QCOMPARE(result.server, u"127.0.0.1"_s);
         QVERIFY(server.bytesReceived > 0);
     }
@@ -495,7 +496,7 @@ private Q_SLOTS:
     void routeToLoopbackIsLo()
     {
         // Review R10: the interface comes from the route to the server itself.
-        QCOMPARE(SpeedTest::interfaceForPeer(QHostAddress(QHostAddress::LocalHost)), u"lo"_s);
+        QCOMPARE(SpeedTest::interfaceForPeer(QHostAddress(QHostAddress::LocalHost)), loopbackName());
     }
 
     void cancelStops()

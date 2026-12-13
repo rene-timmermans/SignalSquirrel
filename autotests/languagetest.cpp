@@ -16,6 +16,7 @@
 #include <KStandardAction>
 
 #include <QApplication>
+#include <QDir>
 #include <QLibraryInfo>
 #include <QStandardPaths>
 #include <QTemporaryDir>
@@ -168,16 +169,28 @@ int main(int argc, char **argv)
 {
     // Keep the developer's own settings out of the test.
     QTemporaryDir config;
+#ifdef Q_OS_WIN
+    QStandardPaths::setTestModeEnabled(true);
+    QDir(QStandardPaths::writableLocation(QStandardPaths::GenericConfigLocation)).removeRecursively();
+#else
     qputenv("XDG_CONFIG_HOME", config.path().toLocal8Bit());
+#endif
     const QString choice = qEnvironmentVariable("SSQ_TEST_CHOICE");
     Language::setCurrent(choice == u"system"_s ? QString() : choice);
     s_originalLcAll = qEnvironmentVariable("LC_ALL");
+#ifdef Q_OS_WIN
+    // gettext on Windows follows LANGUAGE alone; there is no message locale.
+    s_realLocaleExists = true;
+    Language::apply();
+    s_gettextUsable = true;
+#else
     s_realLocaleExists = std::setlocale(LC_MESSAGES, "nl_NL.UTF-8") || std::setlocale(LC_MESSAGES, "en_US.UTF-8");
     std::setlocale(LC_MESSAGES, "C");
     Language::apply();
     const char *messages = std::setlocale(LC_MESSAGES, "");
     s_gettextUsable = messages && std::strcmp(messages, "C") != 0 && std::strcmp(messages, "POSIX") != 0 && std::strncmp(messages, "C.", 2) != 0;
     std::setlocale(LC_MESSAGES, "C");
+#endif
 
     QApplication app(argc, argv);
     LanguageTest test;

@@ -2,7 +2,6 @@ include(ECMAddTests)
 
 ecm_add_tests(
     ieparsertest.cpp
-    nl80211parsetest.cpp
     surveytest.cpp
     roamingtest.cpp
     diagnosticstest.cpp
@@ -15,12 +14,19 @@ ecm_add_tests(
     speedtesttest.cpp
     LINK_LIBRARIES signalsquirrel_core Qt6::Test
 )
+# The nl80211 parsers exist only on Linux.
+if(NOT WIN32)
+    ecm_add_test(nl80211parsetest.cpp LINK_LIBRARIES signalsquirrel_core Qt6::Test)
+endif()
 
 # These tests compare English messages. Run them in the C locale so an
 # installed translation (/usr/share/locale) cannot change the outcome.
-set_tests_properties(ieparsertest nl80211parsetest surveytest roamingtest diagnosticstest heatmaptest channelplantest connectionanalysistest devicediscoverytest scannertest signalhistorytest speedtesttest PROPERTIES
+set_tests_properties(ieparsertest surveytest roamingtest diagnosticstest heatmaptest channelplantest connectionanalysistest devicediscoverytest scannertest signalhistorytest speedtesttest PROPERTIES
     ENVIRONMENT "LC_ALL=C.UTF-8"
     ENVIRONMENT_MODIFICATION "LANGUAGE=unset:")
+if(NOT WIN32)
+    set_tests_properties(nl80211parsetest PROPERTIES ENVIRONMENT "LC_ALL=C.UTF-8" ENVIRONMENT_MODIFICATION "LANGUAGE=unset:")
+endif()
 # Heatmap and survey tests touch QImage/QPainter; run without a display.
 set_property(TEST heatmaptest surveytest APPEND PROPERTY ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
 
@@ -46,7 +52,15 @@ target_compile_definitions(languagetest PRIVATE
     SSQ_BUILD_LOCALE_DIR="${CMAKE_BINARY_DIR}/locale")
 add_dependencies(languagetest pofiles)
 # The third field, when present, is LC_ALL.
-foreach(case IN ITEMS "nl;en_US.UTF-8" "en_US;nl_NL.UTF-8" "system;nl_NL.UTF-8" "system;en_US.UTF-8" "nl;C.UTF-8" "nl;C.UTF-8;C")
+# Fields separated by "|", so that the cases can be kept in a list.
+set(language_cases "nl|en_US.UTF-8" "en_US|nl_NL.UTF-8" "system|nl_NL.UTF-8" "system|en_US.UTF-8" "nl|C.UTF-8" "nl|C.UTF-8|C")
+if(WIN32)
+    # Windows takes the system language from its settings, not from LANG, and
+    # has no C locale for messages: only the explicit choices apply.
+    set(language_cases "nl|en_US.UTF-8" "en_US|nl_NL.UTF-8")
+endif()
+foreach(packed IN LISTS language_cases)
+    string(REPLACE "|" ";" case "${packed}")
     list(GET case 0 choice)
     list(GET case 1 lang)
     string(REGEX REPLACE "\\..*" "" langname "${lang}")
@@ -65,8 +79,10 @@ foreach(case IN ITEMS "nl;en_US.UTF-8" "en_US;nl_NL.UTF-8" "system;nl_NL.UTF-8" 
 endforeach()
 
 # Every translatable string is in each catalog and translated (skipped without gettext).
-add_test(NAME translationstest COMMAND ${CMAKE_SOURCE_DIR}/scripts/translations.sh --check)
-set_tests_properties(translationstest PROPERTIES SKIP_RETURN_CODE 77)
+if(NOT WIN32)
+    add_test(NAME translationstest COMMAND ${CMAKE_SOURCE_DIR}/scripts/translations.sh --check)
+    set_tests_properties(translationstest PROPERTIES SKIP_RETURN_CODE 77)
+endif()
 
 # The handbook describes every command in every language, and its window works.
 ecm_add_test(handbooktest.cpp ${CMAKE_SOURCE_DIR}/src/signalsquirrel.qrc

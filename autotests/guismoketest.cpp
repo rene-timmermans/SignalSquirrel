@@ -10,6 +10,7 @@
 #include "handbookwindow.h"
 #include "heatmappanel.h"
 #include "language.h"
+#include "loopback.h"
 #include "mainwindow.h"
 #include "networkmodel.h"
 #include "nl80211.h"
@@ -33,7 +34,9 @@
 #include <KStandardAction>
 #include <KStandardGuiItem>
 
+#ifndef Q_OS_WIN
 #include <NetworkManagerQt/Manager>
+#endif
 
 #include <QAbstractButton>
 #include <QAbstractScrollArea>
@@ -1745,7 +1748,7 @@ private Q_SLOTS:
         QVERIFY(done.wait(15000));
         QCOMPARE(view->historyList()->topLevelItemCount(), before + 1);
         QTreeWidgetItem *row = view->historyList()->topLevelItem(0);
-        QCOMPARE(row->text(8), QStringLiteral("lo")); // the route to the server, not the default route
+        QCOMPARE(row->text(8), interfaceLabel(loopbackName())); // the route to the server, not the default route
         QCOMPARE(row->text(9), QStringLiteral("127.0.0.1"));
         snapshot(window, QStringLiteral("speed-test"));
         discard(window);
@@ -1753,7 +1756,7 @@ private Q_SLOTS:
         MainWindow *again = fakeWindow();
         auto *reopened = again->findChild<SpeedTestView *>();
         QCOMPARE(reopened->historyList()->topLevelItemCount(), before + 1);
-        QCOMPARE(reopened->history().first().routeInterface, QStringLiteral("lo"));
+        QCOMPARE(reopened->history().first().routeInterface, loopbackName());
         QVERIFY(reopened->history().first().downloadMbps > 0);
         // The server choice is remembered too.
         QCOMPARE(reopened->findChild<QLineEdit *>(QStringLiteral("speedServerUrl"))->text(), server.baseUrl().toString());
@@ -1770,12 +1773,21 @@ private Q_SLOTS:
         QAction *scan = window->actionCollection()->action(QStringLiteral("scan_now"));
 
         m_ifaces.clear();
+#ifdef Q_OS_WIN
+        // Windows reports adapters through the WLAN notifications.
+        Q_EMIT window->findChild<Nl80211Monitor *>()->interfacesChanged();
+#else
         Q_EMIT NetworkManager::notifier()->deviceRemoved(QStringLiteral("/org/freedesktop/NetworkManager/Devices/99"));
+#endif
         QTRY_COMPARE(m_scanner->interface().ifindex, 0);
         QVERIFY(!scan->isEnabled());
 
         m_ifaces = {fakeInterface(4107, "wlfake0")};
+#ifdef Q_OS_WIN
+        Q_EMIT window->findChild<Nl80211Monitor *>()->interfacesChanged();
+#else
         Q_EMIT NetworkManager::notifier()->deviceAdded(QStringLiteral("/org/freedesktop/NetworkManager/Devices/100"));
+#endif
         QTRY_COMPARE(m_scanner->interface().ifindex, 4107);
         QVERIFY(m_scanner->isScanning()); // a fresh picture of the new adapter
         discard(window);

@@ -166,6 +166,10 @@ For GitHub publication:
    source and checksums against the tag and the agreed automated/user reports, and promotes the
    draft only after the gate succeeds. Earlier draft assets are removed first, so
    untested files cannot accidentally remain in the public release.
-4. Main requires all eight compatibility/quality checks and an up-to-date PR.
+4. After publication, run the `Windows` workflow by hand with the same tag. It builds
+   that tag, runs the Windows tests and installation checks, and attaches the installer,
+   the portable zip and `SHA256SUMS-windows` to the release. Run it after step 3:
+   publication removes draft assets that are not part of the Linux gate.
+5. Main requires all eight compatibility/quality checks and an up-to-date PR.
    Keep repository and release permissions limited; administrators with control of
    protection settings can change these rules.

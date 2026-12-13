@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "devicescanner.h"
+#include "wifitypes.h"
 
 #include <KLocalizedString>
 
@@ -12,6 +13,18 @@
 
 #include <algorithm>
 
+#ifdef Q_OS_WIN
+#include <QtEndian>
+
+// clang-format off
+#include <winsock2.h>
+#include <ws2ipdef.h>
+#include <windows.h>
+#include <iphlpapi.h>
+#include <netioapi.h>
+// clang-format on
+#endif
+
 using namespace Qt::StringLiterals;
 using namespace DeviceDiscovery;
 
@@ -23,11 +36,74 @@ constexpr quint16 MdnsPort = 5353;
 constexpr int ReverseQuestionsPerPacket = 32;
 constexpr quint16 TypePtr = 12;
 
+#ifdef Q_OS_WIN
+// The neighbour cache of one interface: the entries Windows has resolved.
+QList<ArpEntry> arpEntries(const QString &interfaceName)
+{
+    QList<ArpEntry> result;
+    const int index = QNetworkInterface::interfaceIndexFromName(interfaceName);
+    MIB_IPNET_TABLE2 *table = nullptr;
+    if (index <= 0 || GetIpNetTable2(AF_INET, &table) != NO_ERROR) {
+        return result;
+    }
+    for (ULONG i = 0; i < table->NumEntries; ++i) {
+        const MIB_IPNET_ROW2 &row = table->Table[i];
+        const bool resolved =
+            row.State == NlnsReachable || row.State == NlnsStale || row.State == NlnsDelay || row.State == NlnsProbe || row.State == NlnsPermanent;
+        // Group addresses (broadcast, multicast) are no devices.
+        if (int(row.InterfaceIndex) != index || !resolved || row.PhysicalAddressLength != 6 || (row.PhysicalAddress[0] & 0x01)) {
+            continue;
+        }
+        const quint8 *m = row.PhysicalAddress;
+        if (!(m[0] | m[1] | m[2] | m[3] | m[4] | m[5])) {
+            continue;
+        }
+        ArpEntry entry;
+        entry.address = QHostAddress(qFromBigEndian<quint32>(&row.Address.Ipv4.sin_addr));
+        entry.mac = QString::asprintf("%02x:%02x:%02x:%02x:%02x:%02x", m[0], m[1], m[2], m[3], m[4], m[5]);
+        result << entry;
+    }
+    FreeMibTable(table);
+    return result;
+}
+
+QHostAddress defaultGateway(const QString &interfaceName)
+{
+    QHostAddress best;
+    const int index = QNetworkInterface::interfaceIndexFromName(interfaceName);
+    MIB_IPFORWARD_TABLE2 *table = nullptr;
+    if (index <= 0 || GetIpForwardTable2(AF_INET, &table) != NO_ERROR) {
+        return best;
+    }
+    ULONG bestMetric = ULONG_MAX;
+    for (ULONG i = 0; i < table->NumEntries; ++i) {
+        const MIB_IPFORWARD_ROW2 &row = table->Table[i];
+        const quint32 hop = qFromBigEndian<quint32>(&row.NextHop.Ipv4.sin_addr);
+        if (int(row.InterfaceIndex) == index && row.DestinationPrefix.PrefixLength == 0 && hop != 0 && row.Metric < bestMetric) {
+            bestMetric = row.Metric;
+            best = QHostAddress(hop);
+        }
+    }
+    FreeMibTable(table);
+    return best;
+}
+#else
 QByteArray readProc(const char *path)
 {
     QFile file(QString::fromLatin1(path));
     return file.open(QIODevice::ReadOnly) ? file.readAll() : QByteArray();
 }
+
+QList<ArpEntry> arpEntries(const QString &interfaceName)
+{
+    return parseArpTable(readProc("/proc/net/arp"), interfaceName);
+}
+
+QHostAddress defaultGateway(const QString &interfaceName)
+{
+    return parseDefaultGateway(readProc("/proc/net/route"), interfaceName);
+}
+#endif
 } // namespace
 
 DeviceScanner::DeviceScanner(QObject *parent)
@@ -90,7 +166,7 @@ bool DeviceScanner::start(const QString &interfaceName, QString *error)
     }
     if (entry.ip().isNull()) {
         if (error) {
-            *error = i18n("%1 has no IPv4 address. Connect to a network first.", interfaceName);
+            *error = i18n("%1 has no IPv4 address. Connect to a network first.", interfaceLabel(interfaceName));
         }
         return false;
     }
@@ -106,7 +182,7 @@ bool DeviceScanner::start(const QString &interfaceName, QString *error)
     m_interface = interfaceName;
     m_ownAddress = entry.ip();
     m_ownMac = iface.hardwareAddress().toLower();
-    m_gateway = parseDefaultGateway(readProc("/proc/net/route"), interfaceName);
+    m_gateway = defaultGateway(interfaceName);
     m_targets = probeTargets(m_ownAddress, entry.prefixLength());
     m_next = 0;
     m_devices.clear();
@@ -191,7 +267,7 @@ void DeviceScanner::update(NetworkDevice &device)
 
 void DeviceScanner::readArp()
 {
-    const auto entries = parseArpTable(readProc("/proc/net/arp"), m_interface);
+    const auto entries = arpEntries(m_interface);
     for (const auto &e : entries) {
         if (e.address == m_ownAddress) {
             continue;
@@ -284,7 +360,7 @@ void DeviceScanner::stop()
 void DeviceScanner::finish()
 {
     // Devices that only showed up through mDNS are in the ARP table by now.
-    const auto entries = parseArpTable(readProc("/proc/net/arp"), m_interface);
+    const auto entries = arpEntries(m_interface);
     for (const auto &e : entries) {
         if (e.address != m_ownAddress) {
             NetworkDevice &device = deviceFor(e.address);

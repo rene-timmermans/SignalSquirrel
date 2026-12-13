@@ -41,7 +41,12 @@ set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 
-find_package(Qt6 ${QT_MIN_VERSION} REQUIRED COMPONENTS Core Gui Widgets DBus Network)
+# On Windows the Native Wi-Fi API takes the place of nl80211 and NetworkManager.
+if(WIN32)
+    find_package(Qt6 ${QT_MIN_VERSION} REQUIRED COMPONENTS Core Gui Widgets Network)
+else()
+    find_package(Qt6 ${QT_MIN_VERSION} REQUIRED COMPONENTS Core Gui Widgets DBus Network)
+endif()
 if(BUILD_TESTING)
     find_package(Qt6 ${QT_MIN_VERSION} REQUIRED COMPONENTS Test)
 endif()
@@ -53,11 +58,12 @@ find_package(KF6 ${KF_MIN_VERSION} REQUIRED COMPONENTS
     WidgetsAddons
     IconThemes
     Crash
-    NetworkManagerQt
 )
-
-find_package(PkgConfig REQUIRED)
-pkg_check_modules(LIBNL REQUIRED IMPORTED_TARGET libnl-3.0 libnl-genl-3.0)
+if(NOT WIN32)
+    find_package(KF6 ${KF_MIN_VERSION} REQUIRED COMPONENTS NetworkManagerQt)
+    find_package(PkgConfig REQUIRED)
+    pkg_check_modules(LIBNL REQUIRED IMPORTED_TARGET libnl-3.0 libnl-genl-3.0)
+endif()
 
 ecm_setup_version(${PROJECT_VERSION} VARIABLE_PREFIX SIGNALSQUIRREL VERSION_HEADER ${CMAKE_CURRENT_BINARY_DIR}/signalsquirrel_version.h)
 
@@ -65,7 +71,10 @@ add_subdirectory(src)
 ki18n_install(po)
 if(BUILD_TESTING)
     add_subdirectory(autotests)
-    add_subdirectory(itests)
+    # The integration tests drive mac80211_hwsim in a Linux VM.
+    if(NOT WIN32)
+        add_subdirectory(itests)
+    endif()
 endif()
 if(SIGNALSQUIRREL_FUZZ)
     add_subdirectory(fuzz)

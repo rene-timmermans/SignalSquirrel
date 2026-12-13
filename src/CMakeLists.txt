@@ -4,7 +4,6 @@ add_library(signalsquirrel_core STATIC
     wifitypes.cpp
     filenames.cpp
     ieparser.cpp
-    nl80211.cpp
     scanner.cpp
     roamingmonitor.cpp
     survey.cpp
@@ -22,12 +21,18 @@ target_compile_definitions(signalsquirrel_core PRIVATE TRANSLATION_DOMAIN="signa
 target_link_libraries(signalsquirrel_core PUBLIC
     Qt6::Core
     Qt6::Gui
-    Qt6::DBus
     Qt6::Network
     KF6::I18n
-    KF6::NetworkManagerQt
-    PkgConfig::LIBNL
 )
+if(WIN32)
+    # nl80211.h declares the monitor; listed so that automoc finds it.
+    target_sources(signalsquirrel_core PRIVATE wlan_win.cpp nl80211.h)
+    target_compile_definitions(signalsquirrel_core PUBLIC WIN32_LEAN_AND_MEAN NOMINMAX _WIN32_WINNT=0x0A00)
+    target_link_libraries(signalsquirrel_core PUBLIC wlanapi iphlpapi ws2_32)
+else()
+    target_sources(signalsquirrel_core PRIVATE nl80211.cpp)
+    target_link_libraries(signalsquirrel_core PUBLIC Qt6::DBus KF6::NetworkManagerQt PkgConfig::LIBNL)
+endif()
 if(SIGNALSQUIRREL_FUZZ)
     target_compile_options(signalsquirrel_core PRIVATE -fsanitize=fuzzer-no-link)
 endif()
@@ -78,6 +83,12 @@ add_executable(signalsquirrel
     installationcheck.cpp
     signalsquirrel.qrc
 )
+if(WIN32)
+    # A GUI program with the application icon and version information.
+    set_target_properties(signalsquirrel PROPERTIES WIN32_EXECUTABLE ON)
+    configure_file(signalsquirrel_win.rc.in ${CMAKE_CURRENT_BINARY_DIR}/signalsquirrel_win.rc @ONLY)
+    target_sources(signalsquirrel PRIVATE ${CMAKE_CURRENT_BINARY_DIR}/signalsquirrel_win.rc)
+endif()
 target_compile_definitions(signalsquirrel PRIVATE TRANSLATION_DOMAIN="signalsquirrel")
 target_link_libraries(signalsquirrel PRIVATE
     signalsquirrel_ui

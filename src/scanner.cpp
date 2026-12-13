@@ -4,10 +4,12 @@
 
 #include <KLocalizedString>
 
+#ifndef Q_OS_WIN
 #include <NetworkManagerQt/Manager>
 #include <NetworkManagerQt/WirelessDevice>
 
 #include <QDBusPendingCallWatcher>
+#endif
 
 using namespace Qt::StringLiterals;
 
@@ -162,6 +164,17 @@ void Scanner::requestScan()
 
 void Scanner::startScan()
 {
+#ifdef Q_OS_WIN
+    // The WLAN service queues the request; the end comes as a notification.
+    QString error;
+    if (Nl80211::triggerScan(m_iface.ifindex, &error)) {
+        return;
+    }
+    m_scanning = false;
+    m_timeout.stop();
+    m_busyRetry.stop();
+    Q_EMIT scanFailed(i18n("Cannot start a scan on %1: %2", interfaceLabel(m_iface.name), error));
+#else
     NetworkManager::WirelessDevice::Ptr device;
     const auto devices = NetworkManager::networkInterfaces();
     for (const auto &d : devices) {
@@ -203,6 +216,7 @@ void Scanner::startScan()
              "requires CAP_NET_ADMIN.",
              m_iface.name,
              error));
+#endif
 }
 
 void Scanner::scanEnded(bool fresh)

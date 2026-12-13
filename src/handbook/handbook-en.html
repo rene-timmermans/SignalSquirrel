@@ -40,6 +40,7 @@
 <li>get a list of <b>findings</b>: configuration mistakes, weak coverage, slow roams, ping-pong roaming and sticky clients.</li>
 </ul>
 <p><b>Requirements.</b> A wireless interface in station (client) mode and NetworkManager, which SignalSquirrel asks to scan, so no administrator rights are needed. Roaming events come straight from the Linux kernel (nl80211).</p>
+<p><b>On Windows.</b> SignalSquirrel uses the Windows Wi-Fi service (WLAN AutoConfig) for scans and roaming events, also without administrator rights. Windows shows Wi-Fi networks only to apps that may use the location: turn on <i>Location services</i> and <i>Let desktop apps access your location</i> under Settings &gt; Privacy &amp; security &gt; Location. Windows reports the speed of the connection but not the MCS, the number of spatial streams or the channel width, so the Analysis tab describes the speed without comparing it with the maximum of the connection. The roaming method is shown as unknown.</p>
 
 <h2><a name="ch-start">2. Your first survey in six steps</a></h2>
 <p>On its first start SignalSquirrel opens an <b>example survey</b> of a made-up office, so the Site Survey page shows right away what a finished survey looks like. Measure Mode is already on: click the plan to add a point. Load your own floor plan, or choose <i>File &gt; New</i> to remove the example; <b>Open Example</b> on the empty Site Survey page brings the example back.</p>
@@ -365,6 +366,7 @@
 <li><b>No wireless interface in station mode was found</b>: the laptop has no Wi-Fi adapter, it is switched off, or it is in another mode (access point, monitor).</li>
 <li><b>Scan failed</b> or <b>Cannot start a scan</b>: NetworkManager does not manage the interface, or refused the scan. Check that Wi-Fi is on, wait a moment and try again.</li>
 <li><b>Cannot listen to nl80211 events</b>: roams are still detected by polling, but the method and the exact duration are then unknown.</li>
+<li><b>Windows does not let SignalSquirrel see Wi-Fi networks</b>: give desktop apps access to your location. <b>Open Location Settings</b> in the message goes straight to the right page; scan again afterwards.</li>
 <li><b>Measurement recorded from cached results</b>: the scan took longer than ten seconds. The point uses the previous results; measure the spot again for an accurate value.</li>
 <li><b>No heatmap visible</b>: check that there are measurements for the chosen network and band, raise <i>Spread</i> when points are far apart, and raise <i>Opacity</i>.</li>
 <li><b>Method is Unknown (FT over DS or offloaded)</b>: the driver or firmware handled the roam itself and only reported the result.</li>
