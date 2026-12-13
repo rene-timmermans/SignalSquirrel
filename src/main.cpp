@@ -14,6 +14,7 @@
 #include <QCommandLineParser>
 #include <QDir>
 #include <QIcon>
+#include <QStandardPaths>
 #include <QTemporaryDir>
 
 using namespace Qt::StringLiterals;
@@ -34,7 +35,14 @@ int main(int argc, char **argv)
         // The settings probe of the upgrade acceptance reads the throwaway
         // profile it was given; every other check starts from empty settings.
         if (!qEnvironmentVariableIsSet("SSQ_CHECK_SETTINGS")) {
+#ifdef Q_OS_WIN
+            // Windows has no XDG_CONFIG_HOME: the test mode of QStandardPaths
+            // moves every settings file to a folder of its own, emptied first.
+            QStandardPaths::setTestModeEnabled(true);
+            QDir(QStandardPaths::writableLocation(QStandardPaths::GenericConfigLocation)).removeRecursively();
+#else
             qputenv("XDG_CONFIG_HOME", checkConfig.path().toLocal8Bit());
+#endif
         }
         qputenv("SSQ_DEVICE_SCAN", "manual");
         const QString checkLanguage = qEnvironmentVariable("SSQ_CHECK_LANGUAGE");

@@ -120,8 +120,8 @@ Wi-Fi scan and measurement save/reopen, record the actual result:
 
 ```sh
 python3 scripts/acceptance/record-user.py --desktop steamos \
-  --for-release 1.0.0 --candidate-report dist/candidate-001/steamos/report.json \
-  --candidate-package /path/to/signalsquirrel-steamos-1.0.0-1-x86_64.pkg.tar.zst \
+  --for-release 1.1.0 --candidate-report dist/candidate-001/steamos/report.json \
+  --candidate-package /path/to/signalsquirrel-steamos-1.1.0-1-x86_64.pkg.tar.zst \
   --statement 'Actual result reported by the tester' \
   --check menu_launch --check wifi_scan --check survey_roundtrip \
   --output desktop-evidence/steamos
@@ -166,6 +166,10 @@ For GitHub publication:
    source and checksums against the tag and the agreed automated/user reports, and promotes the
    draft only after the gate succeeds. Earlier draft assets are removed first, so
    untested files cannot accidentally remain in the public release.
-4. Main requires all eight compatibility/quality checks and an up-to-date PR.
+4. After publication, run the `Windows` workflow by hand with the same tag. It builds
+   that tag, runs the Windows tests and installation checks, and attaches the installer,
+   the portable zip and `SHA256SUMS-windows` to the release. Run it after step 3:
+   publication removes draft assets that are not part of the Linux gate.
+5. Main requires all eight compatibility/quality checks and an up-to-date PR.
    Keep repository and release permissions limited; administrators with control of
    protection settings can change these rules.

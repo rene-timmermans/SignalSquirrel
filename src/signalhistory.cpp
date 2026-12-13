@@ -7,13 +7,22 @@
 #include <limits>
 #include <vector>
 
+#ifdef Q_OS_WIN
+#include <windows.h>
+#endif
+
 qint64 SignalHistory::monotonicNowMs()
 {
+#ifdef Q_OS_WIN
+    // Like CLOCK_BOOTTIME, it keeps counting during sleep.
+    return qint64(GetTickCount64());
+#else
     timespec ts{};
     if (clock_gettime(CLOCK_BOOTTIME, &ts) != 0) {
         clock_gettime(CLOCK_MONOTONIC, &ts);
     }
     return qint64(ts.tv_sec) * 1000 + ts.tv_nsec / 1000000;
+#endif
 }
 
 void SignalHistory::addScan(const QList<BssInfo> &results, qint64 nowMs)

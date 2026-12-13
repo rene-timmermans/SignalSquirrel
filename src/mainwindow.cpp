@@ -36,12 +36,15 @@
 #include <KStandardAction>
 #include <KStandardShortcut>
 #include <KToggleAction>
+#ifndef Q_OS_WIN
 #include <NetworkManagerQt/Manager>
+#endif
 
 #include <QApplication>
 #include <QCheckBox>
 #include <QComboBox>
 #include <QDateTime>
+#include <QDesktopServices>
 #include <QDockWidget>
 #include <QFile>
 #include <QFileDialog>
@@ -66,6 +69,7 @@
 #include <QToolButton>
 #include <QTreeView>
 #include <QTreeWidget>
+#include <QUrl>
 #include <QVBoxLayout>
 
 using namespace Qt::StringLiterals;
@@ -168,7 +172,7 @@ MainWindow::MainWindow(const Backend &backend, QWidget *parent)
 {
     QString error;
     if (!m_monitor->start(&error)) {
-        qWarning() << "nl80211 monitor:" << error;
+        qWarning() << "Wi-Fi event monitor:" << error;
     }
 
     auto *central = new QWidget(this);
@@ -266,8 +270,12 @@ MainWindow::MainWindow(const Backend &backend, QWidget *parent)
     m_interfaceRefresh.setSingleShot(true);
     m_interfaceRefresh.setInterval(1000); // NetworkManager reports a device before nl80211 is ready
     connect(&m_interfaceRefresh, &QTimer::timeout, this, &MainWindow::populateInterfaces);
+#ifdef Q_OS_WIN
+    connect(m_monitor, &Nl80211Monitor::interfacesChanged, &m_interfaceRefresh, qOverload<>(&QTimer::start));
+#else
     connect(NetworkManager::notifier(), &NetworkManager::Notifier::deviceAdded, &m_interfaceRefresh, qOverload<>(&QTimer::start));
     connect(NetworkManager::notifier(), &NetworkManager::Notifier::deviceRemoved, &m_interfaceRefresh, qOverload<>(&QTimer::start));
+#endif
     connect(m_monitor, &Nl80211Monitor::mlmeEvent, m_roaming, &RoamingMonitor::handleMlmeEvent);
     connect(m_roaming, &RoamingMonitor::stationUpdated, this, &MainWindow::updateLinkStatus);
     connect(m_roaming, &RoamingMonitor::roamRecorded, this, &MainWindow::appendRoam);
@@ -331,9 +339,16 @@ MainWindow::MainWindow(const Backend &backend, QWidget *parent)
         loadExample();
     }
 
+#ifdef Q_OS_WIN
+    // Without the WLAN service there are no adapters either, and that message says enough.
+    if (!m_monitor->isRunning() && !m_interfaces.isEmpty()) {
+        showMessage(i18n("Cannot follow Wi-Fi events (%1). Roaming detection falls back to polling.", error), KMessageWidget::Warning);
+    }
+#else
     if (!m_monitor->isRunning()) {
         showMessage(i18n("Cannot listen to nl80211 events (%1). Roaming detection falls back to polling.", error), KMessageWidget::Warning);
     }
+#endif
 }
 
 MainWindow::~MainWindow()
@@ -1160,7 +1175,8 @@ void MainWindow::populateInterfaces()
     m_interfaces = m_listInterfaces(&error);
     QStringList names;
     for (const auto &i : std::as_const(m_interfaces)) {
-        names << (i.ssid.isEmpty() ? i.name : i18nc("@item interface (connected ssid)", "%1 (%2)", i.name, i.ssid));
+        const QString label = interfaceLabel(i.name);
+        names << (i.ssid.isEmpty() ? label : i18nc("@item interface (connected ssid)", "%1 (%2)", label, i.ssid));
     }
     m_interfaceAction->setItems(names);
 
@@ -1625,6 +1641,20 @@ void MainWindow::onScanFailed(const QString &message)
         refreshPointList();
     }
     showMessage(message, KMessageWidget::Error);
+#ifdef Q_OS_WIN
+    if (message.contains(Nl80211::locationDeniedMessage())) {
+        // One action, made on the first refusal and used again after that.
+        auto *settings = m_message->findChild<QAction *>(u"openLocationSettings"_s);
+        if (!settings) {
+            settings = new QAction(QIcon::fromTheme(u"preferences-system-privacy"_s), i18nc("@action:button", "Open Location Settings"), m_message);
+            settings->setObjectName(u"openLocationSettings"_s);
+            connect(settings, &QAction::triggered, this, [] {
+                QDesktopServices::openUrl(QUrl(u"ms-settings:privacy-location"_s));
+            });
+        }
+        m_message->addAction(settings);
+    }
+#endif
 }
 
 // ---------------------------------------------------------------------------
@@ -1647,7 +1677,7 @@ void MainWindow::updateLinkStatus(const StationInfo &station)
     updateAnalysis();
     const auto iface = m_scanner->interface();
     if (!station.valid) {
-        m_statusLink->setText(i18nc("@info:status", "%1: not connected", iface.name));
+        m_statusLink->setText(i18nc("@info:status", "%1: not connected", interfaceLabel(iface.name)));
         m_linkSummary->setText(i18n("<b>Not connected.</b> Roaming events are still recorded once the interface associates."));
         return;
     }
@@ -1660,7 +1690,7 @@ void MainWindow::updateLinkStatus(const StationInfo &station)
     }
     m_statusLink->setText(i18nc("@info:status interface: ssid, bssid, channel, signal, bitrate",
                                 "%1: %2 · %3 · channel %4 · %5 · %6 Mbit/s",
-                                iface.name,
+                                interfaceLabel(iface.name),
                                 ssid,
                                 station.bssid,
                                 bss.channel ? QString::number(bss.channel) : u"?"_s,

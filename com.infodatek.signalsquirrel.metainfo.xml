@@ -44,6 +44,16 @@
   </screenshots>
   <launchable type="desktop-id">com.infodatek.signalsquirrel.desktop</launchable>
   <releases>
+    <release version="1.1.0" date="2026-12-13">
+      <description>
+        <p>SignalSquirrel is now also available for Windows 10 and 11.</p>
+        <ul>
+          <li>An installer for Windows that installs without administrator rights and opens .ssq files</li>
+          <li>Every page works on Windows: site survey, heatmaps, networks, channels, devices, speed test and roaming</li>
+          <li>When Windows keeps Wi-Fi networks hidden, the message opens the location settings with one click</li>
+        </ul>
+      </description>
+    </release>
     <release version="1.0.0" date="2026-12-10">
       <description>
         <p>The first stable release: surveys of every earlier version open and settings survive updates.</p>

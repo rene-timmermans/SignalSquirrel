@@ -4,12 +4,14 @@
 #include "aboutdialog.h"
 #include "channelgraph.h"
 #include "channelrating.h"
+#include "configsync.h"
 #include "devicescanner.h"
 #include "devicesview.h"
 #include "floorplanview.h"
 #include "handbookwindow.h"
 #include "heatmappanel.h"
 #include "language.h"
+#include "loopback.h"
 #include "mainwindow.h"
 #include "networkmodel.h"
 #include "nl80211.h"
@@ -33,7 +35,9 @@
 #include <KStandardAction>
 #include <KStandardGuiItem>
 
+#ifndef Q_OS_WIN
 #include <NetworkManagerQt/Manager>
+#endif
 
 #include <QAbstractButton>
 #include <QAbstractScrollArea>
@@ -245,7 +249,7 @@ private Q_SLOTS:
         KAboutData::setApplicationData(about);
         // The example of a first start is tested on its own, in firstStartOpensTheExample().
         KSharedConfig::openConfig()->group(QStringLiteral("General")).writeEntry("ExampleShown", true);
-        KSharedConfig::openConfig()->sync();
+        writeConfigNow(*KSharedConfig::openConfig());
     }
 
     void windowCanBeMadeNarrow()
@@ -933,7 +937,7 @@ private Q_SLOTS:
                                        {QStringLiteral("route"), QStringLiteral("wlan0")}});
         }
         state.writeEntry("History", QJsonDocument(history).toJson(QJsonDocument::Compact));
-        state.sync();
+        writeConfigNow(state);
 
         WifiInterface iface = fakeInterface(4400, "wlan0");
         iface.ssid = QStringLiteral("Office");
@@ -979,7 +983,7 @@ private Q_SLOTS:
         url->clear();
         kind->setCurrentIndex(kind->findData(int(SpeedTestServer::Cloudflare)));
         state.writeEntry("History", previousHistory);
-        state.sync();
+        writeConfigNow(state);
         discard(window);
     }
 
@@ -1096,7 +1100,7 @@ private Q_SLOTS:
         const QString interface = general.readEntry("Interface", QString());
         general.deleteEntry("ExampleShown");
         general.deleteEntry("Interface");
-        general.sync();
+        writeConfigNow(general);
         QPointer<MainWindow> window = new MainWindow;
         window->resize(1200, 800);
         window->show();
@@ -1137,7 +1141,7 @@ private Q_SLOTS:
         discard(second);
         general.deleteEntry("ExampleShown");
         general.writeEntry("Interface", QStringLiteral("wlan0"));
-        general.sync();
+        writeConfigNow(general);
         QPointer<MainWindow> updated = new MainWindow;
         QVERIFY(!updated->isExample());
         discard(updated);
@@ -1147,7 +1151,7 @@ private Q_SLOTS:
             general.writeEntry("Interface", interface);
         }
         general.writeEntry("ExampleShown", true);
-        general.sync();
+        writeConfigNow(general);
     }
 
     void timeGraphLegendByKeyboard()
@@ -1460,7 +1464,7 @@ private Q_SLOTS:
              "signal": -61.4, "channel": 36, "ssid": "Example"},
             "not an object", 17, null
         ])"));
-        group.sync();
+        writeConfigNow(group);
         QLocale::setDefault(QLocale::c());
         SpeedTestView view;
         QCOMPARE(view.history().size(), 2);
@@ -1475,7 +1479,7 @@ private Q_SLOTS:
         QCOMPARE(good->text(6), QStringLiteral("36"));
         QCOMPARE(good->text(7), QStringLiteral("-61 dBm"));
         group.writeEntry("History", saved);
-        group.sync();
+        writeConfigNow(group);
     }
 
     void aboutWindowIsTheSimpleOne()
@@ -1577,7 +1581,7 @@ private Q_SLOTS:
         KConfigGroup state = KSharedConfig::openStateConfig()->group(QStringLiteral("SpeedTest"));
         state.deleteEntry("WaitServer");
         state.deleteEntry("WaitUntil");
-        state.sync();
+        writeConfigNow(state);
         discard(again);
     }
 
@@ -1596,7 +1600,7 @@ private Q_SLOTS:
         history.append(QJsonObject{{QStringLiteral("time"), double(now - 60000)}, {QStringLiteral("server"), QStringLiteral("speedtest.lan")}});
         KConfigGroup state = KSharedConfig::openStateConfig()->group(QStringLiteral("SpeedTest"));
         state.writeEntry("History", QJsonDocument(history).toJson(QJsonDocument::Compact));
-        state.sync();
+        writeConfigNow(state);
 
         m_ifaces = {fakeInterface(4100, "wlfake0")};
         MainWindow *window = fakeWindow();
@@ -1628,7 +1632,7 @@ private Q_SLOTS:
         // One more test in the history: five within the hour.
         history.append(QJsonObject{{QStringLiteral("time"), double(now - 1000)}, {QStringLiteral("server"), cloudflare}});
         state.writeEntry("History", QJsonDocument(history).toJson(QJsonDocument::Compact));
-        state.sync();
+        writeConfigNow(state);
         discard(window);
         window = fakeWindow();
         view = window->findChild<SpeedTestView *>();
@@ -1649,7 +1653,7 @@ private Q_SLOTS:
         QCOMPARE(view->recentCloudflareTests(), 0);
         QVERIFY(!warned());
         state.deleteEntry("History");
-        state.sync();
+        writeConfigNow(state);
         discard(window);
     }
 
@@ -1745,7 +1749,7 @@ private Q_SLOTS:
         QVERIFY(done.wait(15000));
         QCOMPARE(view->historyList()->topLevelItemCount(), before + 1);
         QTreeWidgetItem *row = view->historyList()->topLevelItem(0);
-        QCOMPARE(row->text(8), QStringLiteral("lo")); // the route to the server, not the default route
+        QCOMPARE(row->text(8), interfaceLabel(loopbackName())); // the route to the server, not the default route
         QCOMPARE(row->text(9), QStringLiteral("127.0.0.1"));
         snapshot(window, QStringLiteral("speed-test"));
         discard(window);
@@ -1753,7 +1757,7 @@ private Q_SLOTS:
         MainWindow *again = fakeWindow();
         auto *reopened = again->findChild<SpeedTestView *>();
         QCOMPARE(reopened->historyList()->topLevelItemCount(), before + 1);
-        QCOMPARE(reopened->history().first().routeInterface, QStringLiteral("lo"));
+        QCOMPARE(reopened->history().first().routeInterface, loopbackName());
         QVERIFY(reopened->history().first().downloadMbps > 0);
         // The server choice is remembered too.
         QCOMPARE(reopened->findChild<QLineEdit *>(QStringLiteral("speedServerUrl"))->text(), server.baseUrl().toString());
@@ -1770,12 +1774,21 @@ private Q_SLOTS:
         QAction *scan = window->actionCollection()->action(QStringLiteral("scan_now"));
 
         m_ifaces.clear();
+#ifdef Q_OS_WIN
+        // Windows reports adapters through the WLAN notifications.
+        Q_EMIT window->findChild<Nl80211Monitor *>()->interfacesChanged();
+#else
         Q_EMIT NetworkManager::notifier()->deviceRemoved(QStringLiteral("/org/freedesktop/NetworkManager/Devices/99"));
+#endif
         QTRY_COMPARE(m_scanner->interface().ifindex, 0);
         QVERIFY(!scan->isEnabled());
 
         m_ifaces = {fakeInterface(4107, "wlfake0")};
+#ifdef Q_OS_WIN
+        Q_EMIT window->findChild<Nl80211Monitor *>()->interfacesChanged();
+#else
         Q_EMIT NetworkManager::notifier()->deviceAdded(QStringLiteral("/org/freedesktop/NetworkManager/Devices/100"));
+#endif
         QTRY_COMPARE(m_scanner->interface().ifindex, 4107);
         QVERIFY(m_scanner->isScanning()); // a fresh picture of the new adapter
         discard(window);

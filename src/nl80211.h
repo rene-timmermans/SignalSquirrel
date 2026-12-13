@@ -26,6 +26,11 @@ QList<BssInfo> scanDump(int ifindex, QString *error = nullptr);
 StationInfo station(int ifindex, QString *error = nullptr);
 // busy: set when the interface is already scanning (EBUSY).
 bool triggerScan(int ifindex, QString *error = nullptr, bool *busy = nullptr);
+#ifdef Q_OS_WIN
+// The error text when Windows refuses Wi-Fi access because the application may
+// not use the location.
+QString locationDeniedMessage();
+#endif
 
 // Pure parsers for nl80211 replies and notifications (no I/O).
 // tb must hold NL80211_ATTR_MAX + 1 entries.
@@ -47,6 +52,7 @@ EventKind eventAttrs(int cmd, nlattr **tb, MlmeEvent &event);
 }
 }
 
+// On Windows the Native Wi-Fi API stands in for nl80211 (wlan_win.cpp).
 // Listens to the nl80211 "mlme" and "scan" multicast groups.
 class Nl80211Monitor : public QObject
 {
@@ -67,11 +73,18 @@ Q_SIGNALS:
     void scanResultsReady(int ifindex);
     void scanAborted(int ifindex);
     void mlmeEvent(const MlmeEvent &event);
+    // A Wi-Fi adapter was added or removed. Only Windows reports this here;
+    // on Linux NetworkManager does.
+    void interfacesChanged();
 
 private:
+#ifdef Q_OS_WIN
+    void *m_handle = nullptr; // WLAN client handle that receives the notifications
+#else
     static int handleMessage(nl_msg *msg, void *arg);
     void readSocket();
 
     nl_sock *m_sock = nullptr;
     QSocketNotifier *m_notifier = nullptr;
+#endif
 };

@@ -3,6 +3,8 @@
 
 #include <KLocalizedString>
 
+#include <QNetworkInterface>
+
 #include <algorithm>
 #include <chrono>
 #include <cmath>
@@ -170,6 +172,17 @@ QString mlmeEventName(MlmeEvent::Type type)
         return i18nc("@item mlme event", "Channel switch");
     }
     return {};
+}
+
+QString interfaceLabel(const QString &name)
+{
+#ifdef Q_OS_WIN
+    const QString alias = QNetworkInterface::interfaceFromName(name).humanReadableName();
+    if (!alias.isEmpty()) {
+        return alias;
+    }
+#endif
+    return name;
 }
 
 qint64 monotonicMs()

@@ -1,5 +1,5 @@
 Name:           signalsquirrel
-Version:        1.0.0
+Version:        1.1.0
 Release:        1%{?dist}
 Summary:        Wi-Fi site survey, heatmaps and 802.11k/v/r roaming diagnostics
 License:        GPL-3.0-or-later
@@ -72,6 +72,8 @@ cp "%{__cmake_builddir}/Testing/Temporary/LastTest.log" /tmp/%{name}-%{version}-
 %{_datadir}/icons/hicolor/*/apps/com.infodatek.signalsquirrel.png
 
 %changelog
+* Sun Dec 13 2026 René Timmermans <rene.timmermans@gmail.com> - 1.1.0-1
+- Windows version with an installer for Windows 10 and 11
 * Thu Dec 10 2026 René Timmermans <rene.timmermans@gmail.com> - 1.0.0-1
 - First stable release: older surveys open and settings survive updates
 - Speed test waits as long as a server asks after 429; warning after many Cloudflare tests

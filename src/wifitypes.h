@@ -166,6 +166,10 @@ QString cleanSsid(const QString &ssid);
 // not evaluate it as a formula.
 QString csvField(const QString &value);
 
+// Name of a network interface as people know it: on Windows the alias
+// ("Wi-Fi") instead of the internal name; elsewhere the name itself.
+QString interfaceLabel(const QString &name);
+
 // Milliseconds on a clock that never jumps (CLOCK_MONOTONIC), for durations.
 qint64 monotonicMs();
 Band bandFromFrequency(int freqMhz);

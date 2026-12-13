@@ -40,6 +40,7 @@
 <li>een lijst met <b>bevindingen</b> krijgen: configuratiefouten, zwakke dekking, trage roams, pingpong-roaming en sticky clients.</li>
 </ul>
 <p><b>Benodigd.</b> Een draadloze interface in stationmodus (als client) en NetworkManager. SignalSquirrel vraagt NetworkManager om te scannen, dus beheerdersrechten zijn niet nodig. Roaminggebeurtenissen komen rechtstreeks uit de Linux-kernel (nl80211).</p>
+<p><b>Op Windows.</b> SignalSquirrel gebruikt de wifiservice van Windows (WLAN AutoConfig) voor scans en roaminggebeurtenissen, ook zonder beheerdersrechten. Windows laat wifinetwerken alleen zien aan apps die de locatie mogen gebruiken: zet <i>Locatieservices</i> aan en geef bureaublad-apps toegang tot je locatie onder Instellingen &gt; Privacy en beveiliging &gt; Locatie. Windows meldt de snelheid van de verbinding, maar niet de MCS, het aantal spatial streams of de kanaalbreedte; het tabblad Analyse beschrijft de snelheid daarom zonder die met het maximum van de verbinding te vergelijken. De roamingmethode staat op onbekend.</p>
 
 <h2><a name="ch-start">2. Je eerste survey in zes stappen</a></h2>
 <p>Bij de eerste start opent SignalSquirrel een <b>voorbeeldsurvey</b> van een verzonnen kantoor, zodat de pagina Sitesurvey meteen laat zien hoe een afgeronde survey eruitziet. De meetmodus staat al aan: klik op de plattegrond om een punt toe te voegen. Laad je eigen plattegrond, of kies <i>Bestand &gt; Nieuw</i> om het voorbeeld te verwijderen; <b>Voorbeeld openen</b> op de lege pagina Sitesurvey haalt het voorbeeld terug.</p>
@@ -365,6 +366,7 @@
 <li><b>Geen draadloze interface in stationmodus gevonden</b>: de laptop heeft geen wifiadapter, die staat uit, of staat in een andere modus (access point, monitor).</li>
 <li><b>Scan mislukt</b> of <b>Kan geen scan starten</b>: NetworkManager beheert de interface niet, of weigerde de scan. Controleer of wifi aan staat, wacht even en probeer het opnieuw.</li>
 <li><b>Kan niet naar nl80211-gebeurtenissen luisteren</b>: roams worden dan nog herkend door het periodiek uitlezen, maar de methode en de precieze duur zijn onbekend.</li>
+<li><b>Windows laat SignalSquirrel geen Wi-Fi-netwerken zien</b>: geef bureaublad-apps toegang tot je locatie. <b>Locatie-instellingen openen</b> in de melding gaat meteen naar de juiste pagina; scan daarna opnieuw.</li>
 <li><b>Meting vastgelegd uit eerdere resultaten</b>: de scan duurde langer dan tien seconden. Het punt gebruikt de vorige resultaten; meet de plek opnieuw voor een nauwkeurige waarde.</li>
 <li><b>Geen heatmap zichtbaar</b>: controleer of er metingen zijn voor het gekozen netwerk en de gekozen band, verhoog <i>Spreiding</i> als punten ver uit elkaar liggen, en verhoog <i>Ondoorzichtigheid</i>.</li>
 <li><b>Methode is Onbekend (FT via DS of door de firmware afgehandeld)</b>: de driver of firmware handelde de roam zelf af en meldde alleen het resultaat.</li>
