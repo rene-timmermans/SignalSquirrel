@@ -57,7 +57,8 @@ for candidate in "/c/Program Files/Inno Setup 7/ISCC.exe" "/c/Program Files (x86
     [ -n "$ISCC" ] || { [ -x "$candidate" ] && ISCC=$candidate; }
 done
 [ -n "$ISCC" ] || { echo "Inno Setup (ISCC.exe) not found" >&2; exit 1; }
-"$ISCC" /Q "/DAppVersion=$VERSION" "/DAppFiles=$(cygpath -w "$STAGE/bin")" "/DOutputDir=$(cygpath -w "$DIST")" \
+# MSYS2 would turn the /Q and /D options into paths; leave every argument as it is.
+MSYS2_ARG_CONV_EXCL='*' "$ISCC" /Q "/DAppVersion=$VERSION" "/DAppFiles=$(cygpath -w "$STAGE/bin")" "/DOutputDir=$(cygpath -w "$DIST")" \
     "$(cygpath -w "$ROOT/packaging/windows/signalsquirrel.iss")"
 SETUP=$DIST/signalsquirrel-$VERSION-windows-x64-setup.exe
 
