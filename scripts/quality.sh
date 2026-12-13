@@ -78,6 +78,8 @@ clazy_run() {
     [[ ${#sources[@]} -gt 0 ]] || return 1
     : > "$OUT/clazy-full.txt"
     for file in "${sources[@]}"; do
+        # Windows-only sources are not in this Linux build; the Windows workflow builds them.
+        [[ $file == *_win.cpp ]] && continue
         printf '\nFILE: %s\n' "$file" >> "$OUT/clazy-full.txt"
         code=0
         # level1 includes level0. The removed Qt 5->6 migration check used here

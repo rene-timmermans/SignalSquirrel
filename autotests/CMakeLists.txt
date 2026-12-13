@@ -76,6 +76,11 @@ foreach(packed IN LISTS language_cases)
     set_tests_properties(${name} PROPERTIES
         ENVIRONMENT "QT_QPA_PLATFORM=offscreen;SSQ_DEVICE_SCAN=manual;SSQ_TEST_CHOICE=${choice};LANG=${lang}"
         ENVIRONMENT_MODIFICATION "LANGUAGE=unset:;${lcall};LC_MESSAGES=unset:")
+    if(WIN32)
+        # On Windows every case keeps its settings in the one test mode folder
+        # of QStandardPaths: run them one at a time.
+        set_tests_properties(${name} PROPERTIES RESOURCE_LOCK qttest-settings)
+    endif()
 endforeach()
 
 # Every translatable string is in each catalog and translated (skipped without gettext).
@@ -89,3 +94,7 @@ ecm_add_test(handbooktest.cpp ${CMAKE_SOURCE_DIR}/src/signalsquirrel.qrc
     TEST_NAME handbooktest
     LINK_LIBRARIES signalsquirrel_ui Qt6::Test)
 set_tests_properties(handbooktest PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen;SSQ_DEVICE_SCAN=manual")
+if(WIN32)
+    # The GUI and handbook tests use the same test mode folder as the language tests.
+    set_tests_properties(guismoketest handbooktest PROPERTIES RESOURCE_LOCK qttest-settings)
+endif()
