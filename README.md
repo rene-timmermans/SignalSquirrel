@@ -146,6 +146,11 @@ gewoon weer open.
 
 ## Wat er nieuw is
 
+**1.1.0** SignalSquirrel is er nu ook voor Windows 10 en 11, met een installatieprogramma dat zonder
+beheerdersrechten installeert en .ssq-bestanden met een dubbelklik opent. Alle pagina's werken op Windows:
+sitesurvey, heatmaps, netwerken, kanalen, apparaten, snelheidstest en roaming. Houdt Windows de
+wifinetwerken verborgen, dan opent de melding met één klik de locatie-instellingen.
+
 **1.0.0** De eerste stabiele versie. Surveys van elke eerdere versie gaan open, en instellingen en de
 geschiedenis van de snelheidstest blijven bij een update bewaard; elke 1.x houdt dat zo. Na een antwoord
 "te veel verzoeken" telt *Test starten* de wachttijd af die de server vraagt; vanaf vijf Cloudflare-tests in

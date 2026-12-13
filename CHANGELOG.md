@@ -1,5 +1,25 @@
 # Changelog
 
+## 1.1.0 (2026-12-13)
+
+SignalSquirrel is now also available for Windows 10 and 11.
+
+### Added
+
+- Windows: an installer (`signalsquirrel-<version>-windows-x64-setup.exe`) and a portable zip.
+  The installer installs for the current user without administrator rights, opens .ssq files
+  with SignalSquirrel and offers to open the location settings. Scans, link statistics and
+  roaming events come from the Windows Wi-Fi service; devices, the default gateway and the
+  route of the speed test from the Windows network tables. Every page works.
+- Windows: when Windows keeps Wi-Fi networks hidden because desktop apps may not use the
+  location, the message has an *Open Location Settings* button.
+- The `Windows` workflow builds, tests and packages every change on Windows and attaches the
+  installer to a release.
+
+### Changed
+
+- Settings are written with `syncNow()` on KDE Frameworks 6.33 and newer.
+
 ## 1.0.0 (2026-12-10)
 
 The first stable release. Surveys saved by any earlier version open, settings and the speed

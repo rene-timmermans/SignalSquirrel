@@ -143,6 +143,11 @@ including the menus, dialogs and the handbook, uses the new language. Your open 
 
 ## What's new
 
+**1.1.0** SignalSquirrel is now also available for Windows 10 and 11, with an installer that installs
+without administrator rights and opens .ssq files with a double click. Every page works on Windows: site
+survey, heatmaps, networks, channels, devices, speed test and roaming. When Windows keeps the Wi-Fi
+networks hidden, the message opens the location settings with one click.
+
 **1.0.0** The first stable release. Surveys saved by any earlier version open, and settings and the
 speed test history survive updates; every 1.x keeps it that way. After a "too many requests" answer,
 *Start Test* counts down the time the server asks to wait; from five Cloudflare tests in an hour the
