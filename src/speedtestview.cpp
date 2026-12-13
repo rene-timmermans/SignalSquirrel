@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "speedtestview.h"
+#include "configsync.h"
 #include "flowlayout.h"
 #include "wifitypes.h"
 
@@ -455,7 +456,7 @@ void SpeedTestView::onRateLimited(qint64 retryAfterMs)
     KConfigGroup group = KSharedConfig::openStateConfig()->group(u"SpeedTest"_s);
     group.writeEntry("WaitServer", m_waitKey);
     group.writeEntry("WaitUntil", m_waitUntil);
-    group.sync();
+    writeConfigNow(group);
 }
 
 SpeedTest *SpeedTestView::speedTest() const
@@ -759,7 +760,7 @@ void SpeedTestView::saveHistory() const
     }
     KConfigGroup group = KSharedConfig::openStateConfig()->group(u"SpeedTest"_s);
     group.writeEntry("History", QJsonDocument(array).toJson(QJsonDocument::Compact));
-    group.sync();
+    writeConfigNow(group);
 }
 
 void SpeedTestView::saveSettings() const
