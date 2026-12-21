@@ -153,6 +153,10 @@ release manifest and SHA256SUMS. Never publish `dist/*` using a wildcard over ol
 builds. Operator reports are reviewed acceptance evidence, not cryptographic proof
 of arbitrary statements by the operator.
 
+The text of a GitHub release is `docs/releases/<version>.md`: a Dutch summary sentence with
+bullets, then a `### English` section with the same content, like the other Infodatek apps.
+Only what changed; installation stays in the README. The draft fails without this file.
+
 For GitHub publication:
 
 1. A successful main-branch compatibility run automatically prepares a draft for

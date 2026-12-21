@@ -41,14 +41,18 @@ def digest(path):
         return hashlib.file_digest(stream, 'sha256').hexdigest()
 
 
-def release_notes(version, readme=None):
-    """The summary of a version from "What's new" in README.en.md: the text a
-    GitHub release shows. Only what changed; installation is in the README."""
-    text = (readme or ROOT / 'README.en.md').read_text(encoding='utf-8')
-    match = re.search(r'^\*\*' + re.escape(version) + r'\*\* (.+?)(?:\n\s*\n|\Z)', text, re.M | re.S)
-    if not match:
-        raise SystemExit(f'No summary for {version} under "What\'s new" in README.en.md')
-    return ' '.join(match.group(1).split())
+def release_notes(version, folder=None):
+    """The text a GitHub release shows: docs/releases/<version>.md, Dutch first
+    and an English section, the same layout as the other Infodatek apps.
+    Only what changed; installation is in the README."""
+    path = (folder or ROOT / 'docs/releases') / f'{version}.md'
+    try:
+        text = path.read_text(encoding='utf-8').strip()
+    except FileNotFoundError:
+        raise SystemExit(f'No release notes for {version} in docs/releases') from None
+    if not text or '\n### English\n' not in text:
+        raise SystemExit(f'docs/releases/{version}.md needs Dutch text and a "### English" section')
+    return text
 
 
 def read_json(path):
