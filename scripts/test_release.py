@@ -476,16 +476,17 @@ class WorkflowConfigurationTest(unittest.TestCase):
             result = subprocess.run(['bash', '-n', str(script)], capture_output=True, text=True)
             self.assertEqual(result.returncode, 0, f'{script}: {result.stderr}')
 
-    def test_release_notes_are_the_readme_summary(self):
+    def test_release_notes_come_from_docs_releases(self):
         folder = tempfile.TemporaryDirectory()
         self.addCleanup(folder.cleanup)
-        readme = Path(folder.name) / 'README.en.md'
-        readme.write_text('## What\'s new\n\n**1.2.3** First line\nsecond line.\n\n**1.2.2** Older.\n', encoding='utf-8')
-        self.assertEqual(release.release_notes('1.2.3', readme), 'First line second line.')
-        self.assertEqual(release.release_notes('1.2.2', readme), 'Older.')
-        with self.assertRaises(SystemExit):
-            release.release_notes('1.2.4', readme)
-        # Every version in the changelog has a summary, and publishing uses it.
+        notes = Path(folder.name)
+        (notes / '1.2.3.md').write_text('Nieuw.\n\n### English\n\nNew.\n', encoding='utf-8')
+        (notes / '1.2.2.md').write_text('Alleen Nederlands.\n', encoding='utf-8')
+        self.assertEqual(release.release_notes('1.2.3', notes), 'Nieuw.\n\n### English\n\nNew.')
+        for missing in ('1.2.2', '1.2.4'):
+            with self.assertRaises(SystemExit):
+                release.release_notes(missing, notes)
+        # Every version in the changelog has release notes, and publishing uses them.
         for version in re.findall(r'^## (\d+\.\d+\.\d+)', (release.ROOT / 'CHANGELOG.md').read_text(), re.M):
             if version not in ('0.4.4', '0.1.0'):
                 self.assertTrue(release.release_notes(version))
