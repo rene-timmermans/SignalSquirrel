@@ -70,14 +70,15 @@
     "user_functional_confirmation": [
       "arch"
     ],
-    "user_exact_installer_confirmation": [
+    "optional_exact_installer_confirmation": [
       "steamos"
     ],
     "arch_package_compatibility": [
       "endeavouros"
     ],
     "native_container_validation": [
-      "manjaro"
+      "manjaro",
+      "steamos"
     ],
     "previous_release_tag": "v1.1.0",
     "previous_assets": {

@@ -17,7 +17,7 @@ only after all its reports pass. No other versions or update channels are implie
 | Arch Linux | Arch | fully updated Arch | existing functional test confirmed by the user |
 | Manjaro | Manjaro | fully updated stable branch | native container validation |
 | EndeavourOS | Arch | fully updated Arch package base | shared Arch package compatibility |
-| SteamOS | SteamOS | Valve 3.9 repositories, Qt 6.11.1 baseline | SteamOS 3.9.5+ (3.9) on Steam Deck, desktop mode |
+| SteamOS | SteamOS | Valve 3.9 repositories, Qt 6.11.1 baseline | native container validation; Steam Deck confirmation optional |
 | Debian | Debian | 13 / trixie | automated X11 and previous-release upgrade |
 | Ubuntu | Ubuntu | 26.04 LTS | automated X11 and previous-release upgrade |
 | Fedora | Fedora | 45 | automated X11 and previous-release upgrade |
@@ -124,10 +124,11 @@ that actual statement with `scripts/acceptance/record-user.py --desktop arch`,
 `--for-release`, `--statement`, and `--output`. This is a functional baseline
 confirmation, explicitly **not** a claim that the exact new Arch binary was tested.
 
-SteamOS requires the user's confirmation of the **final candidate** of the release on the
-current Steam Deck. A confirmation of an earlier release cannot satisfy that gate.
-After installing the draft's SteamOS candidate and checking menu startup, a real
-Wi-Fi scan and measurement save/reopen, record the actual result:
+The SteamOS package is built, installed and started in a container of the Valve baseline. A
+test on a Steam Deck is **optional**: without one the release says nothing about the device. When
+`desktop-evidence/steamos` is there, the gate checks it in full, and a confirmation of an earlier
+release or another package blocks the release. After installing the draft's SteamOS candidate and
+checking menu startup, a real Wi-Fi scan and measurement save/reopen, record the actual result:
 
 ```sh
 python3 scripts/acceptance/record-user.py --desktop steamos \
@@ -174,7 +175,7 @@ For GitHub publication:
    its exact commit. The draft workflow verifies all automated evidence first.
    It uploads the original six Linux installers, the Windows installer and zip, source, CI evidence and candidate metadata;
    it never publishes the release. A public release cannot be overwritten.
-2. Zip `desktop-evidence/` with only the `arch/` and `steamos/` receipt directories
+2. Zip `desktop-evidence/` with only the `arch/` receipt directory (and `steamos/` when there is one)
    at the ZIP root and attach it as `desktop-acceptance.zip` to that draft.
 3. Run `Publish accepted release` with that tag and the successful compatibility
    workflow run ID. It downloads the original build artifacts, validates their

@@ -423,10 +423,15 @@ def verify_ci(dist):
     return reports
 
 
+def confirmed_desktops(evidence):
+    """Arch is required. A Steam Deck receipt is optional, but never ignored when it is there."""
+    return ('arch', 'steamos') if (evidence / 'steamos').exists() else ('arch',)
+
+
 def verify(dist, evidence):
     reports = verify_ci(dist)
     matrix = read_json(MATRIX)
-    for desktop in ('arch', 'steamos'):
+    for desktop in confirmed_desktops(evidence):
         receipt = read_json(evidence / desktop / 'acceptance.json')
         if receipt['schema'] != 2 or receipt['desktop'] != desktop or receipt.get('confirmed') is not True:
             raise ValueError(f'{desktop}: missing user confirmation')
@@ -490,7 +495,7 @@ def prepare(args):
                 z.write(dist / 'windows' / name, f'build/windows/{name}')
         # This archive is public: only the receipts that were checked, not
         # whatever else is in the evidence directory.
-        for desktop in ('arch', 'steamos'):
+        for desktop in confirmed_desktops(evidence):
             z.write(evidence / desktop / 'acceptance.json', f'desktop/{desktop}/acceptance.json')
     write_json(output / 'release.json', dict(version=first['version'], commit=first['commit'],
                source_sha256=first['source_sha256'], targets=[*reports, 'windows'],
@@ -538,7 +543,8 @@ def main():
             prepare(args)
         else:
             reports = verify(Path(args.dist), Path(args.evidence))
-            print(f'Release gate passed: {len(reports)} native builds and Windows, 3 automatic GUI checks, Arch/SteamOS user confirmations')
+            print(f'Release gate passed: {len(reports)} native builds and Windows, 3 automatic GUI checks, user confirmation: '
+                  + ', '.join(confirmed_desktops(Path(args.evidence).resolve())))
     except (ValueError, KeyError, OSError, subprocess.CalledProcessError, ET.ParseError) as exc:
         print(f'RELEASE BLOCKED: {exc}', file=sys.stderr)
         return 1

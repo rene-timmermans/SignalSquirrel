@@ -119,7 +119,7 @@ tested, see [known issues](docs/known-issues.md#wi-fi-hardware-tested). Older ve
 Ubuntu 24.04 are outside the support matrix. New releases must pass the
 [platform and release checks](docs/releasing.md): installation and execution of the final package, plus
 automated X11 and upgrade checks on Debian, Ubuntu and Fedora. Arch uses the confirmed functional
-baseline; SteamOS requires confirmation of the final installer. Checksums and test evidence ship
+baseline; the SteamOS package is tested in a container, not on a Steam Deck for every release. Checksums and test evidence ship
 with the release. Existing releases are not retroactively certified: the original 0.4.0-1 Arch package
 requires Qt 6.12 and is unsuitable for SteamOS with Qt 6.11. Use the separate SteamOS build instead.
 

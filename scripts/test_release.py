@@ -1,13 +1,16 @@
 #!/usr/bin/env python3
 """Regression tests for the publication gate (no containers or network needed)."""
+import argparse
 from pathlib import Path
 import hashlib
 import json
 import re
+import shutil
 import subprocess
 import sys
 import tempfile
 import unittest
+import zipfile
 
 import release
 
@@ -148,7 +151,6 @@ class ReleaseGateTest(unittest.TestCase):
             release.verify_ci(self.dist)
 
     def test_windows_report_binds_the_files(self):
-        import argparse
         import shutil
         from unittest.mock import patch
         version = re.search(r'VERSION ([0-9.]+)', (release.ROOT / 'CMakeLists.txt').read_text().split('project(signalsquirrel')[1])[1]
@@ -164,7 +166,6 @@ class ReleaseGateTest(unittest.TestCase):
         release.verify_windows(self.dist, version, 'a' * 40)
 
     def test_attested_files_are_the_release_files(self):
-        import argparse
         import contextlib
         import io
         out = io.StringIO()
@@ -242,8 +243,22 @@ class ReleaseGateTest(unittest.TestCase):
         report['files'][path.name] = release.digest(path)
         release.write_json(folder / 'report.json', report)
 
-    def test_container_does_not_replace_steam_deck_confirmation(self):
+    def test_steam_deck_confirmation_is_optional(self):
+        shutil.rmtree(self.evidence / 'steamos')
+        self.verify()
+        output = self.root / 'without-deck'
+        release.prepare(argparse.Namespace(dist=str(self.dist), evidence=str(self.evidence), output=str(output)))
+        with zipfile.ZipFile(output / 'release-evidence.zip') as archive:
+            desktop = [name for name in archive.namelist() if name.startswith('desktop/')]
+        self.assertEqual(desktop, ['desktop/arch/acceptance.json'])
+
+    def test_empty_steam_deck_receipt_is_blocked(self):
         (self.evidence / 'steamos/acceptance.json').unlink()
+        with self.assertRaises(OSError):
+            self.verify()
+
+    def test_arch_confirmation_is_required(self):
+        shutil.rmtree(self.evidence / 'arch')
         with self.assertRaises(OSError):
             self.verify()
 
@@ -487,7 +502,6 @@ class ReleaseGateTest(unittest.TestCase):
         self.assertFalse(output.exists())
 
     def test_release_bundle_contains_only_verified_candidates(self):
-        import argparse
         output = self.root / 'ready'
         # Candidates must have distinct upload names in a real build.
         for target in self.matrix['targets']:
@@ -508,7 +522,6 @@ class ReleaseGateTest(unittest.TestCase):
         for name in self.windows_packages:
             self.assertTrue((output / name).exists())
             self.assertIn(name, sums)
-        import zipfile
         with zipfile.ZipFile(output / 'release-evidence.zip') as archive:
             desktop = sorted(name for name in archive.namelist() if name.startswith('desktop/'))
             self.assertIn('build/windows/tests.xml', archive.namelist())

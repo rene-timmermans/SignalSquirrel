@@ -18,6 +18,8 @@ from the network.
   stays as it was, also when you save again; *Resume* starts an empty graph. New, Open and loading
   the first floor plan start with an empty graph, so signals of one place do not end up in the
   survey of another. *Clear* also removes the saved hour.
+- Releases no longer wait for a test on a Steam Deck. The SteamOS package is still built, installed
+  and started in a container of the SteamOS baseline.
 - *Delete Measurement Point* (Del) only works while the Site Survey page is open.
 - *Open* asks for the file first and only then about unsaved changes.
 - A floor plan of more than 50 megapixels is scaled down. Before, the survey could be saved but not
