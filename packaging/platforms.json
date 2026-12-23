@@ -79,16 +79,16 @@
     "native_container_validation": [
       "manjaro"
     ],
-    "previous_release_tag": "v1.0.0",
+    "previous_release_tag": "v1.1.0",
     "previous_assets": {
-      "debian": "signalsquirrel_1.0.0-1.debian13_amd64.deb",
-      "ubuntu": "signalsquirrel_1.0.0-1.ubuntu26.04_amd64.deb",
-      "fedora": "signalsquirrel-1.0.0-1.fc45.x86_64.rpm"
+      "debian": "signalsquirrel_1.1.0-1.debian13_amd64.deb",
+      "ubuntu": "signalsquirrel_1.1.0-1.ubuntu26.04_amd64.deb",
+      "fedora": "signalsquirrel-1.1.0-1.fc45.x86_64.rpm"
     },
     "previous_sha256": {
-      "debian": "53441037720ffa45bf696638c8d79c9858060d52a2cd0568b232ecc7092c48c2",
-      "ubuntu": "27fee85e6b614f64cfdf12c211f46c23ad1aa439a5a295936a2ecff06da7b66d",
-      "fedora": "48cad4fb80c2d7f87d26eac359a0a005f087d12b6e036dfaf7ffa579da68a2d4"
+      "debian": "caf04b9cb43252399538bb0478a718df9e867f07d06466d1cfb7e8482056643a",
+      "ubuntu": "6880af01a01b06b65e62d0fa55ad01321a1cfd1f4b2dbdf6053e6c34236c07d3",
+      "fedora": "56ad17464e962cbf5f6d6508a16cea6a5f88c0e7b7e518ae88efde5083876d17"
     }
   }
 }

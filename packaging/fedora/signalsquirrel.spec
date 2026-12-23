@@ -3,7 +3,7 @@
 %{!?test_evidence_dir:%global test_evidence_dir %{_builddir}/%{name}-%{version}}
 
 Name:           signalsquirrel
-Version:        1.1.0
+Version:        1.2.0
 Release:        1%{?dist}
 Summary:        Wi-Fi site survey, heatmaps and 802.11k/v/r roaming diagnostics
 License:        GPL-3.0-or-later
@@ -76,6 +76,8 @@ cp "%{__cmake_builddir}/Testing/Temporary/LastTest.log" %{test_evidence_dir}/tes
 %{_datadir}/icons/hicolor/*/apps/com.infodatek.signalsquirrel.png
 
 %changelog
+* Wed Dec 23 2026 René Timmermans <rene.timmermans@gmail.com> - 1.2.0-1
+- Saved Time Graph stays apart from new scans; stricter checks on survey files and device scans
 * Sun Dec 13 2026 René Timmermans <rene.timmermans@gmail.com> - 1.1.0-1
 - Windows version with an installer for Windows 10 and 11
 * Thu Dec 10 2026 René Timmermans <rene.timmermans@gmail.com> - 1.0.0-1

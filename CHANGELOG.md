@@ -1,6 +1,9 @@
 # Changelog
 
-## Unreleased
+## 1.2.0 (2026-12-23)
+
+Measurements of different places stay apart, and SignalSquirrel is stricter with files and answers
+from the network.
 
 ### Added
 

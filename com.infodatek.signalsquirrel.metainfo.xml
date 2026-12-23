@@ -44,6 +44,17 @@
   </screenshots>
   <launchable type="desktop-id">com.infodatek.signalsquirrel.desktop</launchable>
   <releases>
+    <release version="1.2.0" date="2026-12-23">
+      <description>
+        <p>Measurements of different places stay apart, and files and network answers are checked more strictly.</p>
+        <ul>
+          <li>The Time Graph saved with a survey no longer mixes with new scans</li>
+          <li>A very large floor plan is scaled down, so the survey always opens again</li>
+          <li>A survey with a damaged floor plan opens with a warning and the original file is kept</li>
+          <li>Scanning when the Devices page opens can be switched off</li>
+        </ul>
+      </description>
+    </release>
     <release version="1.1.0" date="2026-12-13">
       <description>
         <p>SignalSquirrel is now also available for Windows 10 and 11.</p>

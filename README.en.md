@@ -143,6 +143,10 @@ including the menus, dialogs and the handbook, uses the new language. Your open 
 
 ## What's new
 
+**1.2.0** Measurements of different places stay apart: the hour of Time Graph saved with a survey no longer
+mixes with new scans, and New and Open start with an empty graph. A very large floor plan is scaled down,
+so the survey always opens again. *Scan when opened* on the Devices page can be switched off.
+
 **1.1.0** SignalSquirrel is now also available for Windows 10 and 11, with an installer that installs
 without administrator rights and opens .ssq files with a double click. Every page works on Windows: site
 survey, heatmaps, networks, channels, devices, speed test and roaming. When Windows keeps the Wi-Fi

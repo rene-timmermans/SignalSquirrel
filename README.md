@@ -146,6 +146,11 @@ gewoon weer open.
 
 ## Wat er nieuw is
 
+**1.2.0** Metingen van verschillende plekken blijven gescheiden: het uur Tijdgrafiek dat met een survey is
+opgeslagen, loopt niet meer door nieuwe scans heen, en Nieuw en Openen beginnen met een lege grafiek. Een
+heel grote plattegrond wordt verkleind, zodat de survey altijd weer opengaat. *Scannen bij openen* op de
+pagina Apparaten is uit te zetten.
+
 **1.1.0** SignalSquirrel is er nu ook voor Windows 10 en 11, met een installatieprogramma dat zonder
 beheerdersrechten installeert en .ssq-bestanden met een dubbelklik opent. Alle pagina's werken op Windows:
 sitesurvey, heatmaps, netwerken, kanalen, apparaten, snelheidstest en roaming. Houdt Windows de
