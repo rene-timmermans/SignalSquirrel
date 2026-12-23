@@ -60,7 +60,7 @@ jobs:
           RELEASE_TAG: ${{ inputs.tag }}
         run: |
           mkdir dist acceptance-download
-          for target in arch manjaro steamos debian ubuntu fedora quality; do
+          for target in arch manjaro steamos debian ubuntu fedora windows quality; do
             mv "candidates/candidate-$target" "dist/$target"
           done
           gh release download "$RELEASE_TAG" --pattern desktop-acceptance.zip --dir acceptance-download

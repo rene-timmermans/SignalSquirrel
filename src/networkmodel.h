@@ -42,4 +42,5 @@ public:
 
 private:
     QList<BssInfo> m_results;
+    bool m_hasDuplicates = false; // m_results lists a BSSID more than once
 };

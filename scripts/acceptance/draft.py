@@ -74,17 +74,19 @@ output = a.dist / 'draft-assets'
 output.mkdir()
 manifest = dict(schema=1, tag=tag, version=first['version'], commit=commit,
                 build_run_id=a.run_id, source_sha256=first['source_sha256'], candidates=reports,
+                windows=release.read_json(a.dist / 'windows/report.json'),
                 pending=['exact Steam Deck installer confirmation'])
 release.write_json(output / 'candidate.json', manifest)
+packages = release.release_packages(a.dist, reports)
 with zipfile.ZipFile(output / 'ci-evidence.zip', 'w', compression=zipfile.ZIP_DEFLATED) as z:
-    for folder in [*(a.dist / target for target in reports), a.dist / 'quality']:
+    for folder in [*(a.dist / target for target in reports), a.dist / 'windows', a.dist / 'quality']:
         for path in folder.iterdir():
-            if path.is_file() and path.name != 'source.tar.gz' and path.name not in {r['package'] for r in reports.values()}:
+            if path.is_file() and path.name != 'source.tar.gz' and path not in packages:
                 z.write(path, str(path.relative_to(a.dist)))
 source = a.dist / next(iter(reports)) / 'source.tar.gz'
 source_copy = output / f'signalsquirrel-{first["version"]}.tar.gz'
 source_copy.write_bytes(source.read_bytes())
-assets = [a.dist / target / report['package'] for target, report in reports.items()]
+assets = list(packages)
 assets += list(output.iterdir())
 (output / 'SHA256SUMS').write_text(''.join(f'{release.digest(path)}  {path.name}\n' for path in assets))
 assets.append(output / 'SHA256SUMS')

@@ -58,6 +58,33 @@ namespace DeviceDiscovery
 // larger. Network, broadcast and the own address are left out.
 QList<QHostAddress> probeTargets(const QHostAddress &address, int prefixLength, int maxHosts = 1024);
 
+// Which answers belong to a scan. Anyone can send to the sockets of a running
+// scan, so only answers that match a question are used.
+class ReplyFilter
+{
+public:
+    // Devices kept from mDNS answers alone; the ARP table adds the real ones.
+    static constexpr int MaxDevices = 2048;
+
+    ReplyFilter() = default;
+    // firstId: transaction ID of the request to targets[0], the next target
+    // gets the next one.
+    ReplyFilter(const QHostAddress &own, int prefixLength, const QList<QHostAddress> &targets, quint16 firstId);
+
+    // The transaction ID of the NetBIOS request to targets[index].
+    quint16 transactionId(qsizetype index) const;
+    // An answer from an address that was asked, with the ID it was asked with.
+    bool acceptsNetbios(const QHostAddress &sender, const QByteArray &reply) const;
+    // mDNS goes to the whole subnet: any address in it may answer.
+    bool acceptsMdns(const QHostAddress &sender) const;
+
+private:
+    QHostAddress m_own;
+    int m_prefixLength = 32;
+    quint16 m_firstId = 0;
+    QHash<quint32, quint16> m_ids; // by address
+};
+
 struct ArpEntry {
     QHostAddress address;
     QString mac;
@@ -86,9 +113,15 @@ private:
     QHash<quint32, QString> m_vendors;
 };
 
+// Text from the network as it may be shown: printable characters only, at
+// most 128 units.
+QString cleanText(const QString &text);
+
 // NetBIOS node status (NBSTAT) request for "*" and the parsed reply: the
 // unique workstation name, or empty.
 QByteArray netbiosStatusRequest(quint16 transactionId);
+// The transaction ID a reply answers, -1 when the packet is too short.
+int netbiosTransactionId(const QByteArray &reply);
 QString parseNetbiosStatus(const QByteArray &reply);
 
 // mDNS: one query with several questions, unicast response requested.

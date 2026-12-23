@@ -8,6 +8,7 @@
 #include <QHostInfo>
 #include <QNetworkDatagram>
 #include <QNetworkInterface>
+#include <QRandomGenerator>
 #include <QSysInfo>
 #include <QUdpSocket>
 
@@ -34,6 +35,7 @@ constexpr int BatchSize = 32;
 constexpr quint16 NetbiosPort = 137;
 constexpr quint16 MdnsPort = 5353;
 constexpr int ReverseQuestionsPerPacket = 32;
+constexpr int ChangedIntervalMs = 200;
 constexpr quint16 TypePtr = 12;
 
 #ifdef Q_OS_WIN
@@ -112,6 +114,9 @@ DeviceScanner::DeviceScanner(QObject *parent)
     m_batchTimer.setInterval(m_batchIntervalMs);
     connect(&m_batchTimer, &QTimer::timeout, this, &DeviceScanner::sendBatch);
     m_stepTimer.setSingleShot(true);
+    m_changedTimer.setSingleShot(true);
+    m_changedTimer.setInterval(ChangedIntervalMs);
+    connect(&m_changedTimer, &QTimer::timeout, this, &DeviceScanner::devicesChanged);
 }
 
 DeviceScanner::~DeviceScanner() = default;
@@ -184,6 +189,8 @@ bool DeviceScanner::start(const QString &interfaceName, QString *error)
     m_ownMac = iface.hardwareAddress().toLower();
     m_gateway = defaultGateway(interfaceName);
     m_targets = probeTargets(m_ownAddress, entry.prefixLength());
+    // A random start, so an answer cannot be made up without seeing the request.
+    m_filter = ReplyFilter(m_ownAddress, entry.prefixLength(), m_targets, quint16(QRandomGenerator::global()->bounded(0x10000)));
     m_next = 0;
     m_devices.clear();
     m_netbiosNames.clear();
@@ -222,8 +229,7 @@ void DeviceScanner::sendBatch()
         return;
     }
     for (int i = 0; i < BatchSize && m_next < m_targets.size(); ++i, ++m_next) {
-        // The transaction ID only has to be unique within the scan.
-        m_netbios->writeDatagram(netbiosStatusRequest(quint16(m_next)), m_targets.at(m_next), NetbiosPort);
+        m_netbios->writeDatagram(netbiosStatusRequest(m_filter.transactionId(m_next)), m_targets.at(m_next), NetbiosPort);
     }
     if (m_next >= m_targets.size()) {
         m_batchTimer.stop();
@@ -294,9 +300,9 @@ void DeviceScanner::readArp()
             if (it == m_devices.end() || name.isEmpty() || QHostAddress(name) == it->address) {
                 return;
             }
-            it->dnsName = name.left(128);
+            it->dnsName = cleanText(name);
             update(*it);
-            Q_EMIT devicesChanged();
+            changedSoon();
         });
     }
     sendMdns();
@@ -346,6 +352,7 @@ void DeviceScanner::stop()
         return;
     }
     ++m_generation; // late reverse DNS answers belong to the abandoned scan
+    m_changedTimer.stop();
     m_batchTimer.stop();
     m_stepTimer.stop();
     m_stepTimer.disconnect();
@@ -376,6 +383,7 @@ void DeviceScanner::finish()
         return it->mac.isEmpty() && !it->self;
     });
     m_running = false;
+    m_changedTimer.stop(); // everything is reported below
     m_lastScan = QDateTime::currentDateTime();
     // Keep the sockets a little longer for late answers is not worth it: the
     // next scan starts fresh.
@@ -389,16 +397,18 @@ void DeviceScanner::readNetbios()
 {
     while (m_netbios && m_netbios->hasPendingDatagrams()) {
         const QNetworkDatagram datagram = m_netbios->receiveDatagram(1500);
+        if (!m_filter.acceptsNetbios(datagram.senderAddress(), datagram.data())) {
+            continue; // not an answer to one of our questions
+        }
         const QString name = parseNetbiosStatus(datagram.data());
-        bool ok = false;
-        const quint32 key = datagram.senderAddress().toIPv4Address(&ok);
-        if (!ok || name.isEmpty()) {
+        const quint32 key = datagram.senderAddress().toIPv4Address();
+        if (name.isEmpty()) {
             continue;
         }
         m_netbiosNames.insert(key, name);
         if (const auto it = m_devices.find(key); it != m_devices.end()) {
             update(*it);
-            Q_EMIT devicesChanged();
+            changedSoon();
         }
     }
 }
@@ -407,9 +417,8 @@ void DeviceScanner::readMdns()
 {
     while (m_multicast && m_multicast->hasPendingDatagrams()) {
         const QNetworkDatagram datagram = m_multicast->receiveDatagram(9000);
-        bool ok = false;
-        const quint32 key = datagram.senderAddress().toIPv4Address(&ok);
-        if (!ok) {
+        const quint32 key = datagram.senderAddress().toIPv4Address();
+        if (!m_filter.acceptsMdns(datagram.senderAddress()) || (!m_devices.contains(key) && m_devices.size() >= ReplyFilter::MaxDevices)) {
             continue;
         }
         MdnsInfo info = m_mdns.value(key);
@@ -419,6 +428,13 @@ void DeviceScanner::readMdns()
         m_mdns.insert(key, info);
         NetworkDevice &device = deviceFor(datagram.senderAddress());
         update(device);
-        Q_EMIT devicesChanged();
+        changedSoon();
+    }
+}
+
+void DeviceScanner::changedSoon()
+{
+    if (!m_changedTimer.isActive()) {
+        m_changedTimer.start();
     }
 }

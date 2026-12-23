@@ -515,7 +515,12 @@ bool TimeGraph::event(QEvent *event)
         const auto &s = m_lines.at(best).series;
         const qint64 agoS = std::max<qint64>(0, (SignalHistory::monotonicNowMs() - bestPoint.timestampMs) / 1000);
         QString tip = u"<b>%1</b><br/>"_s.arg((s.ssid.isEmpty() ? i18nc("@label hidden network", "(hidden)") : s.ssid).toHtmlEscaped());
-        tip += i18nc("@info:tooltip", "BSSID: %1<br/>Channel: %2<br/>Signal: %3 dBm<br/>%4 s ago", s.bssid, s.channel, boundedRound(bestPoint.signalDbm), agoS);
+        tip += i18nc("@info:tooltip",
+                     "BSSID: %1<br/>Channel: %2<br/>Signal: %3 dBm<br/>%4 s ago",
+                     s.bssid.toHtmlEscaped(),
+                     s.channel,
+                     boundedRound(bestPoint.signalDbm),
+                     agoS);
         if (s.associated) {
             tip += u"<br/>"_s + i18nc("@info:tooltip", "Your current connection");
         }

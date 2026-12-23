@@ -74,6 +74,30 @@ Reviews: first pass on v0.4.1 (S, B, C), second pass on v0.4.2 (N), third pass o
 | R12 | Every `dur=` in Server-Timing summed | `speedtesttest::arithmetic` |
 | R minor | Rounding before the unit, cancel and destroy in every phase | `guismoketest::speedTextRoundsBeforeChoosingUnit`, `speedtesttest::cancelInEveryPhase`, `destroyWhileRunning` |
 
+Fourth pass, on 1.1.0:
+
+| Finding | Subject | Test |
+|---|---|---|
+| SEC-1, SEC-2 | Tags in a BSSID or SSID rendered in tooltips | `guismoketest::tagsInAnSsidAreShownInTooltips`, `surveytest::textWhereABssidBelongsIsRefused` |
+| SEC-3 | Unasked NetBIOS and mDNS answers accepted | `devicediscoverytest::onlyAnswersToOurQuestionsCount`, `namesFromDnsAreCleaned` |
+| SEC-4 | Survey file without limits | `surveytest::surveyThatIsTooLargeIsRefused`, `textWhereABssidBelongsIsRefused`, `diagnosticstest::manyNetworksAndPointsStayFast` |
+| SEC-5 | Password in the speed test address | `guismoketest::rateLimitCountsDownOnStart` |
+| SEC-6 | Installation check touches settings it did not make | the smoke phase of `container-package.sh` (the user's settings stay untouched) |
+| SEC-7 | Device scan starts without a choice | `guismoketest::deviceScanOnOpeningCanBeSwitchedOff` |
+| SEC-8 | nl80211 messages and lost events | `nl80211parsetest::messageThatIsTooShortHasNoAttributes`, `guismoketest::lostEventsAreReported` |
+| COR-1, COR-2 | Time Graph of one place saved in the survey of another | `guismoketest::timeGraphStaysWithItsSurvey`, `timeGraphComesBackWithTheSurvey` |
+| COR-3 | Floor plan that can be saved but not opened | `surveytest::largeFloorPlanIsScaledDown` |
+| COR-4 | Network list after a duplicate BSSID | `guismoketest::networkModelSurvivesDuplicates` |
+| COR-5 | Del removes a point on another page | `guismoketest::deleteOnlyWorksOnTheSurveyPage` |
+| COR-6 | Event list grows without a limit | `guismoketest::eventListIsBounded` |
+| COR-7 | Notifications handled inside libnl | `nl80211parsetest::notificationsStayInOrder` |
+| COR-8 | Smaller items | `guismoketest::heatmapExportReplacesTheFileAsAWhole`, `damagedFloorPlanKeepsTheOriginalFile`, `unpluggedAdapterDropsTheMeasurement`, `cancelledOpenDoesNotAskAboutChanges`, `ieparsertest::csvFields` |
+| REL-1 | Windows installer empties the chosen folder | `test_release.py::test_installer_leaves_other_files_alone`, installer checks in `windows-package.sh` |
+| REL-2 | No proof of origin for a download | `test_release.py::test_candidates_of_main_are_attested`, `test_attested_files_are_the_release_files` |
+| REL-3 | Windows files bypass the release gate | `test_release.py::test_windows_goes_through_the_release_gate`, `test_windows_build_is_part_of_the_gate`, `test_windows_report_binds_the_files` |
+| REL-4 | Unpinned downloads in the build | `test_release.py::test_everything_a_build_downloads_is_pinned` |
+| REL-5 | Smaller items in the build scripts | `test_release.py::test_build_helpers_stay_in_their_own_place`, `test_release_bundle_contains_only_verified_candidates` |
+
 Later fixes that guard the same areas:
 
 | Subject | Test |

@@ -54,12 +54,15 @@ private:
     void readMdns();
     NetworkDevice &deviceFor(const QHostAddress &address);
     void update(NetworkDevice &device);
+    // Tells the view about answers, at most a few times per second.
+    void changedSoon();
 
     QString m_interface;
     QHostAddress m_ownAddress;
     QString m_ownMac;
     QHostAddress m_gateway;
     QList<QHostAddress> m_targets;
+    DeviceDiscovery::ReplyFilter m_filter;
     qsizetype m_next = 0;
     bool m_running = false;
     QDateTime m_lastScan;
@@ -72,6 +75,7 @@ private:
     QPointer<QUdpSocket> m_multicast;
     QTimer m_batchTimer;
     QTimer m_stepTimer;
+    QTimer m_changedTimer;
     int m_batchIntervalMs = 30;
     int m_arpWaitMs = 2500;
     int m_mdnsWaitMs = 3000;

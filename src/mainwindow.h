@@ -66,6 +66,7 @@ public:
     ~MainWindow() override;
 
     bool openFile(const QString &path);
+    void openFloorPlan(const QString &path);
     // The made-up office of the screenshots, so a new user sees how it works.
     void openExample();
     bool isExample() const;
@@ -93,6 +94,7 @@ private:
 
     void populateInterfaces();
     void selectInterface(const WifiInterface &iface);
+    void dropMeasurement();
 
     // File handling
     void newSurvey();
@@ -113,6 +115,7 @@ private:
     void selectPoint(int id);
     // After New, Open or a new floor plan: no pending measurement, no selection.
     void resetSurveyState();
+    void updateDeleteAction();
     void updatePointDetails();
     void refreshHeatmap();
     void refreshPointList();
@@ -130,6 +133,8 @@ private:
     void refreshDiagnostics();
     void refreshChannels();
     void refreshTimeGraph();
+    // For another survey: an empty graph that measures live.
+    void restartTimeGraph();
     void updateLiveScan();
     bool speedTestRunning() const;
 
@@ -167,6 +172,9 @@ private:
     QTimer *m_autoScanTimer = nullptr;
     // Signal over time
     SignalHistory m_history;
+    // The Time Graph shows the hour that was saved with the survey, until
+    // Resume. Nothing that is measured now goes into it.
+    bool m_savedGraphShown = false;
     QWidget *m_timePage = nullptr;
     TimeGraph *m_timeGraph = nullptr;
     SpeedTestView *m_speedTestView = nullptr;
@@ -178,6 +186,7 @@ private:
     bool m_timeBandChosen = false;
     QTimer *m_liveScanTimer = nullptr; // scans while the time graph is shown
     QTimer m_interfaceRefresh;
+    QTimer m_eventScroll;
     QList<QDockWidget *> m_hiddenDocks;
     bool m_surveyDocksRestored = false;
     QDockWidget *m_heatmapDock = nullptr;

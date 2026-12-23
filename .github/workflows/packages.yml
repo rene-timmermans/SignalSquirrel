@@ -45,6 +45,9 @@ jobs:
           path: dist/${{ matrix.target }}/
           if-no-files-found: error
           retention-days: 30
+  windows:
+    needs: release-gate-tests
+    uses: ./.github/workflows/windows.yml
   source-quality:
     needs: release-gate-tests
     runs-on: ubuntu-24.04
@@ -58,7 +61,7 @@ jobs:
           mkdir -p dist/quality
           podman run --rm -v "$PWD:/source" -w /source \
             -e QUALITY_OUTPUT_DIR=/source/dist/quality -e QUALITY_JOBS=2 \
-            docker.io/library/archlinux:latest bash -euo pipefail -c '
+            "$(python3 scripts/release.py image arch)" bash -euo pipefail -c '
               bash scripts/container-package.sh prepare arch arch > dist/quality/prepare.log 2>&1
               pacman -S --noconfirm --needed base-devel cmake ninja extra-cmake-modules gettext git clang clazy cppcheck \
                 qt6-base libnl networkmanager-qt kxmlgui kconfigwidgets kiconthemes kcrash ki18n > dist/quality/dependencies.log 2>&1
@@ -71,3 +74,31 @@ jobs:
           path: dist/quality/
           if-no-files-found: error
           retention-days: 30
+  attest:
+    # Signed proof, by GitHub and without a key of our own, that the installers
+    # come from this workflow and commit. Only for candidates of main.
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    needs: [package, windows, source-quality]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      id-token: write
+      attestations: write
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          pattern: candidate-*
+          path: candidates
+      - name: Verify the candidates and list their checksums
+        run: |
+          mkdir dist
+          for target in arch manjaro steamos debian ubuntu fedora windows quality; do
+            mv "candidates/candidate-$target" "dist/$target"
+          done
+          python3 scripts/release.py subjects --dist dist > subjects.txt
+          cat subjects.txt
+      - uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
+        with:
+          subject-checksums: subjects.txt

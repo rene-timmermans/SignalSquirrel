@@ -56,14 +56,18 @@ void NetworkModel::setResults(const QList<BssInfo> &results)
     QHash<QString, qsizetype> incoming;
     incoming.reserve(results.size());
     for (qsizetype i = 0; i < results.size(); ++i) {
-        if (incoming.contains(results[i].bssid)) {
-            // Not keyed uniquely: fall back to a full reset.
-            beginResetModel();
-            m_results = results;
-            endResetModel();
-            return;
-        }
         incoming.insert(results[i].bssid, i);
+    }
+    // The kernel lists an access point that changed channel twice for a while.
+    // Rows are then not keyed uniquely, now or in the previous results: fall
+    // back to a full reset.
+    const bool duplicates = incoming.size() != results.size();
+    if (duplicates || m_hasDuplicates) {
+        beginResetModel();
+        m_results = results;
+        m_hasDuplicates = duplicates;
+        endResetModel();
+        return;
     }
 
     // Rows that are gone, removed from the bottom up so indexes stay valid.
@@ -75,8 +79,7 @@ void NetworkModel::setResults(const QList<BssInfo> &results)
         }
     }
 
-    // Rows that remain are updated; duplicates already present are not expected
-    // here because every row came from an earlier unique list.
+    // Rows that remain are updated.
     QSet<QString> present;
     present.reserve(m_results.size());
     for (qsizetype row = 0; row < m_results.size(); ++row) {

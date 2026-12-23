@@ -179,37 +179,54 @@ QList<Finding> Diagnostics::analyse(const QHash<QString, BssInfo> &catalogue,
 
     // Coverage and roaming overlap from survey points
     if (!points.isEmpty()) {
-        for (const auto &ssid : std::as_const(ssids)) {
-            Heatmap::Settings s;
-            s.ssid = ssid;
-            int seen = 0;
+        // Per point only the networks heard there, so the work grows with the
+        // number of samples and not with networks times points.
+        struct Coverage {
+            int heard = 0;
             int weak = 0;
-            int notHeard = 0;
             int noCandidate = 0;
-            for (const auto &p : points) {
-                if (p.samples.isEmpty()) {
-                    continue; // the scan found nothing at all: no information about this spot
+        };
+        QHash<QString, Coverage> coverage;
+        int seen = 0;
+        for (const auto &p : points) {
+            if (p.samples.isEmpty()) {
+                continue; // the scan found nothing at all: no information about this spot
+            }
+            ++seen;
+            QHash<QString, MeasurementPoint> heardHere;
+            for (const auto &sample : p.samples) {
+                if (!sample.ssid.isEmpty()) {
+                    heardHere[sample.ssid].samples << sample;
                 }
-                ++seen;
+            }
+            for (auto it = heardHere.cbegin(); it != heardHere.cend(); ++it) {
+                Heatmap::Settings s;
+                s.ssid = it.key();
                 s.metric = Heatmap::Metric::StrongestSignal;
-                const double best = Heatmap::valueAt(p, s);
+                const double best = Heatmap::valueAt(*it, s);
                 if (std::isnan(best)) {
-                    // The network was not received here: the weakest coverage there is.
-                    ++weak;
-                    ++notHeard;
                     continue;
                 }
+                Coverage &c = coverage[it.key()];
+                ++c.heard;
                 if (best < coverageThresholdDbm) {
-                    ++weak;
+                    ++c.weak;
                 }
                 s.metric = Heatmap::Metric::SecondSignal;
-                if (Heatmap::valueAt(p, s) < -75) {
-                    ++noCandidate;
+                if (Heatmap::valueAt(*it, s) < -75) {
+                    ++c.noCandidate;
                 }
             }
+        }
+        for (const auto &ssid : std::as_const(ssids)) {
             if (seen < 3) {
-                continue;
+                break;
             }
+            const Coverage c = coverage.value(ssid);
+            // Where the network was not received: the weakest coverage there is.
+            const int notHeard = seen - c.heard;
+            const int weak = c.weak + notHeard;
+            const int noCandidate = c.noCandidate;
             if (weak > 0) {
                 out << Finding{weak * 5 > seen ? Finding::Error : Finding::Warning,
                                ssid,

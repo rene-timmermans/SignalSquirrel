@@ -257,7 +257,9 @@ QList<BssInfo> bssList(const GUID &guid, const QString &associatedBssid, QString
         }
         info.associated = !associatedBssid.isEmpty() && info.bssid == associatedBssid;
         info.privacy = entry.usCapabilityInformation & (1 << 4);
-        if (entry.ulIeSize > 0) {
+        // The elements lie behind the entries, within the list as a whole.
+        const quint64 entryOffset = quint64(reinterpret_cast<const char *>(&entry) - reinterpret_cast<const char *>(list.get()));
+        if (entry.ulIeSize > 0 && entryOffset + entry.ulIeOffset + entry.ulIeSize <= list->dwTotalSize) {
             const auto *ies = reinterpret_cast<const char *>(&entry) + entry.ulIeOffset;
             parseInformationElements(QByteArray(ies, qsizetype(entry.ulIeSize)), info);
         }

@@ -4,6 +4,7 @@
 #include <KLocalizedString>
 
 #include <QNetworkInterface>
+#include <QRegularExpression>
 
 #include <algorithm>
 #include <chrono>
@@ -215,13 +216,21 @@ QString cleanSsid(const QString &ssid)
     return result;
 }
 
+bool isMacAddress(const QString &text)
+{
+    static const QRegularExpression pattern(QStringLiteral("\\A(?:[0-9a-f]{2}:){5}[0-9a-f]{2}\\z"));
+    return pattern.match(text).hasMatch();
+}
+
 QString csvField(const QString &value)
 {
     QString field = value;
     if (!field.isEmpty() && QStringView(u"=+-@\t\r").contains(field.front())) {
         field.prepend(u'\'');
     }
-    if (field.contains(u',') || field.contains(u'"') || field.contains(u'\n') || field.contains(u'\r')) {
+    static const QRegularExpression formulaInNextCell(QStringLiteral("([;\\t\\r\\n][\\s\"']*)(?=[=+\\-@])"));
+    field.replace(formulaInNextCell, QStringLiteral("\\1'"));
+    if (field.contains(u',') || field.contains(u';') || field.contains(u'"') || field.contains(u'\n') || field.contains(u'\r')) {
         field.replace(u'"', QStringLiteral("\"\""));
         field = u'"' + field + u'"';
     }

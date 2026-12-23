@@ -67,7 +67,7 @@
 <h2><a name="ch-survey">4. Site Survey: floor plan and measurements</a></h2>
 <h3><a name="ch-floorplan">4.1 The floor plan</a></h3>
 <ul>
-<li><b>Load Floor Plan</b> (Ctrl+Shift+I) accepts every common image format. The rotation stored in a photo is applied. The first plan also gives the survey its name.</li>
+<li><b>Load Floor Plan</b> (Ctrl+Shift+I) accepts every common image format. The rotation stored in a photo is applied. The first plan also gives the survey its name. An image of more than 50 megapixels is scaled down; a message says so.</li>
 <li>Loading another plan when there are already measurements asks for confirmation: the points keep their position in pixels and will no longer match the building.</li>
 <li><b>Zoom</b> with Ctrl and the mouse wheel, with Zoom In (Ctrl++) and Zoom Out (Ctrl+-), with <i>Fit to Page</i> or with <i>Zoom to Actual Size</i> (Ctrl+0).</li>
 <li><b>Move</b> the plan by dragging it while Measure Mode is off, or with the scroll bars.</li>
@@ -84,7 +84,7 @@
 <ul>
 <li>The upper list shows every point with its number, time and the value of the current heatmap metric. Click a point to select it on the plan.</li>
 <li>The lower list shows everything measured at the selected point, strongest first. The access point you were connected to is in <b>bold</b>.</li>
-<li>Delete the selected point with <b>Delete Measurement Point</b> (Del), or right-click a marker on the plan.</li>
+<li>Delete the selected point with <b>Delete Measurement Point</b> (Del), or right-click a marker on the plan. The command works while the Site Survey page is open.</li>
 <li>On the plan, markers have the colour of their value; grey means there is no value for the current choice. With <i>Show values at points</i> the number is printed next to each marker.</li>
 </ul>
 <h3><a name="ch-scanning">4.4 Scanning and the interface</a></h3>
@@ -149,7 +149,7 @@
 <p>The remarks cover, where they apply: the signal; the receive and send rate with Wi-Fi generation, MCS, spatial streams and width; a send rate far below the receive rate; a link narrower than the access point's channel or an older Wi-Fi generation than the access point supports; the percentage of retransmitted frames; channel utilisation and overlapping access points; a better band of the same network; DFS channels; the security; a stronger access point of the same network that your laptop has not switched to; and which of 802.11k, 802.11v and 802.11r this access point supports.</p>
 
 <h2><a name="ch-devices">8. Devices on your network</a></h2>
-<p>The Devices tab lists who else is on the network of the interface chosen in the toolbar: phones, laptops, printers, TVs, cameras and so on, with their IP address, manufacturer and type. The scan runs the first time you open the tab and again when you press <b>Scan Again</b>; the header shows how many devices were found and when.</p>
+<p>The Devices tab lists who else is on the network of the interface chosen in the toolbar: phones, laptops, printers, TVs, cameras and so on, with their IP address, manufacturer and type. The scan runs the first time you open the tab and again when you press <b>Scan Again</b>; the header shows how many devices were found and when. The scan sends a packet to every address in the network. Switch off <b>Scan when opened</b> in the header for networks where that is not wanted; the page then scans only when you press the button. The choice is remembered.</p>
 <p>How devices are found, without administrator rights:</p>
 <ul>
 <li>SignalSquirrel sends a NetBIOS name query to every address of the subnet (at most 1024 addresses around your own). To deliver it, your laptop first asks for the MAC address with ARP, and every device answers ARP, even behind a firewall. Windows computers also answer the query with their name.</li>
@@ -201,8 +201,8 @@
 <li><b>Band</b>: 2.4, 5 or 6 GHz, with the number of access points seen per band. Until you choose, the band of your current connection is shown.</li>
 <li><b>Time span</b>: 1, 5 or 15 minutes, or an hour. SignalSquirrel keeps an hour of history.</li>
 <li><b>Show hidden networks</b>: also draws networks without a name.</li>
-<li><b>Pause</b>: stops scanning and freezes the graph so you can look at it. <b>Resume</b> continues; points from scans made in the meantime (for example with <i>Scan Continuously</i>) are kept.</li>
-<li><b>Clear</b>: starts the graph over.</li>
+<li><b>Pause</b>: stops scanning and freezes the graph so you can look at it. <b>Resume</b> continues; points from scans made in the meantime (for example with <i>Scan Continuously</i>) are kept. For the hour saved with a survey, <b>Resume</b> starts a new, empty graph.</li>
+<li><b>Clear</b>: starts the graph over and also removes the hour saved with the survey, once you save it.</li>
 </ul>
 <p>How to read it:</p>
 <ul>
@@ -218,7 +218,7 @@
 <h2><a name="ch-speedtest">11. Speed Test</a></h2>
 <p>Measures download, upload and ping of the connection you are using, and keeps the results together with the Wi-Fi connection they were measured on. The test only runs when you click <b>Start Test</b>; <b>Stop</b> ends it.</p>
 <ul>
-<li><b>Server</b>: <i>Cloudflare (internet)</i> measures your internet connection against the nearest Cloudflare server (speed.cloudflare.com). Cloudflare sees your IP address, as with any website. <i>Own LibreSpeed server</i> uses a <a href="https://github.com/librespeed/speedtest">LibreSpeed</a> server you run yourself; enter the address of its web page. A server on your own network measures only the Wi-Fi link, without the internet connection in between.</li>
+<li><b>Server</b>: <i>Cloudflare (internet)</i> measures your internet connection against the nearest Cloudflare server (speed.cloudflare.com). Cloudflare sees your IP address, as with any website. <i>Own LibreSpeed server</i> uses a <a href="https://github.com/librespeed/speedtest">LibreSpeed</a> server you run yourself; enter the address of its web page. A server on your own network measures only the Wi-Fi link, without the internet connection in between. An address with a user name and password works, but is kept unprotected in the settings file; the page warns about that.</li>
 <li><b>How it measures</b>: first ten small requests for the ping (the median) and the jitter (the average difference between consecutive pings). The time the server says it spent on a request is subtracted. Then ten seconds of download and ten seconds of upload over four connections at once. The first two seconds, or the first fifth of the data limit (see below) if that comes sooner, do not count, while the connection speeds up.</li>
 <li><b>Too many tests</b>: Cloudflare limits how much one address can test; after about 5 GB in an hour it refuses for up to an hour. The test then fails with HTTP status 429, and <b>Start Test</b> counts down the time the server asks to wait (5 minutes when it does not say, at most 2 hours). Until then you cannot test that server, also not after a restart; another server can be tested meanwhile. From five Cloudflare tests in the last hour the page warns in bold. SignalSquirrel sends no cookies, so a new test is not linked to the previous one.</li>
 <li><b>No scans during the test</b>: a scan briefly takes the adapter off its channel and would make the result lower. <i>Scan Continuously</i> and the Time Graph pause while the test runs and continue afterwards.</li>
@@ -286,7 +286,7 @@
 <li>A survey is saved as a <b>.ssq</b> file: the floor plan, every measurement point and the details of every access point seen. Double-clicking a .ssq file opens it in SignalSquirrel.</li>
 <li>Surveys from older versions are converted when opened. A file saved by a newer version is refused, so nothing gets lost.</li>
 <li>When you close, start a new survey or open another one with unsaved changes, SignalSquirrel asks whether to save them.</li>
-<li>Saving also stores the last hour of the <a href="#ch-timegraph">Time Graph</a>. When you open the survey later, the Time Graph shows that hour, paused, ending at the right edge. A message at the top says so; its <b>Resume</b> button opens the Time Graph and continues with live measurements, as does <i>Resume</i> on the Time Graph page. A new Time Graph alone does not count as an unsaved change.</li>
+<li>Saving also stores the last hour of the <a href="#ch-timegraph">Time Graph</a>. When you open the survey later, the Time Graph shows that hour, paused, ending at the right edge. A message at the top says so; its <b>Resume</b> button opens the Time Graph and continues with live measurements, as does <i>Resume</i> on the Time Graph page. The saved hour and new measurements never mix: until you resume, scans are not added and saving again keeps the hour as it was; after <b>Resume</b> the graph starts empty and the next save stores the new one. <i>New</i>, opening another survey and loading the first floor plan also start with an empty graph, so signals of one place do not end up in the survey of another. A new Time Graph alone does not count as an unsaved change.</li>
 <li><b>Export Heatmap as Image</b>: a PNG of the floor plan with the heatmap, the markers and a legend in the bottom right corner, exactly as currently shown.</li>
 <li><b>Export Measurements as CSV</b>: one row per access point per measurement point, with the columns point, x, y (in floor plan pixels), time, ssid, bssid, frequency_mhz, channel, signal_dbm and associated.</li>
 <li><b>Export Roaming Log as CSV</b>: one row per roam, with time, from_bssid, to_bssid, auth_algorithm, duration_ms, authorized_ms, signal_before_dbm, signal_after_dbm, success, hard_roam, status, reason and note.</li>

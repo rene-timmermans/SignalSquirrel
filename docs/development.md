@@ -68,9 +68,10 @@ scripts/windows-package.sh dist
 builds with warnings as errors, runs the unit and GUI tests, deploys every DLL, plugin, icon and catalog
 next to the program (`packaging/windows/deploy.py`), runs `--check-installation` in English and Dutch with
 only Windows on the PATH, and makes the installer (Inno Setup, `packaging/windows/signalsquirrel.iss`) and
-a portable zip. The installer is installed silently, checked again and uninstalled. The `Windows` workflow
-does this on every push and pull request; started by hand with a release tag, it attaches the installer,
-the zip and `SHA256SUMS-windows` to that release.
+a portable zip. The installer is installed silently, checked again and uninstalled. It also
+checks that an update keeps files of the user and that a folder with other files is refused, so the script
+does not run on a computer where SignalSquirrel is installed. The `Package compatibility` workflow does
+this on every push to main and every pull request; the files go through the release gate with the Linux packages.
 
 What Windows does not report: MCS, spatial streams and channel width of the link (the Analysis tab
 describes the speed without a link maximum), the authentication method of a roam, beacon loss and

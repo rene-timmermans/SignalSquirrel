@@ -19,6 +19,7 @@
 #include <QTabWidget>
 #include <QTemporaryDir>
 #include <QTimer>
+#include <QUrl>
 
 #include <cstdio>
 
@@ -97,7 +98,7 @@ int checkInstalledApplication(QApplication &app)
                                       qPrintable(Language::current()),
                                       qPrintable(rememberedInterface),
                                       kind->currentData().toInt(),
-                                      qPrintable(url->text()),
+                                      qPrintable(QUrl(url->text()).toString(QUrl::RemoveUserInfo)),
                                       static_cast<long long>(speed->history().size())));
         static_cast<void>(std::fflush(stdout));
     }

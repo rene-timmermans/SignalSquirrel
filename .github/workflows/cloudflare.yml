@@ -21,7 +21,7 @@ jobs:
       - name: One short measurement against Cloudflare
         run: |
           podman run --rm -v "$PWD:/source" -w /source \
-            docker.io/library/archlinux:latest bash -euo pipefail -c '
+            "$(python3 scripts/release.py image arch)" bash -euo pipefail -c '
               bash scripts/container-package.sh prepare arch arch > /dev/null
               pacman -S --noconfirm --needed base-devel cmake ninja extra-cmake-modules gettext git \
                 qt6-base libnl networkmanager-qt kxmlgui kconfigwidgets kiconthemes kcrash ki18n > /dev/null

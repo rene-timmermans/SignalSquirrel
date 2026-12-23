@@ -58,6 +58,19 @@ class ReleaseGateTest(unittest.TestCase):
                        steps={name: 'passed' for name in release.REQUIRED_QUALITY},
                        files={p.name: release.digest(p) for p in quality_folder.iterdir()})
         release.write_json(quality_folder / 'quality.json', quality)
+        windows = self.dist / 'windows'
+        windows.mkdir()
+        self.windows_packages = release.windows_packages('0.4.0')
+        for name in self.windows_packages:
+            (windows / name).write_text('windows ' + name)
+        (windows / 'tests.xml').write_text('<testsuite>' + ''.join(
+            f'<testcase name="{name}"/>' for name in release.WINDOWS_TESTS) + '</testsuite>')
+        for name in ('tests.log', 'build-versions.txt', 'setup.log'):
+            (windows / name).write_text('windows evidence')
+        files = {p.name: release.digest(p) for p in windows.iterdir()}
+        release.write_json(windows / 'report.json', dict(
+            schema=1, target='windows', status='passed', version='0.4.0', commit='a' * 40, dirty=False,
+            packages={name: files[name] for name in self.windows_packages}, files=files))
         for target in self.matrix['acceptance']['automated_gui_targets']:
             folder = self.dist / target
             asset = self.matrix['acceptance']['previous_assets'][target]
@@ -112,6 +125,56 @@ class ReleaseGateTest(unittest.TestCase):
 
     def test_complete_release_passes(self):
         self.assertEqual(len(self.verify()), 6)
+
+    def test_windows_build_is_part_of_the_gate(self):
+        path = self.dist / 'windows/report.json'
+        good = release.read_json(path)
+        for key, value, message in (('dirty', True, 'clean tree'), ('commit', 'b' * 40, 'another version or commit'),
+                                    ('version', '0.3.0', 'another version or commit'), ('status', 'failed', 'passing'),
+                                    ('packages', {}, 'release files')):
+            release.write_json(path, {**good, key: value})
+            with self.assertRaisesRegex(ValueError, message):
+                release.verify_ci(self.dist)
+        release.write_json(path, good)
+        setup = self.dist / 'windows' / self.windows_packages[0]
+        original = setup.read_text()
+        setup.write_text('replaced after the tests')
+        with self.assertRaisesRegex(ValueError, 'checksum'):
+            release.verify_ci(self.dist)
+        setup.write_text(original)
+        release.verify_ci(self.dist)
+        path.unlink()
+        with self.assertRaises(OSError):
+            release.verify_ci(self.dist)
+
+    def test_windows_report_binds_the_files(self):
+        import argparse
+        import shutil
+        from unittest.mock import patch
+        version = re.search(r'VERSION ([0-9.]+)', (release.ROOT / 'CMakeLists.txt').read_text().split('project(signalsquirrel')[1])[1]
+        shutil.rmtree(self.dist / 'windows')
+        folder = self.dist / 'windows'
+        folder.mkdir()
+        for name in (*release.windows_packages(version), 'tests.log', 'build-versions.txt', 'setup.log'):
+            (folder / name).write_text(name)
+        (folder / 'tests.xml').write_text('<testsuite>' + ''.join(
+            f'<testcase name="{name}"/>' for name in release.WINDOWS_TESTS) + '</testsuite>')
+        with patch.object(release, 'capture', side_effect=['a' * 40, '']):
+            release.windows_report(argparse.Namespace(dist=str(self.dist)))
+        release.verify_windows(self.dist, version, 'a' * 40)
+
+    def test_attested_files_are_the_release_files(self):
+        import argparse
+        import contextlib
+        import io
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out):
+            release.subjects(argparse.Namespace(dist=str(self.dist)))
+        names = [line.split('  ')[1] for line in out.getvalue().splitlines()]
+        self.assertEqual(len(names), 9)  # six packages, two Windows files, the source
+        self.assertTrue(set(self.windows_packages) < set(names))
+        # The previous release in the evidence is not ours to attest again.
+        self.assertNotIn(self.matrix['acceptance']['previous_assets']['debian'], names)
 
     def test_uncommitted_source_is_blocked(self):
         self.edit_report('arch', 'dirty', True)
@@ -436,9 +499,20 @@ class ReleaseGateTest(unittest.TestCase):
             report['files'][new] = report['files'].pop(old)
             report['package'] = new
             release.write_json(folder / 'report.json', report)
+        # Something the tester left next to the receipts stays private.
+        (self.evidence / 'arch/notes.txt').write_text('private')
+        (self.evidence / 'photo.jpg').write_text('private')
         release.prepare(argparse.Namespace(dist=str(self.dist), evidence=str(self.evidence), output=str(output)))
         self.assertEqual(len(list(output.glob('*.pkg'))), 6)
-        self.assertTrue((output / 'SHA256SUMS').exists())
+        sums = (output / 'SHA256SUMS').read_text()
+        for name in self.windows_packages:
+            self.assertTrue((output / name).exists())
+            self.assertIn(name, sums)
+        import zipfile
+        with zipfile.ZipFile(output / 'release-evidence.zip') as archive:
+            desktop = sorted(name for name in archive.namelist() if name.startswith('desktop/'))
+            self.assertIn('build/windows/tests.xml', archive.namelist())
+        self.assertEqual(desktop, ['desktop/arch/acceptance.json', 'desktop/steamos/acceptance.json'])
 
 
 class WorkflowConfigurationTest(unittest.TestCase):
@@ -466,6 +540,68 @@ class WorkflowConfigurationTest(unittest.TestCase):
             if ref.startswith('./'):
                 continue
             self.assertRegex(ref, r'@[0-9a-f]{40}$', f'{name}: {ref} is not pinned to a commit')
+
+    def test_everything_a_build_downloads_is_pinned(self):
+        for target, config in release.read_json(release.ROOT / 'packaging/platforms.json')['targets'].items():
+            self.assertRegex(config['image'], r'^docker\.io/[^@:]+@sha256:[0-9a-f]{64}$', target)
+            self.assertTrue(config['image_tag'], target)
+        for path in [*self.WORKFLOWS.glob('*.yml'), *(release.ROOT / 'scripts').rglob('*.sh')]:
+            self.assertNotRegex(path.read_text(), r'docker\.io/\S+:(latest|\d)', f'{path}: image by tag')
+        windows = self.workflow('windows.yml')
+        self.assertNotIn('choco', windows)
+        self.assertRegex(windows, r'INNO_SHA256: [0-9a-f]{64}\n')
+        script = (release.ROOT / 'scripts/windows-package.sh').read_text()
+        self.assertRegex(script, r'hwdata/[0-9a-f]{40}/oui\.txt')
+        self.assertIn('sha256sum --check', script)
+
+    def test_windows_goes_through_the_release_gate(self):
+        windows = self.workflow('windows.yml')
+        self.assertIn('workflow_call:', windows)
+        self.assertNotIn('contents: write', windows)
+        self.assertNotIn('gh release', windows)
+        self.assertIn('uses: ./.github/workflows/windows.yml', self.workflow('packages.yml'))
+        for name in ('packages.yml', 'draft.yml', 'publish.yml'):
+            self.assertIn('ubuntu fedora windows quality; do', self.workflow(name))
+
+    def test_candidates_of_main_are_attested(self):
+        job = self.workflow('packages.yml').split('\n  attest:\n')[1]
+        self.assertIn("if: github.event_name == 'push' && github.ref == 'refs/heads/main'", job)
+        self.assertIn('needs: [package, windows, source-quality]', job)
+        self.assertIn('scripts/release.py subjects', job)
+        self.assertIn('actions/attest-build-provenance@', job)
+
+    def test_installer_leaves_other_files_alone(self):
+        text = (release.ROOT / 'packaging/windows/signalsquirrel.iss').read_text()
+        section = text.split('[InstallDelete]')[1].split('[Files]')[0]
+        names = re.findall(r'^Type: \w+; Name: "\{app\}\\([^"]*)"', section, re.MULTILINE)
+        self.assertNotIn('*', names)
+        # Every folder deploy.py fills is replaced on an update.
+        deploy = (release.ROOT / 'packaging/windows/deploy.py').read_text()
+        plugins = re.findall(r'^    "([a-z0-9]+)/', deploy, re.MULTILINE)
+        self.assertGreater(len(plugins), 8)
+        self.assertEqual(set(plugins) - set(names), set())
+        code = text.split('[Code]')[1]
+        self.assertRegex(code, r"function PrepareToInstall[\s\S]*?IsForeignFolder\(ExpandConstant\('\{app\}'\)\)")
+        self.assertIn('Check: SurveyTypeIsFree', text)
+        self.assertNotRegex(text, r'Subkey: "Software\\Classes\\\.ssq";.*uninsdeletevalue')
+        script = (release.ROOT / 'scripts/windows-package.sh').read_text()
+        self.assertIn('the installer accepted a folder with other files', script)
+        self.assertIn('the update removed a file of the user', script)
+
+    def test_build_helpers_stay_in_their_own_place(self):
+        read = lambda name: (release.ROOT / name).read_text()
+        # RPM test results do not go to fixed names in /tmp.
+        self.assertNotIn('/tmp/', read('packaging/fedora/signalsquirrel.spec'))
+        # The checksum really is in the PKGBUILD that is built.
+        self.assertIn('grep -qx "sha256sums=(\'$sum\')" /build/PKGBUILD', read('scripts/container-package.sh'))
+        # A published receipt does not name the login of the tester.
+        self.assertNotIn('getuser', read('scripts/acceptance/record-user.py'))
+        # The integration tests reconfigure the network: only inside their VM.
+        self.assertIn('ssq_itest_guest=1', read('itests/run.sh'))
+        result = subprocess.run(['bash', str(release.ROOT / 'itests/guest.sh'), '/nonexistent', '/nonexistent'],
+                                capture_output=True, text=True)
+        self.assertEqual(result.returncode, 2)
+        self.assertIn('inside the test VM', result.stderr)
 
     def test_every_shell_script_is_syntax_checked(self):
         # C3: `bash -n a b` only checks a; the workflow checks each script on its own.

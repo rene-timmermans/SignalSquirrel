@@ -184,6 +184,8 @@ build)
         mv /build/source.tar.gz "/build/signalsquirrel-$VERSION.tar.gz"
         sum=$(sha256sum "/build/signalsquirrel-$VERSION.tar.gz" | cut -d' ' -f1)
         sed -i "s/sha256sums=('SKIP')/sha256sums=('$sum')/" /build/PKGBUILD
+        # A PKGBUILD laid out differently would silently keep SKIP.
+        grep -qx "sha256sums=('$sum')" /build/PKGBUILD
         chown -R builder:builder /build
         cd /build
         sudo -u builder --preserve-env=CMAKE_BUILD_PARALLEL_LEVEL makepkg --noconfirm --cleanbuild
@@ -216,12 +218,12 @@ build)
         cp /work/source.tar.gz ~/rpmbuild/SOURCES/"signalsquirrel-$VERSION.tar.gz"
         cp /release/packaging/fedora/signalsquirrel.spec ~/rpmbuild/SPECS/
         dnf -y builddep ~/rpmbuild/SPECS/signalsquirrel.spec
-        rpmbuild -bb ~/rpmbuild/SPECS/signalsquirrel.spec
+        mkdir -p /build/evidence
+        rpmbuild -bb --define 'test_evidence_dir /build/evidence' ~/rpmbuild/SPECS/signalsquirrel.spec
         cp ~/rpmbuild/RPMS/*/signalsquirrel-*.rpm /work/out/
         # Modern RPM removes the build tree after %check. The spec exports the
         # test evidence before that cleanup, rather than rerunning deleted tests.
-        cp "/tmp/signalsquirrel-$VERSION-tests.xml" /work/tests.xml
-        cp "/tmp/signalsquirrel-$VERSION-tests.log" /work/tests.log
+        cp /build/evidence/tests.xml /build/evidence/tests.log /work/
         ;;
     esac
     # The package check already runs ctest. Preserve its machine-readable result
@@ -249,10 +251,16 @@ smoke)
     ldd /usr/bin/signalsquirrel > /work/ldd.txt 2>&1
     if grep -E 'not found|version .* not found' /work/ldd.txt; then exit 1; fi
     export XDG_CONFIG_HOME=/tmp/ssq-config XDG_CACHE_HOME=/tmp/ssq-cache XDG_DATA_HOME=/tmp/ssq-data
+    export XDG_STATE_HOME=/tmp/ssq-state
     /usr/bin/signalsquirrel --version
     for language in en_US nl; do
         SSQ_CHECK_LANGUAGE=$language timeout 30 /usr/bin/signalsquirrel --check-installation
     done
+    # The check works on settings of its own and leaves those of the user alone.
+    if [[ -e $XDG_CONFIG_HOME/signalsquirrelrc || -e $XDG_STATE_HOME/signalsquirrelstaterc ]]; then
+        echo 'the installation check wrote to the settings of the user' >&2
+        exit 1
+    fi
     # Confirm the normal entry point stays alive too.
     rc=0
     timeout 5 /usr/bin/signalsquirrel > /work/startup.log 2>&1 || rc=$?

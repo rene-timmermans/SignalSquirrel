@@ -57,7 +57,9 @@ packaging scripts and signing key inputs. All platforms must share its checksum,
 Git commit and matrix checksum. Dirty development builds are permitted for tests
 but rejected for publication. Commit the reviewed changes before a release build.
 
-The GitHub `Package compatibility` workflow runs the six builds separately.
+The GitHub `Package compatibility` workflow runs the six builds separately, and the Windows
+build through `.github/workflows/windows.yml`. The Windows installer and zip are candidates like
+the others: `report.json` binds them to the commit, and the gate refuses a release without them.
 A separate mandatory quality job runs GCC and Clang with warnings as errors,
 plain and ASan/UBSan tests, clang-format, clang-tidy, clazy and cppcheck. Missing
 tools, skipped analyses and nonzero tool exit codes fail the gate. Full logs,
@@ -66,8 +68,17 @@ source checksum and commit must match the package builds. Keep its
 build installs the resulting package via the distribution's package manager,
 checks dynamic libraries, exercises the installed executable in English and
 Dutch, and verifies a normal startup. Required tests cannot be absent or skipped.
-Only the explicitly optional `DeviceDiscoveryTest::liveScan()` LAN-discovery probe
-is exempt; physical Wi-Fi remains part of the Steam Deck confirmation.
+Only two explicitly optional tests are exempt, because they reach real networks:
+`DeviceDiscoveryTest::liveScan()`, the LAN-discovery probe (physical Wi-Fi remains part of the
+Steam Deck confirmation), and `SpeedTestTest::cloudflareStillAnswers()`, which runs weekly in
+`.github/workflows/cloudflare.yml`.
+
+What a build downloads is pinned: the base images by digest in `packaging/platforms.json`
+(`image_tag` says which tag that was), Inno Setup in `.github/workflows/windows.yml` and the OUI list in
+`scripts/windows-package.sh` by SHA256. Refresh the images before a release with
+`python3 scripts/release.py pin-images`, and review and commit the difference. The packages that
+are installed on top come from the distributions, and on Windows from MSYS2; `build-versions.txt`
+of each candidate lists them.
 Arch package dependencies record the library package versions used at build time;
 Debian and RPM use their generated shared-library dependencies. A package that
 needs newer libraries must be rejected during dependency resolution.
@@ -161,7 +172,7 @@ For GitHub publication:
 
 1. A successful main-branch compatibility run automatically prepares a draft for
    its exact commit. The draft workflow verifies all automated evidence first.
-   It uploads the original six installers, source, CI evidence and candidate metadata;
+   It uploads the original six Linux installers, the Windows installer and zip, source, CI evidence and candidate metadata;
    it never publishes the release. A public release cannot be overwritten.
 2. Zip `desktop-evidence/` with only the `arch/` and `steamos/` receipt directories
    at the ZIP root and attach it as `desktop-acceptance.zip` to that draft.
@@ -170,10 +181,18 @@ For GitHub publication:
    source and checksums against the tag and the agreed automated/user reports, and promotes the
    draft only after the gate succeeds. Earlier draft assets are removed first, so
    untested files cannot accidentally remain in the public release.
-4. After publication, run the `Windows` workflow by hand with the same tag. It builds
-   that tag, runs the Windows tests and installation checks, and attaches the installer,
-   the portable zip and `SHA256SUMS-windows` to the release. Run it after step 3:
-   publication removes draft assets that are not part of the Linux gate.
-5. Main requires all eight compatibility/quality checks and an up-to-date PR.
+4. Main requires all eight compatibility/quality checks and an up-to-date PR.
    Keep repository and release permissions limited; administrators with control of
    protection settings can change these rules.
+
+## Where a file came from
+
+On main, the workflow has GitHub attest the verified installers and source archive: a signed statement
+that they were built by this workflow from that commit. Anyone can check a download with
+
+```sh
+gh attestation verify signalsquirrel-<version>-windows-x64-setup.exe --repo rene-timmermans/SignalSquirrel
+```
+
+`SHA256SUMS` only shows that a download is complete; it comes from the same place as the files. The
+Windows installer has no Authenticode signature, so Windows shows an unknown publisher.

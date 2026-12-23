@@ -82,10 +82,11 @@ private Q_SLOTS:
                         {QStringLiteral("band"), QStringLiteral("2.4")},
                         {QStringLiteral("points"), QJsonArray{5000, -50, -4000000, -50, -2000, 1e300, -3000, -70, -3000, -71, -4000, -72, -1000, -73, 0}}});
         for (int i = 0; i < 1000; ++i) {
-            series.append(QJsonObject{{QStringLiteral("bssid"), QStringLiteral("x%1").arg(i)},
-                                      {QStringLiteral("channel"), 1},
-                                      {QStringLiteral("band"), QStringLiteral("2.4")},
-                                      {QStringLiteral("points"), QJsonArray{0, -80}}});
+            series.append(QJsonObject{
+                {QStringLiteral("bssid"), QStringLiteral("02:00:00:01:%1:%2").arg(i >> 8, 2, 16, QLatin1Char('0')).arg(i & 0xff, 2, 16, QLatin1Char('0'))},
+                {QStringLiteral("channel"), 1},
+                {QStringLiteral("band"), QStringLiteral("2.4")},
+                {QStringLiteral("points"), QJsonArray{0, -80}}});
         }
         QJsonObject root = QJsonDocument::fromJson(plain.saveToData()).object();
         root[QStringLiteral("timeGraph")] = QJsonObject{{QStringLiteral("end"), QStringLiteral("garbage")}, {QStringLiteral("series"), series}};
@@ -310,15 +311,15 @@ private Q_SLOTS:
         // Version 1 stored the MDID as a little endian integer: octets a1 b2 were 0xb2a1.
         Survey survey;
         QString error;
-        const QByteArray json = R"({"format":"signalsquirrel","version":1,"catalogue":[{"bssid":"a","ssid":"s","freq":5180,
+        const QByteArray json = R"({"format":"signalsquirrel","version":1,"catalogue":[{"bssid":"02:00:00:00:00:0a","ssid":"s","freq":5180,
             "mdie":true,"mobilityDomain":45729,"akms":["FT-PSK"]}]})";
         QVERIFY(survey.loadFromData(json, &error));
-        QCOMPARE(survey.catalogue().value(QStringLiteral("a")).mobilityDomain, 0xa1b2);
+        QCOMPARE(survey.catalogue().value(QStringLiteral("02:00:00:00:00:0a")).mobilityDomain, 0xa1b2);
         QCOMPARE(mobilityDomainText(0xa1b2), QStringLiteral("a1b2"));
         // Saved as version 2 and loaded unchanged.
         Survey again;
         QVERIFY(again.loadFromData(survey.saveToData(), &error));
-        QCOMPARE(again.catalogue().value(QStringLiteral("a")).mobilityDomain, 0xa1b2);
+        QCOMPARE(again.catalogue().value(QStringLiteral("02:00:00:00:00:0a")).mobilityDomain, 0xa1b2);
     }
 
     void implausibleValuesAreRejected()
@@ -328,10 +329,10 @@ private Q_SLOTS:
         QString error;
         const QByteArray json = R"({"format":"signalsquirrel","version":2,"scale":-5,"points":[
             {"id":1,"x":10,"y":10,"linkSignal":1e30,"linkTxBitrate":-3,
-             "samples":[{"bssid":"a","ssid":"s","freq":2412,"signal":-1e30},{"bssid":"b","ssid":"s","freq":2412,"signal":-60}]},
+             "samples":[{"bssid":"02:00:00:00:00:0a","ssid":"s","freq":2412,"signal":-1e30},{"bssid":"02:00:00:00:00:0b","ssid":"s","freq":2412,"signal":-60}]},
             {"id":1,"x":20,"y":20,"samples":[]},
             {"id":3,"x":1e300,"y":0,"samples":[]}],
-            "catalogue":[{"bssid":"a","ssid":"s","freq":2412,"width":12345,"utilization":999}]})";
+            "catalogue":[{"bssid":"02:00:00:00:00:0a","ssid":"s","freq":2412,"width":12345,"utilization":999}]})";
         QVERIFY(survey.loadFromData(json, &error));
         QCOMPARE(survey.scale(), 0.0);
         // The point with an absurd position is dropped, the duplicate id is renumbered.
@@ -342,7 +343,7 @@ private Q_SLOTS:
         QCOMPARE(p.linkTxBitrateMbps, 0.0);
         QVERIFY(std::isnan(p.samples.at(0).signalDbm));
         QCOMPARE(p.samples.at(1).signalDbm, -60.0);
-        const BssInfo b = survey.catalogue().value(QStringLiteral("a"));
+        const BssInfo b = survey.catalogue().value(QStringLiteral("02:00:00:00:00:0a"));
         QCOMPARE(b.widthMhz, 20);
         QCOMPARE(b.channelUtilization, -1);
         QCOMPARE(boundedRound(1e30), 1000000);
@@ -375,12 +376,156 @@ private Q_SLOTS:
         QString error;
         const QByteArray json = R"({"format":"signalsquirrel","version":2,"points":[
             {"id":2147483647,"x":1,"y":1,"samples":[]},{"id":5,"x":2,"y":2,"samples":[]}],
-            "catalogue":[{"bssid":"a","ssid":"s","freq":2412,"center":2147483647},{"bssid":"b","ssid":"s","freq":5180,"center":5210}]})";
+            "catalogue":[{"bssid":"02:00:00:00:00:0a","ssid":"s","freq":2412,"center":2147483647},{"bssid":"02:00:00:00:00:0b","ssid":"s","freq":5180,"center":5210}]})";
         QVERIFY(survey.loadFromData(json, &error));
         QCOMPARE(survey.points().at(0).id, 6);
         QCOMPARE(survey.points().at(1).id, 5);
-        QCOMPARE(survey.catalogue().value(QStringLiteral("a")).centerFreqMhz, 0);
-        QCOMPARE(survey.catalogue().value(QStringLiteral("b")).centerFreqMhz, 5210);
+        QCOMPARE(survey.catalogue().value(QStringLiteral("02:00:00:00:00:0a")).centerFreqMhz, 0);
+        QCOMPARE(survey.catalogue().value(QStringLiteral("02:00:00:00:00:0b")).centerFreqMhz, 5210);
+    }
+
+    void textWhereABssidBelongsIsRefused()
+    {
+        // A file from someone else: tags or other text never reach a tooltip,
+        // list or export by way of the BSSID, AKM or 802.11 generation.
+        Survey survey;
+        QString error;
+        const QByteArray json = R"({"format":"signalsquirrel","version":2,"points":[
+            {"id":1,"x":1,"y":1,"linkBssid":"<b>x</b>","samples":[
+                {"bssid":"<img src=x>","ssid":"s","freq":2412,"signal":-50},
+                {"bssid":"02:00:00:00:00:01\n","ssid":"s","freq":2412,"signal":-50},
+                {"bssid":"02:00:00:00:00:AB","ssid":"s","freq":-5,"signal":-50}]}],
+            "catalogue":[{"bssid":"<h1>x</h1>","ssid":"s","freq":2412},
+                {"bssid":"02:00:00:00:00:AB","ssid":"s","freq":2147483647,"phy":"<i>ax</i>","stations":-7,"utilization":-3,
+                 "akms":["<u>SAE</u>","FT-SAE","00-0f-ac:99"]}],
+            "timeGraph":{"end":"2026-12-01T10:00:00Z","series":[
+                {"bssid":"<h1>big</h1>","ssid":"s","channel":1,"band":"2.4","points":[0,-50]},
+                {"bssid":"02:00:00:00:00:AB","ssid":"s","channel":1,"band":"2.4","points":[0,-50]}]}})";
+        QVERIFY2(survey.loadFromData(json, &error), qPrintable(error));
+        const QString good = QStringLiteral("02:00:00:00:00:ab");
+        const MeasurementPoint &p = survey.points().first();
+        QVERIFY(p.linkBssid.isEmpty());
+        QCOMPARE(p.samples.size(), 1);
+        QCOMPARE(p.samples.first().bssid, good);
+        QCOMPARE(p.samples.first().freqMhz, 0);
+        QCOMPARE(survey.catalogue().keys(), QStringList{good});
+        const BssInfo b = survey.catalogue().value(good);
+        QCOMPARE(b.freqMhz, 0);
+        QVERIFY(b.phy.isEmpty());
+        QCOMPARE(b.stationCount, -1);
+        QCOMPARE(b.channelUtilization, -1);
+        QCOMPARE(b.akms, QStringList{QStringLiteral("FT-SAE")});
+        QCOMPARE(survey.timeGraph().size(), 1);
+        QCOMPARE(survey.timeGraph().first().bssid, good);
+    }
+
+    void surveyThatIsTooLargeIsRefused()
+    {
+        const auto file = [](int points, int samples, int catalogue) {
+            const auto bssid = [](int i) {
+                return QStringLiteral("02:00:00:%1:%2:%3")
+                    .arg((i >> 16) & 0xff, 2, 16, QLatin1Char('0'))
+                    .arg((i >> 8) & 0xff, 2, 16, QLatin1Char('0'))
+                    .arg(i & 0xff, 2, 16, QLatin1Char('0'));
+            };
+            QJsonArray sampleList;
+            for (int i = 0; i < samples; ++i) {
+                sampleList.append(QJsonObject{{QStringLiteral("bssid"), bssid(i)}, {QStringLiteral("signal"), -50}});
+            }
+            QJsonArray pointList;
+            for (int i = 0; i < points; ++i) {
+                pointList.append(QJsonObject{{QStringLiteral("id"), i + 1},
+                                             {QStringLiteral("x"), 1},
+                                             {QStringLiteral("y"), 1},
+                                             {QStringLiteral("samples"), i == 0 ? sampleList : QJsonArray()}});
+            }
+            QJsonArray list;
+            for (int i = 0; i < catalogue; ++i) {
+                list.append(QJsonObject{{QStringLiteral("bssid"), bssid(i)}});
+            }
+            return QJsonDocument(QJsonObject{{QStringLiteral("format"), QStringLiteral("signalsquirrel")},
+                                             {QStringLiteral("version"), 2},
+                                             {QStringLiteral("points"), pointList},
+                                             {QStringLiteral("catalogue"), list}})
+                .toJson(QJsonDocument::Compact);
+        };
+        Survey survey;
+        QString error;
+        QVERIFY2(survey.loadFromData(file(Survey::MaxPoints, Survey::MaxSamplesPerPoint, Survey::MaxCatalogue), &error), qPrintable(error));
+        QCOMPARE(survey.points().size(), Survey::MaxPoints);
+        QCOMPARE(survey.points().first().samples.size(), Survey::MaxSamplesPerPoint);
+        QCOMPARE(survey.catalogue().size(), Survey::MaxCatalogue);
+
+        // Full: nothing is added that would make the file one that is refused.
+        QCOMPARE(survey.addPoint({1, 1}, {makeBss(QStringLiteral("02:00:01:00:00:01"), QStringLiteral("s"), -50)}, {}), -1);
+        QCOMPARE(survey.points().size(), Survey::MaxPoints);
+        survey.removePoint(1);
+        QList<BssInfo> flood;
+        for (int i = 0; i < Survey::MaxSamplesPerPoint + 10; ++i) {
+            flood << makeBss(QStringLiteral("02:00:02:00:%1:%2").arg(i >> 8, 2, 16, QLatin1Char('0')).arg(i & 0xff, 2, 16, QLatin1Char('0')),
+                             QStringLiteral("s"),
+                             -50);
+        }
+        const int id = survey.addPoint({1, 1}, flood, {});
+        QVERIFY(id > 0);
+        QCOMPARE(survey.point(id)->samples.size(), Survey::MaxSamplesPerPoint);
+        QCOMPARE(survey.catalogue().size(), Survey::MaxCatalogue);
+        Survey again;
+        QVERIFY2(again.loadFromData(survey.saveToData(), &error), qPrintable(error));
+
+        QVERIFY(!again.loadFromData(file(Survey::MaxPoints + 1, 0, 0), &error));
+        QVERIFY(error.contains(QStringLiteral("too large")));
+        QVERIFY(!again.loadFromData(file(1, Survey::MaxSamplesPerPoint + 1, 0), &error));
+        QVERIFY(!again.loadFromData(file(0, 0, Survey::MaxCatalogue + 1), &error));
+        QCOMPARE(again.points().size(), Survey::MaxPoints); // the open survey stays
+
+        // Refused by its size, before anything is read (a sparse file).
+        QTemporaryDir tmp;
+        QFile huge(tmp.filePath(QStringLiteral("huge.ssq")));
+        QVERIFY(huge.open(QIODevice::WriteOnly) && huge.resize(Survey::MaxFileBytes + 1));
+        huge.close();
+        error.clear();
+        QVERIFY(!again.load(huge.fileName(), &error));
+        QVERIFY2(error.contains(QStringLiteral("too large")), qPrintable(error));
+    }
+
+    void largeFloorPlanIsScaledDown()
+    {
+        // What is loaded must also open again after saving.
+        QTemporaryDir tmp;
+        QImage image(400, 100, QImage::Format_RGB32);
+        image.fill(Qt::white);
+        const QString path = tmp.filePath(QStringLiteral("plan.png"));
+        QVERIFY(image.save(path));
+        QSize original;
+        QString error;
+        QCOMPARE(Survey::readFloorPlan(path, &original, &error).size(), QSize(400, 100));
+        QVERIFY(!original.isValid());
+        const QImage scaled = Survey::readFloorPlan(path, &original, &error, 10000);
+        QCOMPARE(scaled.size(), QSize(200, 50));
+        QCOMPARE(original, QSize(400, 100));
+        QVERIFY(Survey::readFloorPlan(tmp.filePath(QStringLiteral("none.png")), &original, &error).isNull());
+        QVERIFY(!error.isEmpty());
+
+        // 60 megapixels, set directly: the survey itself holds the limit too.
+        QImage huge(10000, 6000, QImage::Format_Mono);
+        huge.fill(0);
+        Survey survey;
+        survey.setFloorPlan(huge);
+        const QSize size = survey.floorPlan().size();
+        QVERIFY(qint64(size.width()) * size.height() <= Survey::MaxFloorPlanPixels);
+        QVERIFY(std::abs(double(size.width()) / size.height() - 10.0 / 6.0) < 0.01);
+    }
+
+    void damagedFloorPlanIsReported()
+    {
+        Survey survey;
+        QString error;
+        QVERIFY(survey.loadFromData(R"({"format":"signalsquirrel","version":2,"floorPlan":"bm90IGFuIGltYWdl"})", &error));
+        QVERIFY(survey.floorPlan().isNull());
+        QVERIFY(survey.isFloorPlanDamaged());
+        QVERIFY(survey.loadFromData(R"({"format":"signalsquirrel","version":2})", &error));
+        QVERIFY(!survey.isFloorPlanDamaged());
     }
 
     void onlyRecentResultsAreUsable()
@@ -398,7 +543,7 @@ private Q_SLOTS:
         Survey survey;
         QString error;
         const QByteArray json = R"({"format":"signalsquirrel","version":1,"points":[{"id":3,"x":1,"y":2,"linkSignal":null,
-            "samples":[{"bssid":"a","ssid":"s","freq":2412,"signal":null}]}]})";
+            "samples":[{"bssid":"02:00:00:00:00:0a","ssid":"s","freq":2412,"signal":null}]}]})";
         QVERIFY(survey.loadFromData(json, &error));
         QVERIFY(std::isnan(survey.points().first().linkSignalDbm));
         QVERIFY(std::isnan(survey.points().first().samples.first().signalDbm));

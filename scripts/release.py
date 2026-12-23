@@ -16,6 +16,7 @@ import sys
 import tarfile
 import tempfile
 import time
+import urllib.request
 import uuid
 import xml.etree.ElementTree as ET
 import zipfile
@@ -29,6 +30,11 @@ REQUIRED_TESTS = ('ieparsertest', 'nl80211parsetest', 'surveytest', 'roamingtest
                   'devicediscoverytest', 'scannertest', 'signalhistorytest', 'speedtesttest', 'guismoketest', 'languagetest_nl_en_US',
                   'languagetest_en_US_nl_NL', 'languagetest_system_nl_NL',
                   'languagetest_system_en_US', 'languagetest_nl_C', 'translationstest', 'handbooktest')
+# The Windows build runs the same tests, without those that need Linux.
+WINDOWS_TESTS = tuple(name for name in REQUIRED_TESTS if name not in (
+    'nl80211parsetest', 'languagetest_system_nl_NL', 'languagetest_system_en_US',
+    'languagetest_nl_C', 'translationstest'))
+WINDOWS_EVIDENCE = ('tests.xml', 'tests.log', 'build-versions.txt', 'setup.log')
 GUI_CHECKS = ('mime_registration', 'desktop_entry_launch', 'survey_save',
               'file_association_launch', 'survey_reopen', 'unprivileged')
 USER_STEAMOS_CHECKS = ('menu_launch', 'wifi_scan', 'survey_roundtrip')
@@ -120,9 +126,9 @@ def archive_sources():
     return version, buf.getvalue()
 
 
-def check_tests(path):
+def check_tests(path, required=REQUIRED_TESTS):
     tests = list(ET.parse(path).getroot().iter('testcase'))
-    missing = set(REQUIRED_TESTS) - {test.attrib.get('name') for test in tests}
+    missing = set(required) - {test.attrib.get('name') for test in tests}
     if missing:
         raise ValueError(f'{path}: missing required tests: {sorted(missing)}')
     for test in tests:
@@ -236,6 +242,87 @@ def build(args):
     print('Candidates built. Release still requires desktop acceptance and verify.', flush=True)
 
 
+def windows_packages(version):
+    return (f'signalsquirrel-{version}-windows-x64-setup.exe', f'signalsquirrel-{version}-windows-x64.zip')
+
+
+def windows_report(args):
+    """Binds what scripts/windows-package.sh made to the commit. Runs after it,
+    outside MSYS2, so git is the one that made the checkout."""
+    folder = Path(args.dist).resolve() / 'windows'
+    version = re.search(r'project\(signalsquirrel VERSION ([0-9.]+)', (ROOT / 'CMakeLists.txt').read_text(encoding='utf-8'))[1]
+    check_tests(folder / 'tests.xml', WINDOWS_TESTS)
+    files = {p.name: digest(p) for p in folder.iterdir() if p.is_file() and p.name != 'report.json'}
+    write_json(folder / 'report.json', dict(
+        schema=1, target='windows', status='passed', version=version,
+        commit=capture('git', 'rev-parse', 'HEAD'), dirty=bool(capture('git', 'status', '--porcelain')),
+        packages={name: files[name] for name in windows_packages(version)}, files=files,
+        timestamp=dt.datetime.now(dt.timezone.utc).isoformat()))
+
+
+def verify_windows(dist, version, commit):
+    folder = dist / 'windows'
+    report = read_json(folder / 'report.json')
+    if report['schema'] != 1 or report['status'] != 'passed' or report['target'] != 'windows':
+        raise ValueError('windows: missing passing build and installation test')
+    if report['dirty']:
+        raise ValueError('windows: release must be built from a committed, clean tree')
+    if (report['version'], report['commit']) != (version, commit):
+        raise ValueError('windows: built from another version or commit')
+    bound_files(folder, report['files'])
+    if set(report['packages']) != set(windows_packages(version)):
+        raise ValueError('windows: unexpected or missing release files')
+    if any(report['files'].get(name) != checksum for name, checksum in report['packages'].items()):
+        raise ValueError('windows: package not bound to test evidence')
+    for required in WINDOWS_EVIDENCE:
+        if required not in report['files']:
+            raise ValueError(f'windows: missing {required}')
+    check_tests(folder / 'tests.xml', WINDOWS_TESTS)
+    check_test_log(folder / 'tests.log')
+    return report
+
+
+def release_packages(dist, reports):
+    """Every installer of a release, after verify_ci()."""
+    windows = read_json(dist / 'windows/report.json')
+    return ([dist / target / report['package'] for target, report in reports.items()]
+            + [dist / 'windows' / name for name in sorted(windows['packages'])])
+
+
+def subjects(args):
+    """Checksums of the verified release files, for the build attestation."""
+    dist = Path(args.dist).resolve()
+    reports = verify_ci(dist)
+    first = next(iter(reports.values()))
+    for path in release_packages(dist, reports):
+        print(f'{digest(path)}  {path.name}')
+    print(f'{first["source_sha256"]}  signalsquirrel-{first["version"]}.tar.gz')
+
+
+def pin_images():
+    """Writes the current digest of every base image to the platform matrix."""
+    matrix = read_json(MATRIX)
+    accept = ', '.join(('application/vnd.oci.image.index.v1+json',
+                        'application/vnd.docker.distribution.manifest.list.v2+json'))
+    for target, config in matrix['targets'].items():
+        name = config['image'].split('@')[0]
+        repository = name.removeprefix('docker.io/')
+        with urllib.request.urlopen('https://auth.docker.io/token?service=registry.docker.io'
+                                    f'&scope=repository:{repository}:pull', timeout=30) as answer:
+            token = json.load(answer)['token']
+        request = urllib.request.Request(
+            f'https://registry-1.docker.io/v2/{repository}/manifests/{config["image_tag"]}', method='HEAD',
+            headers={'Authorization': f'Bearer {token}', 'Accept': accept})
+        with urllib.request.urlopen(request, timeout=30) as answer:
+            pinned = answer.headers['Docker-Content-Digest']
+        if not re.fullmatch(r'sha256:[0-9a-f]{64}', pinned or ''):
+            raise ValueError(f'{target}: the registry gave no digest')
+        print(f'{target}: {config["image_tag"]} is {pinned}'
+              + ('' if config['image'].endswith(pinned) else ' (changed)'))
+        config['image'] = f'{name}@{pinned}'
+    MATRIX.write_text(json.dumps(matrix, indent=2, ensure_ascii=False) + '\n', encoding='utf-8')
+
+
 def bound_files(folder, mapping):
     if not isinstance(mapping, dict) or not mapping:
         raise ValueError(f'{folder}: no bound evidence files')
@@ -332,6 +419,7 @@ def verify_ci(dist):
             raise ValueError(f'{target}: missing installed GUI language probe')
         if gui.get('settings_survive_upgrade') is not True:
             raise ValueError(f'{target}: settings were not checked after the upgrade')
+    verify_windows(dist, identity[0], identity[1])
     return reports
 
 
@@ -382,8 +470,8 @@ def prepare(args):
     if output.exists():
         raise ValueError('release output already exists; use a fresh directory')
     output.mkdir(parents=True)
-    for target, report in reports.items():
-        shutil.copy2(dist / target / report['package'], output / report['package'])
+    for path in release_packages(dist, reports):
+        shutil.copy2(path, output / path.name)
     first = next(iter(reports.values()))
     shutil.copy2(dist / next(iter(reports)) / 'source.tar.gz', output / f'signalsquirrel-{first["version"]}.tar.gz')
     with zipfile.ZipFile(output / 'release-evidence.zip', 'w', compression=zipfile.ZIP_DEFLATED) as z:
@@ -395,11 +483,17 @@ def prepare(args):
             for name in report['files']:
                 if name != report['package'] and name != 'source.tar.gz':
                     z.write(dist / target / name, f'build/{target}/{name}')
-        for path in evidence.rglob('*'):
-            if path.is_file():
-                z.write(path, 'desktop/' + str(path.relative_to(evidence)))
+        windows = read_json(dist / 'windows/report.json')
+        z.write(dist / 'windows/report.json', 'build/windows/report.json')
+        for name in windows['files']:
+            if name not in windows['packages']:
+                z.write(dist / 'windows' / name, f'build/windows/{name}')
+        # This archive is public: only the receipts that were checked, not
+        # whatever else is in the evidence directory.
+        for desktop in ('arch', 'steamos'):
+            z.write(evidence / desktop / 'acceptance.json', f'desktop/{desktop}/acceptance.json')
     write_json(output / 'release.json', dict(version=first['version'], commit=first['commit'],
-               source_sha256=first['source_sha256'], targets=list(reports),
+               source_sha256=first['source_sha256'], targets=[*reports, 'windows'],
                acceptance_policy=read_json(MATRIX)['acceptance']))
     (output / 'SHA256SUMS').write_text(''.join(f'{digest(p)}  {p.name}\n' for p in sorted(output.iterdir()) if p.is_file()))
     print(f'Verified release bundle: {output}')
@@ -418,18 +512,33 @@ def main():
             p.add_argument('--evidence', required=True)
         if name == 'prepare':
             p.add_argument('--output', required=True)
+    w = commands.add_parser('windows-report', help='bind the Windows build in DIST/windows to the commit')
+    w.add_argument('--dist', required=True)
+    s = commands.add_parser('subjects', help='verify and print the checksums of the release files')
+    s.add_argument('--dist', required=True)
+    i = commands.add_parser('image', help='print the pinned base image of a target')
+    i.add_argument('target')
+    commands.add_parser('pin-images', help='refresh the base image digests in the platform matrix')
     args = parser.parse_args()
     try:
         if args.command == 'build':
             build(args)
+        elif args.command == 'windows-report':
+            windows_report(args)
+        elif args.command == 'subjects':
+            subjects(args)
+        elif args.command == 'image':
+            print(read_json(MATRIX)['targets'][args.target]['image'])
+        elif args.command == 'pin-images':
+            pin_images()
         elif args.command == 'verify-ci':
             reports = verify_ci(Path(args.dist))
-            print(f'CI gate passed: {len(reports)} native builds; 3 automated X11/upgrade acceptances')
+            print(f'CI gate passed: {len(reports)} native builds and Windows; 3 automated X11/upgrade acceptances')
         elif args.command == 'prepare':
             prepare(args)
         else:
             reports = verify(Path(args.dist), Path(args.evidence))
-            print(f'Release gate passed: {len(reports)} native builds, 3 automatic GUI checks, Arch/SteamOS user confirmations')
+            print(f'Release gate passed: {len(reports)} native builds and Windows, 3 automatic GUI checks, Arch/SteamOS user confirmations')
     except (ValueError, KeyError, OSError, subprocess.CalledProcessError, ET.ParseError) as exc:
         print(f'RELEASE BLOCKED: {exc}', file=sys.stderr)
         return 1

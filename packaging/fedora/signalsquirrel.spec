@@ -1,3 +1,7 @@
+# Where %%check leaves the test results. In the build tree, unless the release
+# build asks for a directory that outlives it.
+%{!?test_evidence_dir:%global test_evidence_dir %{_builddir}/%{name}-%{version}}
+
 Name:           signalsquirrel
 Version:        1.1.0
 Release:        1%{?dist}
@@ -59,8 +63,8 @@ and 802.11r roaming behaviour. Built with KDE Frameworks 6.
 desktop-file-validate %{buildroot}%{_datadir}/applications/com.infodatek.signalsquirrel.desktop
 appstreamcli validate --no-net %{buildroot}%{_metainfodir}/com.infodatek.signalsquirrel.metainfo.xml
 export QT_QPA_PLATFORM=offscreen
-%ctest --output-junit /tmp/%{name}-%{version}-tests.xml
-cp "%{__cmake_builddir}/Testing/Temporary/LastTest.log" /tmp/%{name}-%{version}-tests.log
+%ctest --output-junit %{test_evidence_dir}/tests.xml
+cp "%{__cmake_builddir}/Testing/Temporary/LastTest.log" %{test_evidence_dir}/tests.log
 
 %files -f %{name}.lang
 %license LICENSE

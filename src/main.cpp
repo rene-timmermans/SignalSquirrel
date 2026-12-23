@@ -13,6 +13,7 @@
 #include <QApplication>
 #include <QCommandLineParser>
 #include <QDir>
+#include <QFile>
 #include <QIcon>
 #include <QStandardPaths>
 #include <QTemporaryDir>
@@ -38,10 +39,20 @@ int main(int argc, char **argv)
 #ifdef Q_OS_WIN
             // Windows has no XDG_CONFIG_HOME: the test mode of QStandardPaths
             // moves every settings file to a folder of its own, emptied first.
+            // Only our own files: other Qt programs in test mode use the same folder.
             QStandardPaths::setTestModeEnabled(true);
-            QDir(QStandardPaths::writableLocation(QStandardPaths::GenericConfigLocation)).removeRecursively();
+            for (const auto location : {QStandardPaths::GenericConfigLocation, QStandardPaths::GenericStateLocation}) {
+                const QString folder = QStandardPaths::writableLocation(location);
+                if (folder.isEmpty()) {
+                    continue;
+                }
+                for (const auto &name : {u"signalsquirrelrc"_s, u"signalsquirrelstaterc"_s, u"klanguageoverridesrc"_s}) {
+                    QFile::remove(folder + u'/' + name);
+                }
+            }
 #else
             qputenv("XDG_CONFIG_HOME", checkConfig.path().toLocal8Bit());
+            qputenv("XDG_STATE_HOME", checkConfig.path().toLocal8Bit());
 #endif
         }
         qputenv("SSQ_DEVICE_SCAN", "manual");

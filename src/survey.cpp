@@ -9,6 +9,7 @@
 #include <QJsonArray>
 #include <QJsonDocument>
 #include <QJsonObject>
+#include <QRegularExpression>
 #include <QSaveFile>
 #include <QSet>
 
@@ -36,9 +37,8 @@ double numberOrNan(const QJsonValue &v)
 constexpr double MinSignalDbm = -150;
 constexpr double MaxSignalDbm = 30;
 constexpr double MaxCoordinate = 1e6;
-// A floor plan is held several times (survey, view, heatmap, export); a file
-// must not be able to make that run into gigabytes.
-constexpr qint64 MaxFloorPlanPixels = 50'000'000;
+constexpr int MaxFreqMhz = 100'000; // 60 GHz Wi-Fi included
+constexpr int MaxAkms = 32;
 // Point ids above this are reassigned, so m_nextId cannot overflow.
 constexpr int MaxPointId = 1 << 30;
 
@@ -72,6 +72,40 @@ bool plausibleCoordinate(double v)
 {
     return std::isfinite(v) && std::fabs(v) <= MaxCoordinate;
 }
+
+// A BSSID, or empty for anything that is not one. It ends up in tooltips,
+// lists and exports, so no other text gets in.
+QString bssidOrEmpty(const QJsonValue &v)
+{
+    const QString text = v.toString().toLower();
+    return isMacAddress(text) ? text : QString();
+}
+
+// A short technical name ("ax", "FT-SAE", "802.1X-SHA256"), or empty. By form
+// and not from a list, so a name a later version adds survives.
+QString nameOrEmpty(const QJsonValue &v)
+{
+    static const QRegularExpression form(u"\\A[A-Za-z0-9./+_ -]{1,32}\\z"_s);
+    const QString text = v.toString();
+    return form.match(text).hasMatch() ? text : QString();
+}
+
+int intInRange(const QJsonValue &v, int low, int high, int otherwise)
+{
+    const int i = v.toInt(otherwise);
+    return i >= low && i <= high ? i : otherwise;
+}
+
+// The largest size with the same shape that has at most maxPixels.
+QSize fittingSize(QSize size, qint64 maxPixels)
+{
+    const double pixels = double(size.width()) * size.height();
+    if (pixels <= double(maxPixels)) {
+        return size;
+    }
+    const double factor = std::sqrt(double(maxPixels) / pixels);
+    return {std::max(1, int(size.width() * factor)), std::max(1, int(size.height() * factor))};
+}
 } // namespace
 
 Survey::Survey(QObject *parent)
@@ -83,6 +117,7 @@ void Survey::clear()
 {
     m_name.clear();
     m_floorPlan = QImage();
+    m_floorPlanDamaged = false;
     m_scale = 0;
     m_points.clear();
     m_catalogue.clear();
@@ -112,9 +147,41 @@ QImage Survey::floorPlan() const
 
 void Survey::setFloorPlan(const QImage &image)
 {
-    m_floorPlan = image.convertToFormat(QImage::Format_ARGB32_Premultiplied);
+    // Scaled before the conversion to 32 bit, which would need the most memory.
+    const QSize size = fittingSize(image.size(), MaxFloorPlanPixels);
+    m_floorPlan = (size == image.size() ? image : image.scaled(size, Qt::IgnoreAspectRatio, Qt::SmoothTransformation))
+                      .convertToFormat(QImage::Format_ARGB32_Premultiplied);
+    m_floorPlanDamaged = false;
     Q_EMIT floorPlanChanged();
     touch();
+}
+
+QImage Survey::readFloorPlan(const QString &path, QSize *originalSize, QString *error, qint64 maxPixels)
+{
+    QImageReader reader(path);
+    reader.setAutoTransform(true);
+    const QSize stored = reader.size(); // invalid when the format does not tell
+    const QSize wanted = stored.isValid() ? fittingSize(stored, maxPixels) : stored;
+    if (wanted != stored) {
+        reader.setScaledSize(wanted);
+    }
+    QImage image = reader.read();
+    if (image.isNull()) {
+        *error = reader.errorString();
+        return {};
+    }
+    if (wanted != stored) {
+        *originalSize = stored;
+    } else if (const QSize fitting = fittingSize(image.size(), maxPixels); fitting != image.size()) {
+        *originalSize = image.size();
+        image = image.scaled(fitting, Qt::IgnoreAspectRatio, Qt::SmoothTransformation);
+    }
+    return image;
+}
+
+bool Survey::isFloorPlanDamaged() const
+{
+    return m_floorPlanDamaged;
 }
 
 double Survey::scale() const
@@ -142,6 +209,9 @@ int Survey::usableSampleCount(const QList<BssInfo> &scan)
 
 int Survey::addPoint(const QPointF &pos, const QList<BssInfo> &scan, const StationInfo &link)
 {
+    if (m_points.size() >= MaxPoints) {
+        return -1;
+    }
     MeasurementPoint p;
     p.id = m_nextId++;
     p.pos = pos;
@@ -149,6 +219,9 @@ int Survey::addPoint(const QPointF &pos, const QList<BssInfo> &scan, const Stati
     for (const auto &bss : scan) {
         if (bss.seenMsAgo > MaxSampleAgeMs || std::isnan(bss.signalDbm)) {
             continue;
+        }
+        if (p.samples.size() >= MaxSamplesPerPoint) {
+            break;
         }
         p.samples << SurveySample{bss.bssid, bss.ssid, bss.freqMhz, bss.signalDbm};
     }
@@ -191,18 +264,22 @@ const QHash<QString, BssInfo> &Survey::catalogue() const
 void Survey::updateCatalogue(const QList<BssInfo> &scan)
 {
     for (const auto &bss : scan) {
-        m_catalogue.insert(bss.bssid, bss);
+        // Full only after a flood of made-up access points; known ones are still updated.
+        if (m_catalogue.size() < MaxCatalogue || m_catalogue.contains(bss.bssid)) {
+            m_catalogue.insert(bss.bssid, bss);
+        }
     }
 }
 
 QStringList Survey::ssids() const
 {
-    QStringList result;
+    QSet<QString> names;
     for (const auto &bss : m_catalogue) {
-        if (!bss.ssid.isEmpty() && !result.contains(bss.ssid)) {
-            result << bss.ssid;
+        if (!bss.ssid.isEmpty()) {
+            names.insert(bss.ssid);
         }
     }
+    QStringList result(names.cbegin(), names.cend());
     result.sort(Qt::CaseInsensitive);
     return result;
 }
@@ -345,6 +422,12 @@ bool Survey::load(const QString &path, QString *error)
         }
         return false;
     }
+    if (file.size() > MaxFileBytes) {
+        if (error) {
+            *error = i18n("This survey is too large to open.");
+        }
+        return false;
+    }
     return loadFromData(file.readAll(), error);
 }
 
@@ -373,6 +456,18 @@ bool Survey::loadFromData(const QByteArray &data, QString *error)
         return false;
     }
 
+    const auto points = root[u"points"_s].toArray();
+    const auto catalogue = root[u"catalogue"_s].toArray();
+    const bool tooManySamples = std::any_of(points.begin(), points.end(), [](const QJsonValue &p) {
+        return p[u"samples"_s].toArray().size() > MaxSamplesPerPoint;
+    });
+    if (points.size() > MaxPoints || catalogue.size() > MaxCatalogue || tooManySamples) {
+        if (error) {
+            *error = i18n("This survey is too large to open.");
+        }
+        return false;
+    }
+
     QImage plan;
     QByteArray planData = QByteArray::fromBase64(root[u"floorPlan"_s].toString().toLatin1());
     if (!planData.isEmpty()) {
@@ -388,17 +483,17 @@ bool Survey::loadFromData(const QByteArray &data, QString *error)
         plan = reader.read().convertToFormat(QImage::Format_ARGB32_Premultiplied);
     }
 
-    m_name = root[u"name"_s].toString();
+    m_name = root[u"name"_s].toString().left(1000);
     m_scale = root[u"scale"_s].toDouble();
     if (!std::isfinite(m_scale) || m_scale < 0) {
         m_scale = 0;
     }
     m_floorPlan = plan;
+    m_floorPlanDamaged = plan.isNull() && !root[u"floorPlan"_s].toString().isEmpty();
 
     m_points.clear();
     m_nextId = 1;
     QSet<int> usedIds;
-    const auto points = root[u"points"_s].toArray();
     for (const auto &v : points) {
         const auto o = v.toObject();
         MeasurementPoint p;
@@ -415,7 +510,7 @@ bool Survey::loadFromData(const QByteArray &data, QString *error)
         }
         // UTC since 0.4.3; older files have local time without an offset, which stays local.
         p.time = QDateTime::fromString(o[u"time"_s].toString(), Qt::ISODateWithMs).toLocalTime();
-        p.linkBssid = o[u"linkBssid"_s].toString();
+        p.linkBssid = bssidOrEmpty(o[u"linkBssid"_s]);
         p.linkSignalDbm = signalOrNan(o[u"linkSignal"_s]);
         p.linkTxBitrateMbps = o[u"linkTxBitrate"_s].toDouble();
         if (!std::isfinite(p.linkTxBitrateMbps) || p.linkTxBitrateMbps < 0 || p.linkTxBitrateMbps > 1e6) {
@@ -424,7 +519,13 @@ bool Survey::loadFromData(const QByteArray &data, QString *error)
         const auto samples = o[u"samples"_s].toArray();
         for (const auto &sv : samples) {
             const auto so = sv.toObject();
-            p.samples << SurveySample{so[u"bssid"_s].toString(), cleanSsid(so[u"ssid"_s].toString()), so[u"freq"_s].toInt(), signalOrNan(so[u"signal"_s])};
+            const QString bssid = bssidOrEmpty(so[u"bssid"_s]);
+            if (!bssid.isEmpty()) {
+                p.samples << SurveySample{bssid,
+                                          cleanSsid(so[u"ssid"_s].toString()),
+                                          intInRange(so[u"freq"_s], 0, MaxFreqMhz, 0),
+                                          signalOrNan(so[u"signal"_s])};
+            }
         }
         if (p.id != 0) {
             usedIds.insert(p.id);
@@ -440,13 +541,15 @@ bool Survey::loadFromData(const QByteArray &data, QString *error)
     }
 
     m_catalogue.clear();
-    const auto catalogue = root[u"catalogue"_s].toArray();
     for (const auto &v : catalogue) {
         const auto o = v.toObject();
         BssInfo b;
-        b.bssid = o[u"bssid"_s].toString();
+        b.bssid = bssidOrEmpty(o[u"bssid"_s]);
+        if (b.bssid.isEmpty()) {
+            continue;
+        }
         b.ssid = cleanSsid(o[u"ssid"_s].toString());
-        b.freqMhz = o[u"freq"_s].toInt();
+        b.freqMhz = intInRange(o[u"freq"_s], 0, MaxFreqMhz, 0);
         b.channel = channelFromFrequency(b.freqMhz);
         b.widthMhz = o[u"width"_s].toInt(20);
         if (b.widthMhz != 20 && b.widthMhz != 40 && b.widthMhz != 80 && b.widthMhz != 160 && b.widthMhz != 320) {
@@ -456,14 +559,18 @@ bool Survey::loadFromData(const QByteArray &data, QString *error)
         if (b.centerFreqMhz < 2400 || b.centerFreqMhz > 7200) {
             b.centerFreqMhz = 0; // unknown; also keeps the span arithmetic in range
         }
-        b.phy = o[u"phy"_s].toString();
+        b.phy = nameOrEmpty(o[u"phy"_s]);
         b.privacy = o[u"privacy"_s].toBool();
         b.rsn = o[u"rsn"_s].toBool();
         b.wpa1 = o[u"wpa1"_s].toBool();
         const auto akms = o[u"akms"_s].toArray();
         for (const auto &a : akms) {
-            b.akms << a.toString();
-            if (a.toString().startsWith(u"FT-"_s)) {
+            const QString akm = nameOrEmpty(a);
+            if (akm.isEmpty() || b.akms.size() >= MaxAkms) {
+                continue;
+            }
+            b.akms << akm;
+            if (akm.startsWith(u"FT-"_s)) {
                 b.ftAkm = true;
             }
         }
@@ -477,11 +584,8 @@ bool Survey::loadFromData(const QByteArray &data, QString *error)
             b.mobilityDomain = ((b.mobilityDomain & 0xff) << 8) | ((b.mobilityDomain >> 8) & 0xff);
         }
         b.ftOverDs = o[u"ftOverDs"_s].toBool();
-        b.stationCount = o[u"stations"_s].toInt(-1);
-        b.channelUtilization = o[u"utilization"_s].toInt(-1);
-        if (b.channelUtilization > 100) {
-            b.channelUtilization = -1;
-        }
+        b.stationCount = intInRange(o[u"stations"_s], 0, 0xFFFF, -1);
+        b.channelUtilization = intInRange(o[u"utilization"_s], 0, 100, -1);
         m_catalogue.insert(b.bssid, b);
     }
 
@@ -496,7 +600,7 @@ bool Survey::loadFromData(const QByteArray &data, QString *error)
         }
         const auto o = v.toObject();
         SignalHistory::Series s;
-        s.bssid = o[u"bssid"_s].toString();
+        s.bssid = bssidOrEmpty(o[u"bssid"_s]);
         s.ssid = cleanSsid(o[u"ssid"_s].toString());
         s.channel = o[u"channel"_s].toInt();
         s.associated = o[u"associated"_s].toBool();
