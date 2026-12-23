@@ -16,7 +16,7 @@ Meer: [netwerken](docs/screenshots/networks.png) · [kanalen](docs/screenshots/c
 ## Wat het kan
 
 **Sitesurvey**
-- Laad een plattegrond (elke gangbare afbeelding: een scan, een pdf-export of een foto van het
+- Laad een plattegrond (een pdf-bestand of elke gangbare afbeelding, zoals een scan of een foto van het
   ontruimingsplan), zet de meetmodus aan en klik waar je staat. Elke klik doet een scan en legt elk
   ontvangen access point vast, plus je eigen verbinding.
 - Meetpunten met een eigen kleur naar hun waarde; per punt zie je alles wat daar gemeten is, met het

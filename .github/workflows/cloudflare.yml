@@ -24,7 +24,7 @@ jobs:
             "$(python3 scripts/release.py image arch)" bash -euo pipefail -c '
               bash scripts/container-package.sh prepare arch arch > /dev/null
               pacman -S --noconfirm --needed base-devel cmake ninja extra-cmake-modules gettext git \
-                qt6-base libnl networkmanager-qt kxmlgui kconfigwidgets kiconthemes kcrash ki18n > /dev/null
+                qt6-base libnl poppler-qt6 networkmanager-qt kxmlgui kconfigwidgets kiconthemes kcrash ki18n > /dev/null
               cmake -S . -B /tmp/build -G Ninja -DCMAKE_BUILD_TYPE=RelWithDebInfo > /dev/null
               cmake --build /tmp/build --target speedtesttest
               SIGNALSQUIRREL_LIVE_CLOUDFLARE=1 /tmp/build/bin/speedtesttest cloudflareStillAnswers'

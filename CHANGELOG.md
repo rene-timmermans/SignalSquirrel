@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased
+
+### Added
+
+- *Load Floor Plan* accepts PDF files. A file with more than one page shows a preview of each page to
+  choose from, for instance one per floor. Large sheets are drawn at up to 5000 pixels.
+
 ## 1.2.0 (2026-12-23)
 
 Measurements of different places stay apart, and SignalSquirrel is stricter with files and answers

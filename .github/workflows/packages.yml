@@ -64,7 +64,7 @@ jobs:
             "$(python3 scripts/release.py image arch)" bash -euo pipefail -c '
               bash scripts/container-package.sh prepare arch arch > dist/quality/prepare.log 2>&1
               pacman -S --noconfirm --needed base-devel cmake ninja extra-cmake-modules gettext git clang clazy cppcheck \
-                qt6-base libnl networkmanager-qt kxmlgui kconfigwidgets kiconthemes kcrash ki18n > dist/quality/dependencies.log 2>&1
+                qt6-base libnl poppler-qt6 networkmanager-qt kxmlgui kconfigwidgets kiconthemes kcrash ki18n > dist/quality/dependencies.log 2>&1
               bash scripts/quality.sh'
       - name: Keep source quality evidence even on failure
         if: always()

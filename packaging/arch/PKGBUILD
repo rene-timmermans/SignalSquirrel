@@ -7,7 +7,7 @@ arch=('x86_64')
 url="https://github.com/rene-timmermans/SignalSquirrel"
 license=('GPL-3.0-or-later')
 depends=('qt6-base' 'kcoreaddons' 'ki18n' 'kxmlgui' 'kconfigwidgets' 'kwidgetsaddons'
-         'kiconthemes' 'kcrash' 'networkmanager-qt' 'libnl' 'networkmanager'
+         'kiconthemes' 'kcrash' 'networkmanager-qt' 'libnl' 'poppler-qt6' 'networkmanager'
          'gcc-libs' 'glibc' 'hicolor-icon-theme' 'shared-mime-info' 'desktop-file-utils' 'hwdata')
 makedepends=('cmake' 'extra-cmake-modules' 'ninja' 'gettext')
 optdepends=('breeze: native Plasma style and icons')

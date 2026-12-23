@@ -60,7 +60,9 @@
 #include <QLabel>
 #include <QLineEdit>
 #include <QLineF>
+#include <QListWidget>
 #include <QPainter>
+#include <QPdfWriter>
 #include <QPersistentModelIndex>
 #include <QPixmap>
 #include <QPointer>
@@ -1942,6 +1944,48 @@ private Q_SLOTS:
         window->findChild<QToolButton *>(QStringLiteral("timeClear"))->click();
         QVERIFY(survey->timeGraph().isEmpty());
         QVERIFY(survey->isModified());
+        discard(window);
+    }
+
+    void floorPlanFromPdfWithPages()
+    {
+        QTemporaryDir tmp;
+        const QString path = tmp.filePath(QStringLiteral("building.pdf"));
+        {
+            QPdfWriter writer(path);
+            writer.setPageMargins(QMarginsF());
+            QPainter painter(&writer);
+            painter.fillRect(QRect(0, 0, writer.width(), writer.height()), Qt::red);
+            QVERIFY(writer.newPage());
+            painter.fillRect(QRect(0, 0, writer.width(), writer.height()), Qt::blue);
+        }
+        m_ifaces = {fakeInterface(4625, "wlfake0")};
+        MainWindow *window = fakeWindow();
+        auto *survey = window->findChild<Survey *>();
+        survey->clear();
+        const auto answer = [this](bool accept) {
+            QTimer::singleShot(200, this, [accept] {
+                auto *dialog = qobject_cast<QDialog *>(QApplication::activeModalWidget());
+                QVERIFY(dialog);
+                auto *pages = dialog->findChild<QListWidget *>(QStringLiteral("pdfPages"));
+                QVERIFY(pages);
+                QCOMPARE(pages->count(), 2);
+                pages->setCurrentRow(1);
+                if (const QString dir = qEnvironmentVariable("SSQ_SCREENSHOT_DIR"); !dir.isEmpty()) {
+                    dialog->grab().save(dir + QStringLiteral("/pdf-pages.png"));
+                }
+                dialog->done(accept ? QDialog::Accepted : QDialog::Rejected);
+            });
+        };
+        answer(false);
+        window->openFloorPlan(path);
+        QVERIFY(survey->floorPlan().isNull());
+        answer(true);
+        window->openFloorPlan(path);
+        const QImage plan = survey->floorPlan();
+        QVERIFY(!plan.isNull());
+        QCOMPARE(plan.pixelColor(plan.rect().center()), QColor(Qt::blue));
+        QCOMPARE(survey->name(), QStringLiteral("building"));
         discard(window);
     }
 

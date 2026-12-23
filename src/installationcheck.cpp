@@ -3,6 +3,7 @@
 #include "handbookwindow.h"
 #include "language.h"
 #include "mainwindow.h"
+#include "pdfplan.h"
 #include "speedtestview.h"
 #include "survey.h"
 
@@ -15,6 +16,8 @@
 #include <QImage>
 #include <QLineEdit>
 #include <QMimeDatabase>
+#include <QPainter>
+#include <QPdfWriter>
 #include <QStandardPaths>
 #include <QTabWidget>
 #include <QTemporaryDir>
@@ -79,6 +82,21 @@ int checkInstalledApplication(QApplication &app)
         return 1;
     }
     if (!require(QMimeDatabase().mimeTypeForFile(path).name() == QStringLiteral("application/x-signalsquirrel"), "installed MIME registration")) {
+        return 1;
+    }
+    // The PDF library and everything it needs came along.
+    const auto pdfPath = temp.filePath(QStringLiteral("plan.pdf"));
+    {
+        QPdfWriter writer(pdfPath);
+        QPainter painter(&writer);
+        painter.fillRect(QRect(0, 0, writer.width(), writer.height()), Qt::red);
+    }
+    PdfPlan pdf;
+    if (!require(pdf.load(pdfPath, &error), qPrintable(error))) {
+        return 1;
+    }
+    const QImage pdfPage = pdf.render(0, 100);
+    if (!require(!pdfPage.isNull() && pdfPage.pixelColor(pdfPage.rect().center()) == Qt::red, "floor plan from a PDF file")) {
         return 1;
     }
     // Read before the window picks an adapter and remembers that one.
