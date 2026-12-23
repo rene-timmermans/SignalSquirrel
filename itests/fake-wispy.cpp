@@ -25,15 +25,15 @@ namespace
 {
 // usb_raw_event and usb_raw_ep_io, with room for the data behind them.
 struct ControlEvent {
-    uint32_t type;
-    uint32_t length;
-    usb_ctrlrequest request;
+    uint32_t type = 0;
+    uint32_t length = 0;
+    usb_ctrlrequest request{};
 };
 struct Transfer {
-    uint16_t ep;
-    uint16_t flags;
-    uint32_t length;
-    std::array<uint8_t, 256> data;
+    uint16_t ep = 0;
+    uint16_t flags = 0;
+    uint32_t length = 0;
+    std::array<uint8_t, 256> data{};
 };
 static_assert(offsetof(ControlEvent, request) == sizeof(usb_raw_event) && offsetof(Transfer, data) == sizeof(usb_raw_ep_io));
 

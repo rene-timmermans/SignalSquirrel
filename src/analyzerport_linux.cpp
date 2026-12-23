@@ -37,7 +37,7 @@ QByteArray sysAttribute(const QString &dir, const char *name)
 
 QString systemError(int code)
 {
-    return QString::fromLocal8Bit(std::strerror(code));
+    return qt_error_string(code);
 }
 
 class UsbPort : public AnalyzerPort

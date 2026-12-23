@@ -266,7 +266,7 @@ bool SpectrumGraph::event(QEvent *event)
     // Bars can be narrow: the nearest channel within its own 20 MHz counts.
     const ChannelLoad *nearest = nullptr;
     double distance = std::max(4.0, ChannelAxis::xFor(m_band == Band::Band24 ? 2.5 : 10, m_band, bars) - ChannelAxis::xFor(0, m_band, bars));
-    for (const auto &c : m_channels) {
+    for (const auto &c : std::as_const(m_channels)) {
         const double d = std::abs(help->pos().x() - ChannelAxis::xFor(c.freqMhz, m_band, bars));
         if (d <= distance) {
             distance = d;
