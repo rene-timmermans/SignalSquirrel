@@ -96,6 +96,8 @@ Meer: [netwerken](docs/screenshots/networks.png) · [kanalen](docs/screenshots/c
 
 ## Installeren
 
+### Linux
+
 Download het pakket voor jouw distributie bij de nieuwste
 [release](https://github.com/rene-timmermans/SignalSquirrel/releases/latest). Alles wat SignalSquirrel
 nodig heeft, installeert je pakketbeheerder automatisch mee. Daarna staat SignalSquirrel in het menu
@@ -125,7 +127,7 @@ bijbehorende testresultaten worden met de release meegeleverd. Bestaande release
 achteraf gecertificeerd; het oorspronkelijke Arch-pakket 0.4.0-1 vereist Qt 6.12 en is niet geschikt voor
 SteamOS met Qt 6.11. Gebruik daarvoor de afzonderlijke SteamOS-build.
 
-### Windows
+### Windows 10 en 11
 
 Voor Windows 10 en 11 (64-bit) staat bij de release `signalsquirrel-<versie>-windows-x64-setup.exe`.
 Het installatieprogramma installeert standaard alleen voor jou, zonder beheerdersrechten, en koppelt
@@ -146,17 +148,17 @@ gewoon weer open.
 
 ## Wat er nieuw is
 
-**1.2.0** Metingen van verschillende plekken blijven gescheiden: het uur Tijdgrafiek dat met een survey is
+**[1.2.0](https://github.com/rene-timmermans/SignalSquirrel/releases/tag/v1.2.0)** Metingen van verschillende plekken blijven gescheiden: het uur Tijdgrafiek dat met een survey is
 opgeslagen, loopt niet meer door nieuwe scans heen, en Nieuw en Openen beginnen met een lege grafiek. Een
 heel grote plattegrond wordt verkleind, zodat de survey altijd weer opengaat. *Scannen bij openen* op de
 pagina Apparaten is uit te zetten.
 
-**1.1.0** SignalSquirrel is er nu ook voor Windows 10 en 11, met een installatieprogramma dat zonder
+**[1.1.0](https://github.com/rene-timmermans/SignalSquirrel/releases/tag/v1.1.0)** SignalSquirrel is er nu ook voor Windows 10 en 11, met een installatieprogramma dat zonder
 beheerdersrechten installeert en .ssq-bestanden met een dubbelklik opent. Alle pagina's werken op Windows:
 sitesurvey, heatmaps, netwerken, kanalen, apparaten, snelheidstest en roaming. Houdt Windows de
 wifinetwerken verborgen, dan opent de melding met één klik de locatie-instellingen.
 
-**1.0.0** De eerste stabiele versie. Surveys van elke eerdere versie gaan open, en instellingen en de
+**[1.0.0](https://github.com/rene-timmermans/SignalSquirrel/releases/tag/v1.0.0)** De eerste stabiele versie. Surveys van elke eerdere versie gaan open, en instellingen en de
 geschiedenis van de snelheidstest blijven bij een update bewaard; elke 1.x houdt dat zo. Na een antwoord
 "te veel verzoeken" telt *Test starten* de wachttijd af die de server vraagt; vanaf vijf Cloudflare-tests in
 een uur waarschuwt de pagina, en voor een survey raadt hij je eigen LibreSpeed-server aan. Elke pagina
@@ -164,53 +166,18 @@ werkt met het toetsenbord en een schermlezer leest de grafieken voor. De Tijdgra
 survey, en de geschiedenis van de snelheidstest kun je als CSV exporteren. Bij de eerste start opent een
 voorbeeldsurvey van een verzonnen kantoor, zodat je meteen ziet hoe het werkt.
 
-**0.5.1** Een robuustere snelheidstest en tijdgrafiek. De snelheidstest verstuurt hoogstens ongeveer 300 MB per test, leest niet meer onbeperkt wat
+**[0.5.1](https://github.com/rene-timmermans/SignalSquirrel/releases/tag/v0.5.1)** Een robuustere snelheidstest en tijdgrafiek. De snelheidstest verstuurt hoogstens ongeveer 300 MB per test, leest niet meer onbeperkt wat
 een server terugstuurt, weigert compressie en doorverwijzingen en meldt een mislukte verbinding als
 fout in plaats van een te lage uitslag. Tijdens de test wordt niet gescand, en *Via* toont de interface
 richting de testserver. De tijdgrafiek blijft vlot bij heel veel access points en verspringt niet meer
 als de klok wordt verzet. *Info over SignalSquirrel* is een eenvoudig venster, zoals in de zusterprogramma's.
 
-**0.5.0** Nieuwe pagina's Tijdgrafiek en Snelheidstest, en een kanaalbeoordeling met sterren op de
+**[0.5.0](https://github.com/rene-timmermans/SignalSquirrel/releases/tag/v0.5.0)** Nieuwe pagina's Tijdgrafiek en Snelheidstest, en een kanaalbeoordeling met sterren op de
 pagina Kanalen. Daarnaast nauwkeurigere metingen: een meting gebruikt nu altijd een scan die na je klik begon,
 niet een scan die NetworkManager al aan het doen was en die deels op de vorige plek is opgenomen.
 Zonder NetworkManager wacht een scan op een scan die al loopt, in plaats van te mislukken.
 
-**0.4.3** Verbeteringen na een tweede codereview. Roams worden nauwkeuriger herkend, de heatmap telt
-een access point met meerdere banden of SSID's nog maar één keer, een wifi-adapter die je insteekt of
-verwijdert wordt gevolgd, en meettijden kloppen ook in een andere tijdzone. Netwerknamen worden nooit
-als opmaak getoond.
-
-**0.4.2** Verbeteringen na een codereview. Een CSV-export kan geen spreadsheetformules uit
-netwerknamen meer bevatten, netwerknamen met vreemde tekens en verborgen netwerken worden goed
-afgehandeld, wifi 7 op 320 MHz wordt met de echte breedte getoond, en de dekkingsdiagnose telt ook de
-plekken waar het netwerk helemaal niet ontvangen wordt. Opslaan en exporteren vragen voordat een
-bestaand bestand wordt vervangen.
-
-**0.4.1** Aparte pakketten voor Arch, Manjaro en SteamOS op de Steam Deck, zodat SignalSquirrel op elk
-daarvan start. Elke versie wordt nu eerst op alle ondersteunde systemen geïnstalleerd en getest voordat hij
-verschijnt.
-
-**0.4.0** Twee nieuwe tabbladen. Analyse geeft je huidige verbinding een score van 0 tot 100, met
-deelscores voor signaal, snelheid, kanaal en beveiliging en in gewone taal wat goed is en wat beter kan.
-Apparaten laat zien wie er nog meer op je netwerk zit: telefoons, computers, printers, tv's en meer, met
-naam, IP-adres, fabrikant en soort.
-
-**0.3.1** SignalSquirrel start op het tabblad Netwerken, dat ook zonder plattegrond meteen iets laat zien;
-bij het laden van een plattegrond, het openen van een survey of het aanzetten van de meetmodus ga je vanzelf
-naar Sitesurvey. De panelen Heatmap en Meetpunten blijven niet meer weg na het afsluiten op een ander
-tabblad, en Wat is dit? is uit het menu Help.
-
-**0.3.0** Volledig in het Nederlands, met een taalkeuze onder Instellingen > Taal die alles in het venster
-meeneemt. Een eigen handleiding (F1) in het Nederlands en het Engels, in een los venster met zoeken,
-inhoudsopgave en de knoppen Inhoud, Vorige en Volgende. Een gesloten paneel haal je terug via het menu
-Beeld. Bug rapporteren en Doneren zijn uit het menu Help, en de knop Passend in pagina staat weer in de
-werkbalk.
-
-**0.2.1** Een eigen programma-icoon, pakketten voor Arch, Debian, Ubuntu en Fedora, en .ssq-bestanden
-openen met een dubbelklik.
-
-**0.2.0** Eerste uitgave: sitesurvey met heatmaps, netwerken, kanalen met advies voor vrije kanalen,
-roamingdiagnose en een lijst met bevindingen.
+Alle versies staan bij de [releases](https://github.com/rene-timmermans/SignalSquirrel/releases).
 
 ## Licentie
 

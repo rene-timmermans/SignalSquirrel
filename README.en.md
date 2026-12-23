@@ -93,14 +93,16 @@ More: [networks](docs/screenshots/networks.png) · [channels](docs/screenshots/c
   shortcuts to your liking, and panels you can detach and place anywhere.
 - No administrator rights needed: scans go through NetworkManager, on Windows through the Windows Wi-Fi service.
 
-## Installing
+## Installation
+
+### Linux
 
 Download the package for your distribution from the latest
 [release](https://github.com/rene-timmermans/SignalSquirrel/releases/latest). Your package manager installs
 everything SignalSquirrel needs along with it. SignalSquirrel then appears in the menu (Internet), or start it
 with `signalsquirrel`.
 
-| Distribution | Install | Remove |
+| Distribution | Install | Uninstall |
 |---|---|---|
 | Arch, EndeavourOS (updated) | `sudo pacman -U signalsquirrel-<version>-<release>-x86_64.pkg.tar.zst` | `sudo pacman -R signalsquirrel` |
 | Manjaro stable (updated) | `sudo pacman -U signalsquirrel-manjaro-<version>-<release>-x86_64.pkg.tar.zst` | `sudo pacman -R signalsquirrel` |
@@ -123,7 +125,7 @@ baseline; the SteamOS package is tested in a container, not on a Steam Deck for 
 with the release. Existing releases are not retroactively certified: the original 0.4.0-1 Arch package
 requires Qt 6.12 and is unsuitable for SteamOS with Qt 6.11. Use the separate SteamOS build instead.
 
-### Windows
+### Windows 10 and 11
 
 For Windows 10 and 11 (64-bit) the release has `signalsquirrel-<version>-windows-x64-setup.exe`. The
 installer installs for you only by default, without administrator rights, and opens .ssq files with
@@ -143,16 +145,16 @@ including the menus, dialogs and the handbook, uses the new language. Your open 
 
 ## What's new
 
-**1.2.0** Measurements of different places stay apart: the hour of Time Graph saved with a survey no longer
+**[1.2.0](https://github.com/rene-timmermans/SignalSquirrel/releases/tag/v1.2.0)** Measurements of different places stay apart: the hour of Time Graph saved with a survey no longer
 mixes with new scans, and New and Open start with an empty graph. A very large floor plan is scaled down,
 so the survey always opens again. *Scan when opened* on the Devices page can be switched off.
 
-**1.1.0** SignalSquirrel is now also available for Windows 10 and 11, with an installer that installs
+**[1.1.0](https://github.com/rene-timmermans/SignalSquirrel/releases/tag/v1.1.0)** SignalSquirrel is now also available for Windows 10 and 11, with an installer that installs
 without administrator rights and opens .ssq files with a double click. Every page works on Windows: site
 survey, heatmaps, networks, channels, devices, speed test and roaming. When Windows keeps the Wi-Fi
 networks hidden, the message opens the location settings with one click.
 
-**1.0.0** The first stable release. Surveys saved by any earlier version open, and settings and the
+**[1.0.0](https://github.com/rene-timmermans/SignalSquirrel/releases/tag/v1.0.0)** The first stable release. Surveys saved by any earlier version open, and settings and the
 speed test history survive updates; every 1.x keeps it that way. After a "too many requests" answer,
 *Start Test* counts down the time the server asks to wait; from five Cloudflare tests in an hour the
 page warns, and for a site survey it recommends your own LibreSpeed server. Every page works with the
@@ -160,51 +162,20 @@ keyboard and the graphs are read out by a screen reader. The Time Graph is saved
 the speed test history can be exported as CSV. A first start opens an example survey of a made-up
 office, so you see at once how it works.
 
-**0.5.1** A sturdier speed test and time graph. The speed test transfers at most about 300 MB per test, no longer reads without limit what a
+**[0.5.1](https://github.com/rene-timmermans/SignalSquirrel/releases/tag/v0.5.1)** A sturdier speed test and time graph. The speed test transfers at most about 300 MB per test, no longer reads without limit what a
 server sends back, refuses compression and redirects, and reports a failed connection as an error
 instead of a result that is too low. No scans run during the test, and *Via* shows the interface
 towards the test server. The time graph stays fast with very many access points and no longer jumps
 when the clock is changed. *About SignalSquirrel* is a plain window like in the sister applications.
 
-**0.5.0** New Time Graph and Speed Test pages, and a channel rating with stars on the Channels page.
+**[0.5.0](https://github.com/rene-timmermans/SignalSquirrel/releases/tag/v0.5.0)** New Time Graph and Speed Test pages, and a channel rating with stars on the Channels page.
 Also more accurate measurements: a measurement now always uses a scan that started after
 your click, not one that NetworkManager was already running and that was partly collected at
 the previous spot. Without NetworkManager, a scan waits for a scan already in progress instead of failing.
 
-**0.4.3** Fixes from a second code review. Roams are detected more accurately, the heatmap counts an
-access point with several bands or SSIDs once, a Wi-Fi adapter you plug in or remove is followed, and
-measurement times are correct in another time zone. Network names are never shown as formatted text.
+All versions are listed under [releases](https://github.com/rene-timmermans/SignalSquirrel/releases).
 
-**0.4.2** Fixes from a code review. A CSV export can no longer contain spreadsheet formulas from
-network names, network names with unusual characters and hidden networks are handled correctly, Wi-Fi 7
-on 320 MHz is shown with its real width, and the coverage diagnosis also counts the spots where the
-network is not received at all. Save and export ask before replacing an existing file.
-
-**0.4.1** Separate packages for Arch, Manjaro and SteamOS on the Steam Deck, so SignalSquirrel starts on
-each of them. Every release is now installed and tested on all supported systems before it is published.
-
-**0.4.0** Two new tabs. Analysis gives your current connection a score from 0 to 100, with partial scores
-for signal, speed, channel and security and in plain language what is good and what could be better.
-Devices shows who else is on your network: phones, computers, printers, TVs and more, with name, IP
-address, manufacturer and type.
-
-**0.3.1** SignalSquirrel starts on the Networks tab, which shows something straight away, even without a
-floor plan; loading a floor plan, opening a survey or switching on Measure Mode takes you to Site Survey. The
-Heatmap and Measurement Points panels no longer stay away after closing on another tab, and What's This? is
-gone from the Help menu.
-
-**0.3.0** Fully available in Dutch, with a language choice under Settings > Language that the whole window
-follows. A handbook of its own (F1) in English and Dutch, in a separate window with search, table of contents
-and the Contents, Previous and Next buttons. A closed panel comes back through the View menu. Report Bug and
-Donate are gone from the Help menu, and the Fit to Page button is back in the toolbar.
-
-**0.2.1** An application icon of its own, packages for Arch, Debian, Ubuntu and Fedora, and .ssq files open
-with a double click.
-
-**0.2.0** First release: site survey with heatmaps, networks, channels with free channel advice, roaming
-diagnostics and a list of findings.
-
-## Licence
+## License
 
 SignalSquirrel is free software under the [GNU General Public License v3.0 or later](LICENSE).
 
