@@ -16,7 +16,7 @@ More: [networks](docs/screenshots/networks.png) · [channels](docs/screenshots/c
 ## What it does
 
 **Site survey**
-- Load a floor plan (any common image: a scan, a PDF export or a photo of the evacuation plan), switch on
+- Load a floor plan (a PDF file or any common image, such as a scan or a photo of the evacuation plan), switch on
   Measure Mode and click where you are standing. Every click runs a scan and records every access point
   received, plus your own connection.
 - Measurement points coloured by their value; for each point you see everything measured there, with the

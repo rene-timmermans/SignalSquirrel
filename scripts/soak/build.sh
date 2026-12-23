@@ -23,7 +23,7 @@ podman run --rm -v "$ROOT:/release:ro" -v "$OUT:/out" -v "$WORK:/work" \
     bash /release/scripts/container-package.sh prepare arch steamos > /work/prepare.log
     pacman -S --noconfirm --needed base-devel cmake extra-cmake-modules ninja gettext \
         qt6-base kcoreaddons ki18n kxmlgui kconfigwidgets kwidgetsaddons kiconthemes \
-        kcrash networkmanager-qt libnl > /work/deps.log
+        kcrash networkmanager-qt libnl poppler-qt6 > /work/deps.log
     # Same guard as the release build: never newer than the SteamOS baseline.
     while read -r name baseline; do
         installed=$(pacman -Q "$name")

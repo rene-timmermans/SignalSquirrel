@@ -7,6 +7,7 @@ add_library(signalsquirrel_core STATIC
     scanner.cpp
     roamingmonitor.cpp
     survey.cpp
+    pdfplan.cpp
     heatmap.cpp
     diagnostics.cpp
     channelplan.cpp
@@ -28,6 +29,8 @@ target_link_libraries(signalsquirrel_core PUBLIC
     Qt6::Network
     KF6::I18n
 )
+# Only pdfplan.cpp uses Poppler.
+target_link_libraries(signalsquirrel_core PRIVATE PkgConfig::POPPLER)
 if(WIN32)
     # nl80211.h declares the monitor; listed so that automoc finds it.
     target_sources(signalsquirrel_core PRIVATE wlan_win.cpp nl80211.h analyzerport_win.cpp)
@@ -60,6 +63,7 @@ add_library(signalsquirrel_ui STATIC
     language.cpp
     handbookwindow.cpp
     aboutdialog.cpp
+    pdfpagedialog.cpp
     mainwindow.cpp
 )
 target_include_directories(signalsquirrel_ui PUBLIC ${CMAKE_CURRENT_SOURCE_DIR} ${CMAKE_BINARY_DIR})

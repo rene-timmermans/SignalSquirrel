@@ -59,9 +59,11 @@ find_package(KF6 ${KF_MIN_VERSION} REQUIRED COMPONENTS
     IconThemes
     Crash
 )
+find_package(PkgConfig REQUIRED)
+# Floor plans in PDF files.
+pkg_check_modules(POPPLER REQUIRED IMPORTED_TARGET poppler-qt6)
 if(NOT WIN32)
     find_package(KF6 ${KF_MIN_VERSION} REQUIRED COMPONENTS NetworkManagerQt)
-    find_package(PkgConfig REQUIRED)
     pkg_check_modules(LIBNL REQUIRED IMPORTED_TARGET libnl-3.0 libnl-genl-3.0)
 endif()
 

@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "survey.h"
 #include "filenames.h"
+#include "pdfplan.h"
 #include "testhelpers.h"
 
 #include <QBuffer>
@@ -9,6 +10,9 @@
 #include <QJsonArray>
 #include <QJsonDocument>
 #include <QJsonObject>
+#include <QPageSize>
+#include <QPainter>
+#include <QPdfWriter>
 #include <QSignalSpy>
 #include <QTemporaryDir>
 #include <QTest>
@@ -516,6 +520,76 @@ private Q_SLOTS:
         const QSize size = survey.floorPlan().size();
         QVERIFY(qint64(size.width()) * size.height() <= Survey::MaxFloorPlanPixels);
         QVERIFY(std::abs(double(size.width()) / size.height() - 10.0 / 6.0) < 0.01);
+    }
+
+    void floorPlanFromPdf()
+    {
+        QTemporaryDir tmp;
+        QString error;
+        // Two landscape pages: red, and blue on the left half only.
+        const QString path = tmp.filePath(QStringLiteral("plan.data"));
+        {
+            QPdfWriter writer(path);
+            writer.setPageSize(QPageSize(QPageSize::A4));
+            writer.setPageOrientation(QPageLayout::Landscape);
+            writer.setPageMargins(QMarginsF());
+            QPainter painter(&writer);
+            painter.fillRect(QRect(0, 0, writer.width(), writer.height()), Qt::red);
+            QVERIFY(writer.newPage());
+            painter.fillRect(QRect(0, 0, writer.width() / 2, writer.height()), Qt::blue);
+        }
+        QVERIFY(PdfPlan::isPdf(path)); // by content, not by name
+        PdfPlan pdf;
+        QVERIFY2(pdf.load(path, &error), qPrintable(error));
+        QCOMPARE(pdf.pageCount(), 2);
+        const QImage first = pdf.render(0);
+        QVERIFY2(std::abs(first.width() - 2339) <= 2 && std::abs(first.height() - 1654) <= 2, "A4 at 200 dpi");
+        QCOMPARE(first.pixelColor(first.rect().center()), QColor(Qt::red));
+        const QImage second = pdf.render(1, 100);
+        QVERIFY(second.width() >= 99 && second.width() <= 101);
+        QCOMPARE(second.pixelColor(20, 30), QColor(Qt::blue));
+        QCOMPARE(second.pixelColor(80, 30), QColor(Qt::white)); // paper, not transparent
+        QVERIFY(pdf.render(2).isNull());
+        QVERIFY(pdf.render(-1).isNull());
+
+        // A large sheet stays within what a survey can hold.
+        const QString large = tmp.filePath(QStringLiteral("a0.pdf"));
+        {
+            QPdfWriter writer(large);
+            writer.setPageSize(QPageSize(QPageSize::A0));
+            QPainter painter(&writer);
+            painter.drawLine(0, 0, 100, 100);
+        }
+        QVERIFY2(pdf.load(large, &error), qPrintable(error));
+        const QImage sheet = pdf.render(0);
+        QVERIFY(std::abs(sheet.height() - PdfPlan::MaxSide) <= 1);
+        QVERIFY(qint64(sheet.width()) * sheet.height() <= Survey::MaxFloorPlanPixels);
+    }
+
+    void unreadablePdfIsReported()
+    {
+        QTemporaryDir tmp;
+        QString error;
+        PdfPlan pdf;
+        const QString damaged = tmp.filePath(QStringLiteral("damaged.pdf"));
+        QFile file(damaged);
+        QVERIFY(file.open(QIODevice::WriteOnly) && file.write("%PDF-1.7\nnothing here") > 0);
+        file.close();
+        QVERIFY(PdfPlan::isPdf(damaged));
+        QVERIFY(!pdf.load(damaged, &error));
+        QVERIFY(!error.isEmpty());
+        QCOMPARE(pdf.pageCount(), 0);
+        QVERIFY(pdf.render(0).isNull());
+
+        error.clear();
+        QVERIFY(!pdf.load(QFINDTESTDATA("data/password.pdf"), &error));
+        QVERIFY2(error.contains(QStringLiteral("password")), qPrintable(error));
+
+        const QString none = tmp.filePath(QStringLiteral("none.pdf"));
+        QVERIFY(!PdfPlan::isPdf(none));
+        error.clear();
+        QVERIFY(!pdf.load(none, &error));
+        QVERIFY(!error.isEmpty());
     }
 
     void damagedFloorPlanIsReported()

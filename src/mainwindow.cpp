@@ -17,6 +17,8 @@
 #include "language.h"
 #include "networkmodel.h"
 #include "nl80211.h"
+#include "pdfpagedialog.h"
+#include "pdfplan.h"
 #include "roamingmonitor.h"
 #include "scanner.h"
 #include "signalchart.h"
@@ -635,7 +637,8 @@ QWidget *MainWindow::createSurveyPage()
     title->setAlignment(Qt::AlignCenter);
     title->setEnabled(false);
     auto *explanation =
-        new QLabel(i18nc("@info:placeholder", "Load an image of the floor plan, enable Measure Mode and click where you are standing."), placeholder);
+        new QLabel(i18nc("@info:placeholder", "Load an image or PDF file of the floor plan, enable Measure Mode and click where you are standing."),
+                   placeholder);
     explanation->setAlignment(Qt::AlignCenter);
     explanation->setWordWrap(true);
     explanation->setEnabled(false);
@@ -1503,15 +1506,17 @@ bool MainWindow::saveTo(const QString &path)
 
 void MainWindow::loadFloorPlan()
 {
-    QStringList patterns;
+    QStringList patterns{u"*.pdf"_s};
     const auto formats = QImageReader::supportedImageFormats();
     for (const auto &f : formats) {
-        patterns << u"*."_s + QString::fromLatin1(f);
+        if (f != "pdf") { // Qt PDF, when installed, adds it as an image format
+            patterns << u"*."_s + QString::fromLatin1(f);
+        }
     }
     const QString path = QFileDialog::getOpenFileName(this,
                                                       i18nc("@title:window", "Load Floor Plan"),
                                                       QStandardPaths::writableLocation(QStandardPaths::PicturesLocation),
-                                                      i18n("Images (%1)", patterns.join(u' ')));
+                                                      i18n("Images and PDF files (%1)", patterns.join(u' ')));
     if (!path.isEmpty()) {
         openFloorPlan(path);
     }
@@ -1521,7 +1526,29 @@ void MainWindow::openFloorPlan(const QString &path)
 {
     QSize originalSize;
     QString error;
-    const QImage image = Survey::readFloorPlan(path, &originalSize, &error);
+    QImage image;
+    if (PdfPlan::isPdf(path)) {
+        PdfPlan pdf;
+        if (pdf.load(path, &error)) {
+            int page = 0;
+            if (pdf.pageCount() > 1) {
+                PdfPageDialog dialog(pdf, this);
+                if (dialog.exec() != QDialog::Accepted) {
+                    return;
+                }
+                page = dialog.page();
+            }
+            // A detailed drawing takes a few seconds.
+            QApplication::setOverrideCursor(Qt::WaitCursor);
+            image = pdf.render(page);
+            QApplication::restoreOverrideCursor();
+            if (image.isNull()) {
+                error = i18n("Page %1 of the PDF file cannot be shown.", QString::number(page + 1));
+            }
+        }
+    } else {
+        image = Survey::readFloorPlan(path, &originalSize, &error);
+    }
     if (image.isNull()) {
         showError(this, i18n("Could not load %1:\n%2", path, error));
         return;

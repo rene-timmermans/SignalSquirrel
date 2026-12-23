@@ -31,6 +31,7 @@ BuildRequires:  cmake(KF6Crash)
 BuildRequires:  cmake(KF6NetworkManagerQt)
 BuildRequires:  pkgconfig(libnl-3.0)
 BuildRequires:  pkgconfig(libnl-genl-3.0)
+BuildRequires:  pkgconfig(poppler-qt6)
 BuildRequires:  desktop-file-utils
 BuildRequires:  gettext
 BuildRequires:  appstream
