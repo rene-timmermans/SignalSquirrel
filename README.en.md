@@ -56,6 +56,13 @@ More: [networks](docs/screenshots/networks.png) · [channels](docs/screenshots/c
   6 GHz only the preferred scanning channels; DFS channels are marked.
 - Channel rating beside the graph: every channel with 0 to 10 stars, the number of access points and the interference.
 
+**Spectrum**
+- How much of the time every channel is really busy, with the course over the latest scans below it.
+- Points out load that is not recognised as Wi-Fi and a high noise floor: possible interference from other devices.
+- Uses the measurements of your adapter when the Linux driver provides them, and otherwise the load access points report.
+- With a Wi-Spy (MetaGeek's USB spectrum analyser) the real spectrum, live: current, average and maximum signal,
+  the course over time and the networks that were found drawn over it.
+
 **Time Graph**
 - The signal of every access point in a band over the last minutes up to an hour, one line per access point.
   While the page is open, SignalSquirrel scans every 5 seconds; pausing freezes the graph.

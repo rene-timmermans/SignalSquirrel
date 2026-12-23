@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // nl80211 replies and notifications. Only the kernel (or root) can send these,
 // so findings here are robustness issues against driver bugs.
+#include "channelload.h"
 #include "connectionanalysis.h"
 #include "nl80211.h"
 
@@ -45,6 +46,16 @@ extern "C" int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size)
         station.valid = true;
         station.bssid = scan.first().bssid;
         (void)ConnectionAnalysis::analyse(station, scan.first().ssid, scan, true);
+    }
+    if (const auto survey = Nl80211::Parse::surveyAttrs(tb)) {
+        ChannelLoadHistory history;
+        history.add({*survey}, scan, 1);
+        history.add({*survey, ChannelSurvey{}}, {}, 2);
+        for (const Band band : {Band::Band24, Band::Band5, Band::Band6}) {
+            for (const auto &c : history.channels(band)) {
+                (void)c.hints();
+            }
+        }
     }
     MlmeEvent event;
     (void)Nl80211::Parse::eventAttrs(parsedCmd, tb, event);

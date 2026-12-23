@@ -57,6 +57,13 @@ Meer: [netwerken](docs/screenshots/networks.png) · [kanalen](docs/screenshots/c
   en 11, in 6 GHz alleen de preferred scanning channels; DFS-kanalen worden gemarkeerd.
 - Kanaalbeoordeling naast de grafiek: elk kanaal met 0 tot 10 sterren, het aantal access points en de storing.
 
+**Spectrum**
+- Hoeveel van de tijd elk kanaal echt bezet is, met het verloop over de laatste scans eronder.
+- Wijst op drukte die niet als wifi is te herkennen en op een hoge ruisvloer: mogelijke storing door andere apparaten.
+- Gebruikt de metingen van je adapter als de Linux-driver die doorgeeft, en anders de drukte die access points zelf melden.
+- Met een Wi-Spy (USB-spectrumanalyzer van MetaGeek) het echte spectrum, live: huidig, gemiddeld en maximaal
+  signaal, het verloop in de tijd en de gevonden netwerken eroverheen.
+
 **Tijdgrafiek**
 - Het signaal van elk access point in een band over de laatste minuten tot een uur, een lijn per access point.
   Zolang de pagina open staat, scant SignalSquirrel elke 5 seconden; pauzeren zet de grafiek stil.

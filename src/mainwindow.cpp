@@ -20,6 +20,7 @@
 #include "roamingmonitor.h"
 #include "scanner.h"
 #include "signalchart.h"
+#include "spectrumview.h"
 #include "speedtestview.h"
 #include "survey.h"
 #include "timegraph.h"
@@ -79,7 +80,7 @@ using namespace Qt::StringLiterals;
 namespace
 {
 constexpr int AutoScanIntervalMs = 15000;
-// While the time graph is shown: a point every few seconds, with room for the scan itself.
+// While the time graph or the spectrum is shown: a point every few seconds, with room for the scan itself.
 constexpr int LiveScanIntervalMs = 5000;
 const auto SurveyFilter = []() {
     return i18n("SignalSquirrel Survey (*.ssq)");
@@ -191,6 +192,9 @@ MainWindow::MainWindow(const Backend &backend, QWidget *parent)
     , m_listInterfaces(backend.interfaces ? backend.interfaces : [](QString *error) {
         return Nl80211::interfaces(error);
     })
+    , m_channelSurveys(backend.channelSurveys ? backend.channelSurveys : [](int ifindex) {
+        return Nl80211::channelSurveys(ifindex);
+    })
     , m_restart(backend.restart ? backend.restart : [](const QStringList &arguments) {
         QProcess process;
         process.setProgram(QCoreApplication::applicationFilePath());
@@ -230,6 +234,13 @@ MainWindow::MainWindow(const Backend &backend, QWidget *parent)
     m_surveyPage = createSurveyPage();
     m_tabs->addTab(m_surveyPage, QIcon::fromTheme(u"map-flat"_s), i18nc("@title:tab", "Site Survey"));
     m_tabs->addTab(createChannelsPage(), QIcon::fromTheme(u"office-chart-area"_s), i18nc("@title:tab", "Channels"));
+    m_spectrumView = new SpectrumView(backend.analyzers);
+    connect(m_spectrumView, &SpectrumView::explanationRequested, this, [this] {
+        showHandbook()->showTopic(u"ch-spectrum"_s);
+    });
+    m_tabs->addTab(m_spectrumView,
+                   QIcon::fromTheme(u"view-object-histogram-linear"_s, QIcon::fromTheme(u"office-chart-bar"_s)),
+                   i18nc("@title:tab", "Spectrum"));
     m_timePage = createTimeGraphPage();
     m_tabs->addTab(m_timePage, QIcon::fromTheme(u"office-chart-line"_s), i18nc("@title:tab", "Time Graph"));
     m_speedTestView = new SpeedTestView;
@@ -1084,7 +1095,9 @@ void MainWindow::hideEvent(QHideEvent *event)
 // during a speed test.
 void MainWindow::updateLiveScan()
 {
-    const bool live = m_tabs->currentWidget() == m_timePage && !m_timePause->isChecked() && isVisible() && !isMinimized() && !speedTestRunning();
+    const QWidget *page = m_tabs->currentWidget();
+    const bool wanted = (page == m_timePage && !m_timePause->isChecked()) || (page == m_spectrumView && !m_spectrumView->isPaused());
+    const bool live = wanted && isVisible() && !isMinimized() && !speedTestRunning();
     if (live && !m_liveScanTimer->isActive()) {
         m_liveScanTimer->start();
         if (!m_scanner->isScanning() && !m_measurementPending && m_scanner->interface().ifindex > 0) {
@@ -1166,6 +1179,7 @@ void MainWindow::createDocks()
     connect(m_tabs, &QTabWidget::currentChanged, this, &MainWindow::updateDeleteAction);
     connect(m_tabs, &QTabWidget::currentChanged, this, &MainWindow::updateAnalysis);
     connect(m_tabs, &QTabWidget::currentChanged, this, &MainWindow::updateLiveScan);
+    connect(m_spectrumView, &SpectrumView::pausedChanged, this, &MainWindow::updateLiveScan);
     // The device scan sends a packet to every address of the subnet; only
     // when the user opens the page, and again on request.
     connect(m_tabs, &QTabWidget::currentChanged, this, [this] {
@@ -1303,6 +1317,8 @@ void MainWindow::selectInterface(const WifiInterface &iface)
     m_lastScan = m_scanner->cachedResults(&error);
     m_networkModel->setResults(m_lastScan);
     refreshChannels();
+    m_spectrumView->clear(); // another adapter counts differently
+    m_spectrumView->addScan(iface.ifindex > 0 ? m_channelSurveys(iface.ifindex) : QList<ChannelSurvey>{}, m_lastScan, SignalHistory::monotonicNowMs());
     if (!m_savedGraphShown) {
         // Lines of another adapter would mix two places or two antennas.
         m_history.clear();
@@ -1703,6 +1719,9 @@ void MainWindow::onScanFinished(const QList<BssInfo> &results, bool fresh)
     m_lastScan = results;
     m_networkModel->setResults(results);
     refreshChannels();
+    if (const int ifindex = m_scanner->interface().ifindex; ifindex > 0) {
+        m_spectrumView->addScan(m_channelSurveys(ifindex), results, SignalHistory::monotonicNowMs());
+    }
     if (!m_savedGraphShown) {
         m_history.addScan(results, SignalHistory::monotonicNowMs());
     }

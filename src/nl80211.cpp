@@ -403,6 +403,30 @@ void Nl80211::Parse::stationAttrs(nlattr **tb, StationInfo &result)
     result.connectedSeconds = attrInt<quint32>(sta[NL80211_STA_INFO_CONNECTED_TIME]).value_or(0);
 }
 
+std::optional<ChannelSurvey> Nl80211::Parse::surveyAttrs(nlattr **tb)
+{
+    nlattr *info[NL80211_SURVEY_INFO_MAX + 1];
+    if (!tb[NL80211_ATTR_SURVEY_INFO] || nla_parse_nested(info, NL80211_SURVEY_INFO_MAX, tb[NL80211_ATTR_SURVEY_INFO], nullptr) < 0) {
+        return std::nullopt;
+    }
+    const auto freq = attrInt<quint32>(info[NL80211_SURVEY_INFO_FREQUENCY]);
+    if (!freq || *freq > 100000) {
+        return std::nullopt;
+    }
+    ChannelSurvey survey;
+    survey.freqMhz = int(*freq);
+    survey.inUse = info[NL80211_SURVEY_INFO_IN_USE] != nullptr;
+    // 0 dBm or more is not a noise floor but a driver that filled nothing in.
+    if (const auto v = attrInt<qint8>(info[NL80211_SURVEY_INFO_NOISE]); v && *v < 0) {
+        survey.noiseDbm = *v;
+    }
+    survey.timeMs = attrInt<quint64>(info[NL80211_SURVEY_INFO_TIME]);
+    survey.busyMs = attrInt<quint64>(info[NL80211_SURVEY_INFO_TIME_BUSY]);
+    survey.rxMs = attrInt<quint64>(info[NL80211_SURVEY_INFO_TIME_RX]);
+    survey.txMs = attrInt<quint64>(info[NL80211_SURVEY_INFO_TIME_TX]);
+    return survey;
+}
+
 QList<WifiInterface> Nl80211::interfaces(QString *error, bool ssidFromScan)
 {
     GenlSocket &sock = sharedSocket();
@@ -468,6 +492,23 @@ StationInfo Nl80211::station(int ifindex, QString *error)
         ifindex,
         [&result](nlattr **tb) {
             Nl80211::Parse::stationAttrs(tb, result);
+        },
+        error);
+    return result;
+}
+
+QList<ChannelSurvey> Nl80211::channelSurveys(int ifindex, QString *error)
+{
+    GenlSocket &sock = sharedSocket();
+    QList<ChannelSurvey> result;
+    sock.request(
+        NL80211_CMD_GET_SURVEY,
+        NLM_F_DUMP,
+        ifindex,
+        [&result](nlattr **tb) {
+            if (auto survey = Nl80211::Parse::surveyAttrs(tb)) {
+                result << *survey;
+            }
         },
         error);
     return result;

@@ -73,6 +73,7 @@ cp "%{__cmake_builddir}/Testing/Temporary/LastTest.log" %{test_evidence_dir}/tes
 %{_datadir}/applications/com.infodatek.signalsquirrel.desktop
 %{_metainfodir}/com.infodatek.signalsquirrel.metainfo.xml
 %{_datadir}/mime/packages/com.infodatek.signalsquirrel.xml
+%{_prefix}/lib/udev/rules.d/70-signalsquirrel-wispy.rules
 %{_datadir}/icons/hicolor/*/apps/com.infodatek.signalsquirrel.png
 
 %changelog

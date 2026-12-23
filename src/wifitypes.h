@@ -7,6 +7,7 @@
 #include <QStringList>
 
 #include <cmath>
+#include <optional>
 
 struct WifiInterface {
     int ifindex = 0;
@@ -115,6 +116,18 @@ struct StationInfo {
     quint32 txFailed = 0;
     quint32 beaconLoss = 0;
     quint32 connectedSeconds = 0;
+};
+
+// What the driver measured on one channel (NL80211_SURVEY_INFO_*). The times are
+// counters in milliseconds; drivers leave out what they do not measure.
+struct ChannelSurvey {
+    int freqMhz = 0;
+    bool inUse = false;
+    std::optional<int> noiseDbm;
+    std::optional<quint64> timeMs; // the radio was on this channel
+    std::optional<quint64> busyMs; // of which the channel was busy
+    std::optional<quint64> rxMs; // of which it received frames
+    std::optional<quint64> txMs; // of which it sent frames
 };
 
 struct MlmeEvent {

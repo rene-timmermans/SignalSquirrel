@@ -10,6 +10,10 @@ add_library(signalsquirrel_core STATIC
     heatmap.cpp
     diagnostics.cpp
     channelplan.cpp
+    channelload.cpp
+    wispy.cpp
+    sweephistory.cpp
+    analyzerreader.cpp
     connectionanalysis.cpp
     devicediscovery.cpp
     devicescanner.cpp
@@ -26,11 +30,11 @@ target_link_libraries(signalsquirrel_core PUBLIC
 )
 if(WIN32)
     # nl80211.h declares the monitor; listed so that automoc finds it.
-    target_sources(signalsquirrel_core PRIVATE wlan_win.cpp nl80211.h)
+    target_sources(signalsquirrel_core PRIVATE wlan_win.cpp nl80211.h analyzerport_win.cpp)
     target_compile_definitions(signalsquirrel_core PUBLIC WIN32_LEAN_AND_MEAN NOMINMAX _WIN32_WINNT=0x0A00)
-    target_link_libraries(signalsquirrel_core PUBLIC wlanapi iphlpapi ws2_32)
+    target_link_libraries(signalsquirrel_core PUBLIC wlanapi iphlpapi ws2_32 hid setupapi)
 else()
-    target_sources(signalsquirrel_core PRIVATE nl80211.cpp)
+    target_sources(signalsquirrel_core PRIVATE nl80211.cpp analyzerport_linux.cpp)
     target_link_libraries(signalsquirrel_core PUBLIC Qt6::DBus KF6::NetworkManagerQt PkgConfig::LIBNL)
 endif()
 if(SIGNALSQUIRREL_FUZZ)
@@ -46,6 +50,9 @@ add_library(signalsquirrel_ui STATIC
     heatmappanel.cpp
     channelgraph.cpp
     channelrating.cpp
+    channelaxis.cpp
+    spectrumview.cpp
+    sweepview.cpp
     timegraph.cpp
     speedtestview.cpp
     analysisview.cpp

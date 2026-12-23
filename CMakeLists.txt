@@ -98,5 +98,10 @@ ecm_install_icons(ICONS
 install(FILES com.infodatek.signalsquirrel.desktop DESTINATION ${KDE_INSTALL_APPDIR})
 install(FILES com.infodatek.signalsquirrel.metainfo.xml DESTINATION ${KDE_INSTALL_METAINFODIR})
 install(FILES com.infodatek.signalsquirrel.mime.xml DESTINATION ${KDE_INSTALL_MIMEDIR} RENAME com.infodatek.signalsquirrel.xml)
+if(NOT WIN32)
+    # Access to a Wi-Spy without administrator rights. udev only reads this
+    # folder below /usr; the number has to be below 73, where uaccess is handled.
+    install(FILES 70-signalsquirrel-wispy.rules DESTINATION lib/udev/rules.d)
+endif()
 
 feature_summary(WHAT ALL INCLUDE_QUIET_PACKAGES FATAL_ON_MISSING_REQUIRED_PACKAGES)

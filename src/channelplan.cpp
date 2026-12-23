@@ -125,6 +125,14 @@ Span axisRange(Band band)
     return {};
 }
 
+int networksOn(const QList<BssInfo> &networks, int freqMhz)
+{
+    return int(std::count_if(networks.cbegin(), networks.cend(), [freqMhz](const BssInfo &b) {
+        const Span span = spanOf(b);
+        return b.freqMhz > 0 && span.lowMhz() < freqMhz + 10 && span.highMhz() > freqMhz - 10;
+    }));
+}
+
 bool isDfs(const Span &span)
 {
     // UNII-2A and UNII-2C (channels 52-144) require radar detection.
