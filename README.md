@@ -155,6 +155,11 @@ gewoon weer open.
 
 ## Wat er nieuw is
 
+**[1.3.0](https://github.com/rene-timmermans/SignalSquirrel/releases/tag/v1.3.0)** Laad een plattegrond rechtstreeks uit een pdf-bestand; bij meer pagina's kies je de
+juiste uit een venster met voorbeelden. De nieuwe pagina Spectrum laat zien hoeveel van de tijd elk kanaal
+bezet is en wijst op mogelijke storing. Met een Wi-Spy zie je het echte spectrum; dat is nog niet met een
+echt apparaat getest.
+
 **[1.2.0](https://github.com/rene-timmermans/SignalSquirrel/releases/tag/v1.2.0)** Metingen van verschillende plekken blijven gescheiden: het uur Tijdgrafiek dat met een survey is
 opgeslagen, loopt niet meer door nieuwe scans heen, en Nieuw en Openen beginnen met een lege grafiek. Een
 heel grote plattegrond wordt verkleind, zodat de survey altijd weer opengaat. *Scannen bij openen* op de
@@ -178,11 +183,6 @@ een server terugstuurt, weigert compressie en doorverwijzingen en meldt een misl
 fout in plaats van een te lage uitslag. Tijdens de test wordt niet gescand, en *Via* toont de interface
 richting de testserver. De tijdgrafiek blijft vlot bij heel veel access points en verspringt niet meer
 als de klok wordt verzet. *Info over SignalSquirrel* is een eenvoudig venster, zoals in de zusterprogramma's.
-
-**[0.5.0](https://github.com/rene-timmermans/SignalSquirrel/releases/tag/v0.5.0)** Nieuwe pagina's Tijdgrafiek en Snelheidstest, en een kanaalbeoordeling met sterren op de
-pagina Kanalen. Daarnaast nauwkeurigere metingen: een meting gebruikt nu altijd een scan die na je klik begon,
-niet een scan die NetworkManager al aan het doen was en die deels op de vorige plek is opgenomen.
-Zonder NetworkManager wacht een scan op een scan die al loopt, in plaats van te mislukken.
 
 Alle versies staan bij de [releases](https://github.com/rene-timmermans/SignalSquirrel/releases).
 

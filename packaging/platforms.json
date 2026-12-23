@@ -80,16 +80,16 @@
       "manjaro",
       "steamos"
     ],
-    "previous_release_tag": "v1.1.0",
+    "previous_release_tag": "v1.2.0",
     "previous_assets": {
-      "debian": "signalsquirrel_1.1.0-1.debian13_amd64.deb",
-      "ubuntu": "signalsquirrel_1.1.0-1.ubuntu26.04_amd64.deb",
-      "fedora": "signalsquirrel-1.1.0-1.fc45.x86_64.rpm"
+      "debian": "signalsquirrel_1.2.0-1.debian13_amd64.deb",
+      "ubuntu": "signalsquirrel_1.2.0-1.ubuntu26.04_amd64.deb",
+      "fedora": "signalsquirrel-1.2.0-1.fc45.x86_64.rpm"
     },
     "previous_sha256": {
-      "debian": "caf04b9cb43252399538bb0478a718df9e867f07d06466d1cfb7e8482056643a",
-      "ubuntu": "6880af01a01b06b65e62d0fa55ad01321a1cfd1f4b2dbdf6053e6c34236c07d3",
-      "fedora": "56ad17464e962cbf5f6d6508a16cea6a5f88c0e7b7e518ae88efde5083876d17"
+      "debian": "9995ac7a273e29cff18655342f4a4d76669cc5a4e32856d08f522e723e23fad8",
+      "ubuntu": "960bdc633d4fd0000d6f7ddc1b3dd0d02c9615069d31f065b76f0e0dc919bf6a",
+      "fedora": "09dbd6b2c1888bb1546a623bfe6dec119d4f80eb186fa3afe0df09e853f8b586"
     }
   }
 }

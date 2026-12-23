@@ -1,3 +1,10 @@
+signalsquirrel (1.3.0-1) unstable; urgency=medium
+
+  * PDF files as floor plan; Spectrum page with channel load and Wi-Spy
+    support.
+
+ -- René Timmermans <rene.timmermans@gmail.com>  Wed, 23 Dec 2026 22:00:00 +0100
+
 signalsquirrel (1.2.0-1) unstable; urgency=medium
 
   * Saved Time Graph stays apart from new scans; stricter checks on survey

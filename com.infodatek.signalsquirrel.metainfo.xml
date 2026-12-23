@@ -44,6 +44,16 @@
   </screenshots>
   <launchable type="desktop-id">com.infodatek.signalsquirrel.desktop</launchable>
   <releases>
+    <release version="1.3.0" date="2026-12-23">
+      <description>
+        <p>Floor plans straight from a PDF file, and a Spectrum page that shows how busy the air really is.</p>
+        <ul>
+          <li>Load Floor Plan accepts PDF files, with a preview to choose from when there is more than one page</li>
+          <li>The Spectrum page shows how much of the time every channel is busy and points out possible interference</li>
+          <li>Live spectrum with a MetaGeek Wi-Spy, not yet tested with a real device</li>
+        </ul>
+      </description>
+    </release>
     <release version="1.2.0" date="2026-12-23">
       <description>
         <p>Measurements of different places stay apart, and files and network answers are checked more strictly.</p>

@@ -1,6 +1,8 @@
 # Changelog
 
-## Unreleased
+## 1.3.0 (2026-12-23)
+
+Floor plans straight from a PDF file, and a Spectrum page that shows how busy the air really is.
 
 ### Added
 
@@ -10,6 +12,7 @@
 - The *Spectrum* page shows the real spectrum when a MetaGeek Wi-Spy is plugged in (first generation, 24x, 24i and
   DBx): current, average and maximum, a waterfall and the networks found. Linux packages install a udev rule for
   access without administrator rights; on Windows it goes through the HID driver.
+  Wi-Spy support has been tested with simulated devices only.
 - *Load Floor Plan* accepts PDF files. A file with more than one page shows a preview of each page to
   choose from, for instance one per floor. Large sheets are drawn at up to 5000 pixels.
 

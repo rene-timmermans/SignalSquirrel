@@ -132,8 +132,8 @@ checking menu startup, a real Wi-Fi scan and measurement save/reopen, record the
 
 ```sh
 python3 scripts/acceptance/record-user.py --desktop steamos \
-  --for-release 1.2.0 --candidate-report dist/candidate-001/steamos/report.json \
-  --candidate-package /path/to/signalsquirrel-steamos-1.2.0-1-x86_64.pkg.tar.zst \
+  --for-release 1.3.0 --candidate-report dist/candidate-001/steamos/report.json \
+  --candidate-package /path/to/signalsquirrel-steamos-1.3.0-1-x86_64.pkg.tar.zst \
   --statement 'Actual result reported by the tester' \
   --check menu_launch --check wifi_scan --check survey_roundtrip \
   --output desktop-evidence/steamos
