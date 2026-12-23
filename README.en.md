@@ -130,17 +130,17 @@ requires Qt 6.12 and is unsuitable for SteamOS with Qt 6.11. Use the separate St
 For Windows 10 and 11 (64-bit) the release has `signalsquirrel-<version>-windows-x64-setup.exe`. The
 installer installs for you only by default, without administrator rights, and opens .ssq files with
 SignalSquirrel. You can also unpack the zip and start `signalsquirrel.exe` directly. Remove it under
-Settings > Apps.
+Settings → Apps.
 
 Windows shows Wi-Fi networks only to apps that may use your location. Turn on *Location services* and
-*Let desktop apps access your location* under Settings > Privacy & security > Location; the installer
+*Let desktop apps access your location* under Settings → Privacy & security → Location; the installer
 offers to open that page straight away. On Windows, Analysis shows the speed of your connection without
 MCS, spatial streams and channel width, which Windows does not report.
 
 ## Language
 
 SignalSquirrel is available in English and Dutch. By default it follows the language of your desktop. Choose a
-fixed language under **Settings > Language**: SignalSquirrel then restarts, so everything in the window,
+fixed language under **Settings → Language**: SignalSquirrel then restarts, so everything in the window,
 including the menus, dialogs and the handbook, uses the new language. Your open survey is opened again.
 
 ## What's new

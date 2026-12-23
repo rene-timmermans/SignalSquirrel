@@ -1,29 +1,30 @@
 # Security
 
-## Reporting a vulnerability
+## Report a vulnerability
 
-Please do not open a public issue for a vulnerability. Use **Report a vulnerability** on the
-[Security page](https://github.com/rene-timmermans/SignalSquirrel/security) of this repository; only the
-maintainer can read it. If that button is not there, open an issue that only asks for a private
-way to get in touch, without details.
+Please do not open a public issue. Use **Report a vulnerability** on the
+[Security tab](https://github.com/rene-timmermans/SignalSquirrel/security/advisories/new).
+Reports in Dutch or English are welcome. Describe the version, the operating system and the steps.
+Leave out real network names, addresses and survey files, or replace them with made-up ones.
+You can expect a first answer within two weeks.
 
-Say which version and system you use and how to reproduce the problem. Leave out real network names,
-addresses and survey files, or replace them with made-up ones. You can expect a first answer within
-two weeks.
+Only the [latest release](https://github.com/rene-timmermans/SignalSquirrel/releases/latest) receives fixes.
+Surveys and settings of earlier versions keep working in it, see [compatibility](docs/compatibility.md).
 
-## Supported versions
+## Check a download
 
-Fixes go into the next release. Only the latest release is supported; surveys and settings of
-earlier versions keep working in it (see [docs/compatibility.md](docs/compatibility.md)).
+Releases after 1.1.0 carry a signed statement of the workflow and commit that built them:
 
-## What SignalSquirrel trusts
+```sh
+gh attestation verify FILE --repo rene-timmermans/SignalSquirrel
+```
 
-- Everything received over the air or the network is untrusted: network names, beacon contents,
+`SHA256SUMS` in each release detects damaged downloads: `sha256sum --ignore-missing -c SHA256SUMS`.
+
+## Good to know
+
+- Everything received over the air or the network is untrusted input: network names, beacon contents,
   answers of devices, and answers of the speed test server.
 - A survey file (.ssq) may come from someone else. It is checked and limited in size when opened.
 - The program runs without administrator rights and only contacts the network for a device scan, a
   speed test and scans; see the manual for what each one sends.
-
-## Checking a download
-
-`docs/releasing.md` describes how to verify that a file was built from this repository.
