@@ -88,6 +88,13 @@ private Q_SLOTS:
         QTest::newRow("tab") << "\tx" << "'\tx";
         QTest::newRow("leading cr") << "\rx" << "\"'\rx\"";
         QTest::newRow("inner equals") << "a=b" << "a=b";
+        // A spreadsheet that separates on ; or tab starts a cell inside the value.
+        QTest::newRow("semicolon") << "a;b" << "\"a;b\"";
+        QTest::newRow("formula after semicolon") << "x;=1+1;y" << "\"x;'=1+1;y\"";
+        QTest::newRow("formula after semicolon and spaces") << "x; \"@SUM(A1)" << "\"x; \"\"'@SUM(A1)\"";
+        QTest::newRow("formula after tab") << "x\t+1" << "x\t'+1";
+        QTest::newRow("formula after line break") << "x\n-1" << "\"x\n'-1\"";
+        QTest::newRow("minus inside a word") << "a;b-c" << "\"a;b-c\"";
     }
     void csvFields()
     {

@@ -14,11 +14,12 @@ ROOT=$(cd "$(dirname "$0")/../.." && pwd)
 OUT=${1:?usage: scripts/soak/build.sh OUTPUT_DIRECTORY}
 mkdir -p "$OUT"
 OUT=$(cd "$OUT" && pwd)
+IMAGE=$(python3 "$ROOT/scripts/release.py" image steamos)
 WORK=$(mktemp -d)
 trap 'rm -rf "$WORK"' EXIT
 
 podman run --rm -v "$ROOT:/release:ro" -v "$OUT:/out" -v "$WORK:/work" \
-    -e CMAKE_BUILD_PARALLEL_LEVEL="$(nproc)" docker.io/library/archlinux:latest bash -euo pipefail -c '
+    -e CMAKE_BUILD_PARALLEL_LEVEL="$(nproc)" "$IMAGE" bash -euo pipefail -c '
     bash /release/scripts/container-package.sh prepare arch steamos > /work/prepare.log
     pacman -S --noconfirm --needed base-devel cmake extra-cmake-modules ninja gettext \
         qt6-base kcoreaddons ki18n kxmlgui kconfigwidgets kwidgetsaddons kiconthemes \

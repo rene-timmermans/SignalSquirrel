@@ -2,6 +2,7 @@
 #include "diagnostics.h"
 #include "testhelpers.h"
 
+#include <QElapsedTimer>
 #include <QTest>
 
 namespace
@@ -51,6 +52,27 @@ private Q_SLOTS:
         QVERIFY(has(f, Finding::Ok, QStringLiteral("802.11v")));
         QVERIFY(!has(f, Finding::Warning, QString()));
         QVERIFY(!has(f, Finding::Error, QString()));
+    }
+
+    void manyNetworksAndPointsStayFast()
+    {
+        // The work grows with the samples, not with networks times points.
+        QHash<QString, BssInfo> all;
+        for (int i = 0; i < 5000; ++i) {
+            const QString bssid = QStringLiteral("02:00:00:00:%1:%2").arg(i >> 8, 2, 16, QLatin1Char('0')).arg(i & 0xff, 2, 16, QLatin1Char('0'));
+            all.insert(bssid, makeBss(bssid, QStringLiteral("Net%1").arg(i), -50));
+        }
+        QList<MeasurementPoint> points;
+        for (int i = 0; i < 5000; ++i) {
+            points << point(i + 1, {-50, -80});
+        }
+        all.insert(QStringLiteral("02:00:00:00:00:00"), makeBss(QStringLiteral("02:00:00:00:00:00"), QStringLiteral("Lab"), -50));
+        QElapsedTimer timer;
+        timer.start();
+        const auto f = Diagnostics::analyse(all, points, {}, {}, -67);
+        QVERIFY2(timer.elapsed() < 10000, qPrintable(QString::number(timer.elapsed())));
+        // How 5000 is grouped depends on the version of KI18n.
+        QVERIFY(has(f, Finding::Ok, QStringLiteral("Coverage above -67 dBm at all")));
     }
 
     void inconsistentFeatures()

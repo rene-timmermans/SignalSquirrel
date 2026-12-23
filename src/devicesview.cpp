@@ -1,12 +1,16 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "devicesview.h"
 
+#include "configsync.h"
 #include "devicescanner.h"
 #include "wifitypes.h"
 
 #include <KBusyIndicatorWidget>
+#include <KConfigGroup>
 #include <KLocalizedString>
+#include <KSharedConfig>
 
+#include <QCheckBox>
 #include <QFont>
 #include <QHBoxLayout>
 #include <QHeaderView>
@@ -198,6 +202,21 @@ DevicesView::DevicesView(QWidget *parent)
     m_busy = new KBusyIndicatorWidget(header);
     m_busy->hide();
     row->addWidget(m_busy);
+    m_automatic = new QCheckBox(i18nc("@option:check", "Scan when opened"), header);
+    m_automatic->setObjectName(u"scanDevicesWhenOpened"_s);
+    m_automatic->setToolTip(
+        i18n("Look for devices the first time this page is opened. The scan sends a packet to every address in the network; switch this off for networks where "
+             "that is not wanted."));
+    m_automatic->setChecked(KSharedConfig::openConfig()->group(u"Devices"_s).readEntry("ScanWhenOpened", true));
+    connect(m_automatic, &QCheckBox::toggled, this, [this](bool on) {
+        KConfigGroup group = KSharedConfig::openConfig()->group(u"Devices"_s);
+        group.writeEntry("ScanWhenOpened", on);
+        writeConfigNow(group);
+        if (on && isVisible()) {
+            scanIfNeverScanned();
+        }
+    });
+    row->addWidget(m_automatic);
     m_refresh = new QPushButton(QIcon::fromTheme(u"view-refresh"_s), i18nc("@action:button", "Scan Again"), header);
     m_refresh->setToolTip(i18n("Look for the devices in the network of the chosen interface"));
     row->addWidget(m_refresh);
@@ -247,6 +266,9 @@ void DevicesView::setInterface(const QString &name)
 
 void DevicesView::scanIfNeverScanned()
 {
+    if (!m_automatic->isChecked()) {
+        return;
+    }
     // Tests open every page; they must not scan the network they run on.
     if (qEnvironmentVariable("SSQ_DEVICE_SCAN") == u"manual"_s) {
         return;

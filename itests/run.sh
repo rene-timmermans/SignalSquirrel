@@ -28,8 +28,8 @@ mkdir -p "$OUT"
 cd "$KSRC"
 set +e
 # Pass the image explicitly: "vng --run" without an argument boots the HOST kernel.
-vng --run "$KERNEL" --user root --cpus 4 --memory 4G --append "mac80211_hwsim.radios=3" --rwdir "$OUT" --cwd "$ROOT" \
-    --exec "bash $ROOT/itests/guest.sh $ROOT/build-itest $OUT"
+vng --run "$KERNEL" --user root --cpus 4 --memory 4G --append "mac80211_hwsim.radios=3 ssq_itest_guest=1" --rwdir "$OUT" --cwd "$ROOT" \
+    --exec "$(printf 'bash %q %q %q' "$ROOT/itests/guest.sh" "$ROOT/build-itest" "$OUT")"
 status=$?
 set -e
 echo "results: $OUT (exit $status)"

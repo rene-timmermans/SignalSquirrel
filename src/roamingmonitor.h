@@ -45,6 +45,10 @@ class RoamingMonitor : public QObject
 {
     Q_OBJECT
 public:
+    // Events kept, here and in the list on the Roaming page: far more than
+    // four hours of normal roaming.
+    static constexpr int MaxEvents = 20000;
+
     explicit RoamingMonitor(QObject *parent = nullptr);
 
     void setInterface(const WifiInterface &iface);

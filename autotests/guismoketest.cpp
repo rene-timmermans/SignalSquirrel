@@ -50,6 +50,8 @@
 #include <QDockWidget>
 #include <QElapsedTimer>
 #include <QFile>
+#include <QFileDialog>
+#include <QFileInfo>
 #include <QHelpEvent>
 #include <QIcon>
 #include <QJsonArray>
@@ -64,9 +66,11 @@
 #include <QPointer>
 #include <QPushButton>
 #include <QRandomGenerator>
+#include <QScopeGuard>
 #include <QScrollBar>
 #include <QSignalSpy>
 #include <QStandardPaths>
+#include <QStatusBar>
 #include <QTabBar>
 #include <QTabWidget>
 #include <QTemporaryDir>
@@ -79,8 +83,12 @@
 #include <QTreeView>
 #include <QTreeWidget>
 
+#include <algorithm>
 #include <cmath>
 #include <tuple>
+#ifndef Q_OS_WIN
+#include <unistd.h>
+#endif
 
 // Stands in for the Wi-Fi hardware: a scan starts nowhere and ends when the
 // test sends the monitor's "results ready" for the interface. Everything else
@@ -1050,6 +1058,8 @@ private Q_SLOTS:
         m_scanner->results = someResults();
         finishScan(window, m_scanner->interface().ifindex);
         QVERIFY(window->openFile(path));
+        tabs->setCurrentIndex(tabIndex(tabs, "Time Graph"));
+        finishScan(window, m_scanner->interface().ifindex); // measured with this survey open
         window->actionCollection()->action(KStandardAction::name(KStandardAction::Save))->trigger(); // to the opened path, no dialog
         discard(window);
         Survey saved;
@@ -1549,6 +1559,25 @@ private Q_SLOTS:
             told = told || label->text().contains(QStringLiteral("10:01"));
         }
         QVERIFY2(told, "the page says from when the server can be tested again");
+        // A password in the address is not written down with the wait, and the
+        // wait also applies to the address without it.
+        const KConfigGroup waitState = KSharedConfig::openStateConfig()->group(QStringLiteral("SpeedTest"));
+        const QString stored = waitState.readEntry("WaitServer", QString());
+        QVERIFY(!stored.isEmpty());
+        QUrl secret = server.baseUrl();
+        secret.setUserInfo(QStringLiteral("alex:hunter2"));
+        const auto warned = [view] {
+            const auto labels = view->findChildren<QLabel *>();
+            return std::any_of(labels.cbegin(), labels.cend(), [](const QLabel *label) {
+                return label->text().contains(SpeedTestView::credentialsWarning().toHtmlEscaped());
+            });
+        };
+        QVERIFY(!warned());
+        url->setText(secret.toString());
+        QVERIFY(warned());
+        QCOMPARE(view->waitRemainingMs(), qint64(90000));
+        url->setText(server.baseUrl().toString());
+        QVERIFY(!warned());
         // Clicking or starting otherwise does nothing during the wait.
         view->startTest();
         QVERIFY(!test->isRunning());
@@ -1808,6 +1837,412 @@ private Q_SLOTS:
         QVERIFY(tip.contains(QStringLiteral("&lt;h1&gt;FAKE&lt;/h1&gt;")));
         QVERIFY(!tip.contains(QStringLiteral("<h1>")));
         QVERIFY(!tip.contains(QStringLiteral("<img")));
+    }
+
+    void timeGraphStaysWithItsSurvey()
+    {
+        // Signals measured at one place never end up in the survey of another.
+        QTemporaryDir tmp;
+        m_ifaces = {fakeInterface(4610, "wlfake0"), fakeInterface(4611, "wlfake1")};
+        MainWindow *window = fakeWindow();
+        auto *tabs = window->findChild<QTabWidget *>();
+        auto *graph = window->findChild<TimeGraph *>();
+        auto *pause = window->findChild<QToolButton *>(QStringLiteral("timePause"));
+        auto *survey = window->findChild<Survey *>();
+        QAction *save = window->actionCollection()->action(KStandardAction::name(KStandardAction::Save));
+        const auto scan = [&] {
+            m_scanner->requestScan();
+            finishScan(window, m_scanner->interface().ifindex);
+        };
+        const auto showGraph = [&] {
+            tabs->setCurrentIndex(tabIndex(tabs, "Time Graph"));
+        };
+        m_scanner->results = someResults();
+        finishScan(window, m_scanner->interface().ifindex);
+        showGraph();
+        QCOMPARE(graph->visibleBssids().size(), 1);
+
+        // Another survey without a graph: what was measured before is gone.
+        const QString plain = writeSurvey(tmp, "plain.ssq", 1);
+        QVERIFY(window->openFile(plain));
+        showGraph();
+        QVERIFY(graph->visibleBssids().isEmpty());
+        QVERIFY(!graph->isPaused());
+        save->trigger();
+        Survey file;
+        QVERIFY(file.load(plain, nullptr));
+        QVERIFY(file.timeGraph().isEmpty());
+
+        // A survey with a saved hour.
+        const QString other = QStringLiteral("02:00:00:00:00:77");
+        const QDateTime end(QDate(2026, 6, 1), QTime(12, 0), QTimeZone::UTC);
+        const QString withGraph = writeSurvey(tmp, "with-graph.ssq", 1);
+        {
+            Survey s;
+            QVERIFY(s.load(withGraph, nullptr));
+            SignalHistory::Series series;
+            series.bssid = other;
+            series.ssid = QStringLiteral("Elsewhere");
+            series.channel = 1;
+            series.points = {{-60000, -50.0}, {0, -52.0}};
+            s.setTimeGraph({series}, end);
+            QVERIFY(s.save(withGraph, nullptr));
+        }
+        QVERIFY(window->openFile(withGraph));
+        showGraph();
+        QCOMPARE(graph->visibleBssids(), QStringList{other});
+        // Scans and another adapter leave the saved hour alone, also in the file.
+        scan();
+        auto *select = qobject_cast<KSelectAction *>(window->actionCollection()->action(QStringLiteral("interface")));
+        Q_EMIT select->indexTriggered(m_scanner->interface().ifindex == 4610 ? 1 : 0);
+        scan();
+        QCOMPARE(graph->visibleBssids(), QStringList{other});
+        QVERIFY(survey->addPoint({10, 10}, someResults(), {}) > 0);
+        save->trigger();
+        QVERIFY(file.load(withGraph, nullptr));
+        QCOMPARE(file.points().size(), 2);
+        QCOMPARE(file.timeGraph().size(), 1);
+        QCOMPARE(file.timeGraph().first().bssid, other);
+        QCOMPARE(file.timeGraph().first().points.size(), 2);
+        QCOMPARE(file.timeGraphEnd().toMSecsSinceEpoch(), end.toMSecsSinceEpoch());
+
+        // Resume measures live, without the saved hour in between.
+        pause->setChecked(false);
+        QVERIFY(graph->visibleBssids().isEmpty());
+        scan();
+        QCOMPARE(graph->visibleBssids(), QStringList{QStringLiteral("02:00:00:00:00:02")});
+        save->trigger();
+        QVERIFY(file.load(withGraph, nullptr));
+        QCOMPARE(file.timeGraph().size(), 1);
+        QCOMPARE(file.timeGraph().first().bssid, QStringLiteral("02:00:00:00:00:02"));
+
+        // New: an empty graph that measures, also when a saved one was shown.
+        QVERIFY(window->openFile(withGraph));
+        QVERIFY(graph->isPaused());
+        window->actionCollection()->action(KStandardAction::name(KStandardAction::New))->trigger();
+        showGraph();
+        QVERIFY(!graph->isPaused());
+        QVERIFY(graph->visibleBssids().isEmpty());
+
+        // The first floor plan starts a survey as well.
+        scan();
+        QCOMPARE(graph->visibleBssids().size(), 1);
+        QImage plan(100, 80, QImage::Format_RGB32);
+        plan.fill(Qt::white);
+        const QString image = tmp.filePath(QStringLiteral("plan.png"));
+        QVERIFY(plan.save(image));
+        window->openFloorPlan(image);
+        QCOMPARE(survey->floorPlan().size(), QSize(100, 80));
+        showGraph();
+        QVERIFY(graph->visibleBssids().isEmpty());
+
+        // Clear also removes the saved hour, which is a change to save.
+        QVERIFY(window->openFile(withGraph));
+        QVERIFY(!survey->timeGraph().isEmpty());
+        window->findChild<QToolButton *>(QStringLiteral("timeClear"))->click();
+        QVERIFY(survey->timeGraph().isEmpty());
+        QVERIFY(survey->isModified());
+        discard(window);
+    }
+
+    void deleteOnlyWorksOnTheSurveyPage()
+    {
+        // Del on another page must not remove a point nobody sees.
+        QTemporaryDir tmp;
+        m_ifaces = {fakeInterface(4620, "wlfake0")};
+        MainWindow *window = fakeWindow();
+        QVERIFY(window->openFile(writeSurvey(tmp, "a.ssq", 2)));
+        auto *tabs = window->findChild<QTabWidget *>();
+        QAction *remove = window->actionCollection()->action(QStringLiteral("delete_point"));
+        QVERIFY(!remove->isEnabled());
+        Q_EMIT window->findChild<FloorPlanView *>()->pointActivated(1);
+        QVERIFY(remove->isEnabled());
+        tabs->setCurrentIndex(0);
+        QVERIFY(!remove->isEnabled());
+        tabs->setCurrentIndex(tabIndex(tabs, "Site Survey"));
+        QVERIFY(remove->isEnabled());
+        remove->trigger();
+        QCOMPARE(window->findChild<Survey *>()->points().size(), 1);
+        QVERIFY(!remove->isEnabled());
+        discard(window);
+    }
+
+    void unpluggedAdapterDropsTheMeasurement()
+    {
+        QTemporaryDir tmp;
+        m_ifaces = {fakeInterface(4630, "wlfake0")};
+        MainWindow *window = fakeWindow();
+        QVERIFY(window->openFile(writeSurvey(tmp, "a.ssq", 2)));
+        finishScan(window, 4630);
+        auto *view = window->findChild<FloorPlanView *>();
+        Q_EMIT view->measureRequested(QPointF(100, 100));
+        QVERIFY(m_scanner->isScanning());
+        const auto replug = [&](const QList<WifiInterface> &interfaces) {
+            m_ifaces = interfaces;
+#ifdef Q_OS_WIN
+            Q_EMIT window->findChild<Nl80211Monitor *>()->interfacesChanged();
+#else
+            Q_EMIT NetworkManager::notifier()->deviceRemoved(QStringLiteral("/org/freedesktop/NetworkManager/Devices/99"));
+#endif
+        };
+        replug({});
+        QTRY_COMPARE(m_scanner->interface().ifindex, 0);
+        // The window no longer says to stay at this spot.
+        QVERIFY2(window->statusBar()->currentMessage().isEmpty(), qPrintable(window->statusBar()->currentMessage()));
+        // Back again: its first scan is not the measurement from before.
+        m_scanner->results = someResults();
+        replug({fakeInterface(4631, "wlfake0")});
+        QTRY_COMPARE(m_scanner->interface().ifindex, 4631);
+        finishScan(window, 4631);
+        QCOMPARE(window->findChild<Survey *>()->points().size(), 2);
+        // And a new measurement is possible.
+        Q_EMIT view->measureRequested(QPointF(100, 100));
+        finishScan(window, 4631);
+        QCOMPARE(window->findChild<Survey *>()->points().size(), 3);
+        discard(window);
+    }
+
+    void eventListIsBounded()
+    {
+        m_ifaces = {fakeInterface(4640, "wlfake0")};
+        MainWindow *window = fakeWindow();
+        auto *roaming = window->findChild<RoamingMonitor *>();
+        QTreeWidget *list = nullptr;
+        for (auto *candidate : window->findChildren<QTreeWidget *>()) {
+            if (candidate->objectName() == QStringLiteral("mlmeEvents")) {
+                list = candidate;
+            }
+        }
+        QVERIFY(roaming && list);
+        MlmeEvent event;
+        event.type = MlmeEvent::Authenticate;
+        for (int i = 0; i < RoamingMonitor::MaxEvents + 5; ++i) {
+            event.statusCode = i;
+            Q_EMIT roaming->eventAdded(event);
+        }
+        QCOMPARE(list->topLevelItemCount(), RoamingMonitor::MaxEvents);
+        // The oldest ones went.
+        QVERIFY(list->topLevelItem(0)->text(3).contains(QStringLiteral("5")));
+        discard(window);
+    }
+
+    void lostEventsAreReported()
+    {
+        m_ifaces = {fakeInterface(4650, "wlfake0")};
+        MainWindow *window = fakeWindow();
+        auto *message = window->findChild<KMessageWidget *>();
+        Q_EMIT window->findChild<Nl80211Monitor *>()->eventsLost();
+        QCOMPARE(message->messageType(), KMessageWidget::Warning);
+        QTRY_VERIFY(message->isVisible());
+        discard(window);
+    }
+
+    void tagsInAnSsidAreShownInTooltips()
+    {
+        // The status bar and the Time Graph show names from the air as they are.
+        m_ifaces = {fakeInterface(4660, "wlfake0")};
+        MainWindow *window = fakeWindow();
+        auto *status = window->findChild<KSqueezedTextLabel *>();
+        const QString hostile = QStringLiteral("<h1>FREE</h1><img src=x>").repeated(20);
+        status->setText(hostile);
+        QTRY_VERIFY(status->isSqueezed());
+        QHelpEvent help(QEvent::ToolTip, QPoint(2, 2), status->mapToGlobal(QPoint(2, 2)));
+        QApplication::sendEvent(status, &help);
+        QVERIFY(QToolTip::text().contains(QStringLiteral("&lt;h1&gt;FREE")));
+        QVERIFY(!QToolTip::text().contains(QStringLiteral("<h1>")));
+        QToolTip::hideText();
+        discard(window);
+
+        SignalHistory history;
+        SignalHistory::Series series;
+        series.bssid = QStringLiteral("<h1>big</h1>");
+        series.ssid = QStringLiteral("<u>x</u>");
+        series.channel = 1;
+        series.points = {{-1000, -60.0}, {0, -60.0}};
+        history.restore({series}, SignalHistory::monotonicNowMs());
+        TimeGraph graph(&history);
+        graph.resize(600, 300);
+        graph.show();
+        QVERIFY(QTest::qWaitForWindowExposed(&graph));
+        graph.setBand(Band::Band24);
+        graph.setPaused(true);
+        QString tip;
+        for (int y = 0; y < graph.height() && tip.isEmpty(); y += 4) {
+            const QPoint pos(graph.width() - 14, y);
+            QHelpEvent over(QEvent::ToolTip, pos, graph.mapToGlobal(pos));
+            QApplication::sendEvent(&graph, &over);
+            tip = QToolTip::text();
+        }
+        QVERIFY(tip.contains(QStringLiteral("&lt;h1&gt;big")));
+        QVERIFY(!tip.contains(QStringLiteral("<h1>")));
+        QToolTip::hideText();
+    }
+
+    void damagedFloorPlanKeepsTheOriginalFile()
+    {
+        // The plan cannot be read: Save must not write the survey back without it.
+        QTemporaryDir tmp;
+        const QString path = tmp.filePath(QStringLiteral("<b>damaged.ssq"));
+        QFile file(path);
+#ifdef Q_OS_WIN
+        file.setFileName(tmp.filePath(QStringLiteral("damaged.ssq")));
+#endif
+        const QByteArray content = R"({"format":"signalsquirrel","version":2,"floorPlan":"bm90IGFuIGltYWdl","points":[{"id":1,"x":1,"y":1,"samples":[]}]})";
+        QVERIFY(file.open(QIODevice::WriteOnly) && file.write(content) == content.size());
+        file.close();
+        m_ifaces = {fakeInterface(4670, "wlfake0")};
+        MainWindow *window = fakeWindow();
+        bool told = false;
+        QTimer closer;
+        closer.setInterval(20);
+        connect(&closer, &QTimer::timeout, this, [&] {
+            if (auto *dialog = QApplication::activeModalWidget()) {
+                for (const auto *label : dialog->findChildren<QLabel *>()) {
+                    told = told || label->text().contains(QFileInfo(file.fileName()).fileName().toHtmlEscaped());
+                }
+                dialog->close();
+            }
+        });
+        closer.start();
+        QVERIFY(window->openFile(file.fileName()));
+        QVERIFY(told);
+        QCOMPARE(window->findChild<Survey *>()->points().size(), 1);
+        // Save asks for a name (the dialog is closed again) and leaves the file alone.
+        window->actionCollection()->action(KStandardAction::name(KStandardAction::Save))->trigger();
+        closer.stop();
+        QVERIFY(file.open(QIODevice::ReadOnly));
+        QCOMPARE(file.readAll(), content);
+        discard(window);
+    }
+
+    void cancelledOpenDoesNotAskAboutChanges()
+    {
+        // The file comes first: Cancel there must not have saved or discarded anything.
+        QTemporaryDir tmp;
+        m_ifaces = {fakeInterface(4680, "wlfake0")};
+        MainWindow *window = fakeWindow();
+        const QString path = writeSurvey(tmp, "a.ssq", 1);
+        QVERIFY(window->openFile(path));
+        auto *survey = window->findChild<Survey *>();
+        QVERIFY(survey->addPoint({10, 10}, someResults(), {}) > 0);
+        QStringList dialogs;
+        QTimer closer;
+        closer.setInterval(20);
+        connect(&closer, &QTimer::timeout, this, [&dialogs] {
+            if (auto *dialog = QApplication::activeModalWidget()) {
+                dialogs << QString::fromLatin1(dialog->metaObject()->className());
+                dialog->close();
+            }
+        });
+        closer.start();
+        window->actionCollection()->action(KStandardAction::name(KStandardAction::Open))->trigger();
+        closer.stop();
+        QCOMPARE(dialogs, QStringList{QStringLiteral("QFileDialog")});
+        QVERIFY(survey->isModified());
+        QCOMPARE(survey->points().size(), 2);
+        discard(window);
+    }
+
+    void heatmapExportReplacesTheFileAsAWhole()
+    {
+        // Written next to the old file and then renamed: a full disk leaves the old one.
+        QTemporaryDir tmp;
+        m_ifaces = {fakeInterface(4690, "wlfake0")};
+        MainWindow *window = fakeWindow();
+        QVERIFY(window->openFile(writeSurvey(tmp, "a.ssq", 2)));
+        const QString path = tmp.filePath(QStringLiteral("heatmap.png"));
+        QTimer picker;
+        picker.setInterval(20);
+        connect(&picker, &QTimer::timeout, this, [&path] {
+            if (auto *dialog = qobject_cast<QFileDialog *>(QApplication::activeModalWidget())) {
+                dialog->setOption(QFileDialog::DontConfirmOverwrite);
+                // Typed, not selectFile(): that depends on the folder being read already.
+                dialog->findChild<QLineEdit *>(QStringLiteral("fileNameEdit"))->setText(path);
+                QMetaObject::invokeMethod(dialog, "accept");
+            }
+        });
+        picker.start();
+        QAction *action = window->actionCollection()->action(QStringLiteral("export_heatmap"));
+        QVERIFY(action);
+        action->trigger();
+        QCOMPARE(QImage(path).size(), QSize(400, 300));
+#ifndef Q_OS_WIN
+        // A second name for the old file still has the old content afterwards.
+        QFile old(path);
+        QVERIFY(old.open(QIODevice::WriteOnly) && old.write("old") == 3);
+        old.close();
+        const QString second = tmp.filePath(QStringLiteral("second"));
+        QCOMPARE(::link(QFile::encodeName(path).constData(), QFile::encodeName(second).constData()), 0);
+        action->trigger();
+        QCOMPARE(QImage(path).size(), QSize(400, 300));
+        QFile kept(second);
+        QVERIFY(kept.open(QIODevice::ReadOnly));
+        QCOMPARE(kept.readAll(), QByteArray("old"));
+#endif
+        picker.stop();
+        discard(window);
+    }
+
+    void deviceScanOnOpeningCanBeSwitchedOff()
+    {
+        // The scan contacts every address in the network. With the choice off,
+        // opening the page does nothing and the choice is remembered.
+        qunsetenv("SSQ_DEVICE_SCAN");
+        const auto restore = qScopeGuard([] {
+            qputenv("SSQ_DEVICE_SCAN", "manual");
+            KConfigGroup group = KSharedConfig::openConfig()->group(QStringLiteral("Devices"));
+            group.deleteEntry("ScanWhenOpened");
+            writeConfigNow(group);
+        });
+        // This interface does not exist, so a scan that does start only gives an error.
+        DevicesView view;
+        view.setInterface(QStringLiteral("wlnone0"));
+        auto *automatic = view.findChild<QCheckBox *>(QStringLiteral("scanDevicesWhenOpened"));
+        QVERIFY(automatic && automatic->isChecked());
+        const auto status = [](const DevicesView &page) {
+            QStringList texts;
+            for (const auto *label : page.findChildren<QLabel *>()) {
+                texts << label->text();
+            }
+            return texts;
+        };
+        automatic->setChecked(false);
+        DevicesView again;
+        again.setInterface(QStringLiteral("wlnone0"));
+        QVERIFY(!again.findChild<QCheckBox *>(QStringLiteral("scanDevicesWhenOpened"))->isChecked());
+        const QStringList before = status(again);
+        again.scanIfNeverScanned();
+        QCOMPARE(status(again), before);
+        automatic->setChecked(true);
+        view.scanIfNeverScanned();
+        QVERIFY(status(view) != before); // it tried
+    }
+
+    void networkModelSurvivesDuplicates()
+    {
+        // The kernel can list a BSSID twice after a channel change. The next
+        // result without the duplicate gives the right rows again.
+        const auto bss = [](const char *bssid, double signal) {
+            BssInfo b;
+            b.bssid = QString::fromLatin1(bssid);
+            b.signalDbm = signal;
+            return b;
+        };
+        NetworkModel model;
+        model.setResults({bss("02:00:00:00:00:01", -50), bss("02:00:00:00:00:01", -55), bss("02:00:00:00:00:02", -60)});
+        QCOMPARE(model.rowCount(), 3);
+        QSignalSpy resets(&model, &QAbstractItemModel::modelReset);
+        model.setResults({bss("02:00:00:00:00:01", -51), bss("02:00:00:00:00:02", -61)});
+        QCOMPARE(model.rowCount(), 2);
+        QCOMPARE(resets.count(), 1);
+        QSet<QString> unique;
+        for (const auto &b : model.results()) {
+            unique.insert(b.bssid);
+        }
+        QCOMPARE(unique.size(), 2);
+        // From here on updates keep the rows again.
+        model.setResults({bss("02:00:00:00:00:02", -62), bss("02:00:00:00:00:01", -52)});
+        QCOMPARE(resets.count(), 1);
     }
 
     void networkModelKeepsRowsAcrossRescans()

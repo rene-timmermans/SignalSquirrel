@@ -1,13 +1,9 @@
 name: Windows
 on:
-  push:
-    branches: [main]
-  pull_request:
+  # Part of the Package compatibility workflow, so the Windows files go through
+  # the same release gate. By hand it only builds.
+  workflow_call:
   workflow_dispatch:
-    inputs:
-      tag:
-        description: Release tag (vX.Y.Z) to attach the installer to; empty builds only
-        required: false
 permissions:
   contents: read
 concurrency:
@@ -22,8 +18,6 @@ jobs:
         shell: msys2 {0}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
-        with:
-          ref: ${{ inputs.tag || github.sha }}
       - uses: msys2/setup-msys2@3c51bf698df1e37b2261f53cb67797b97761185c # v2.34.0
         with:
           msystem: UCRT64
@@ -49,41 +43,31 @@ jobs:
             mingw-w64-ucrt-x86_64-kcolorscheme
             mingw-w64-ucrt-x86_64-breeze-icons
             mingw-w64-ucrt-x86_64-breeze
-      - name: Install Inno Setup when the runner lacks it
+      - name: Install the pinned Inno Setup
         shell: pwsh
+        env:
+          INNO_URL: https://github.com/jrsoftware/issrc/releases/download/is-7_1_1/innosetup-7.1.1-x64.exe
+          INNO_SHA256: 8a5a6711c3766a6e5fb74f280ba0e3551e719ce94538d901fdbd1f8f9920b3f0
         run: |
-          if (-not (Test-Path "${env:ProgramFiles}\Inno Setup 7\ISCC.exe") -and -not (Test-Path "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe")) { choco install innosetup -y --no-progress }
+          $setup = Join-Path $env:RUNNER_TEMP 'innosetup.exe'
+          Invoke-WebRequest -Uri $env:INNO_URL -OutFile $setup
+          if ((Get-FileHash $setup -Algorithm SHA256).Hash -ne $env:INNO_SHA256) { throw 'Inno Setup: checksum mismatch' }
+          $target = Join-Path $env:RUNNER_TEMP 'inno'
+          $process = Start-Process $setup -Wait -PassThru -ArgumentList '/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART', '/CURRENTUSER', "/DIR=$target"
+          if ($process.ExitCode -ne 0) { throw "Inno Setup: exit code $($process.ExitCode)" }
+          "ISCC_EXE=$(Join-Path $target 'ISCC.exe')" >> $env:GITHUB_ENV
       - name: Build, test and package
         run: scripts/windows-package.sh dist
+      - name: Bind the files to this commit
+        shell: pwsh
+        run: |
+          python scripts/release.py windows-report --dist dist
+          if ($LASTEXITCODE -ne 0) { exit 1 }
       - name: Keep installer, zip and logs, including failures
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
-          name: windows
-          path: |
-            dist/windows/
-            build-windows/setup.log
-            build-windows/Testing/
+          name: candidate-windows
+          path: dist/windows/
           if-no-files-found: warn
           retention-days: 30
-  attach:
-    # Only on request, for an existing release (draft or published).
-    if: github.event_name == 'workflow_dispatch' && inputs.tag != ''
-    needs: windows
-    runs-on: ubuntu-24.04
-    permissions:
-      contents: write
-    steps:
-      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
-        with:
-          name: windows
-          path: artifact
-      - name: Upload installer and zip to the release
-        env:
-          GH_TOKEN: ${{ github.token }}
-          RELEASE_TAG: ${{ inputs.tag }}
-        run: |
-          [[ "$RELEASE_TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "invalid tag"; exit 1; }
-          cd artifact/dist/windows
-          mv SHA256SUMS SHA256SUMS-windows
-          gh release upload "$RELEASE_TAG" ./*.exe ./*.zip SHA256SUMS-windows --clobber --repo "$GITHUB_REPOSITORY"

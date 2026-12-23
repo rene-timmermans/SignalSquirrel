@@ -1,5 +1,9 @@
+# Where %%check leaves the test results. In the build tree, unless the release
+# build asks for a directory that outlives it.
+%{!?test_evidence_dir:%global test_evidence_dir %{_builddir}/%{name}-%{version}}
+
 Name:           signalsquirrel
-Version:        1.1.0
+Version:        1.2.0
 Release:        1%{?dist}
 Summary:        Wi-Fi site survey, heatmaps and 802.11k/v/r roaming diagnostics
 License:        GPL-3.0-or-later
@@ -59,8 +63,8 @@ and 802.11r roaming behaviour. Built with KDE Frameworks 6.
 desktop-file-validate %{buildroot}%{_datadir}/applications/com.infodatek.signalsquirrel.desktop
 appstreamcli validate --no-net %{buildroot}%{_metainfodir}/com.infodatek.signalsquirrel.metainfo.xml
 export QT_QPA_PLATFORM=offscreen
-%ctest --output-junit /tmp/%{name}-%{version}-tests.xml
-cp "%{__cmake_builddir}/Testing/Temporary/LastTest.log" /tmp/%{name}-%{version}-tests.log
+%ctest --output-junit %{test_evidence_dir}/tests.xml
+cp "%{__cmake_builddir}/Testing/Temporary/LastTest.log" %{test_evidence_dir}/tests.log
 
 %files -f %{name}.lang
 %license LICENSE
@@ -72,6 +76,8 @@ cp "%{__cmake_builddir}/Testing/Temporary/LastTest.log" /tmp/%{name}-%{version}-
 %{_datadir}/icons/hicolor/*/apps/com.infodatek.signalsquirrel.png
 
 %changelog
+* Wed Dec 23 2026 René Timmermans <rene.timmermans@gmail.com> - 1.2.0-1
+- Saved Time Graph stays apart from new scans; stricter checks on survey files and device scans
 * Sun Dec 13 2026 René Timmermans <rene.timmermans@gmail.com> - 1.1.0-1
 - Windows version with an installer for Windows 10 and 11
 * Thu Dec 10 2026 René Timmermans <rene.timmermans@gmail.com> - 1.0.0-1

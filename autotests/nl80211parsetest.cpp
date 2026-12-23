@@ -7,6 +7,8 @@
 #include <linux/nl80211.h>
 #include <netlink/genl/genl.h>
 
+#include <algorithm>
+
 namespace
 {
 const quint8 ApMac[6] = {0x02, 0x11, 0x22, 0x33, 0x44, 0x55};
@@ -232,6 +234,56 @@ private Q_SLOTS:
         QCOMPARE(ev.type, MlmeEvent::Disconnect);
         QCOMPARE(ev.reasonCode, 8);
         QVERIFY(ev.byAp);
+    }
+
+    void messageThatIsTooShortHasNoAttributes()
+    {
+        Message m(NL80211_CMD_NEW_SCAN_RESULTS);
+        nla_put_u32(m.msg, NL80211_ATTR_IFINDEX, 9);
+        std::fill_n(m.tb, NL80211_ATTR_MAX + 1, reinterpret_cast<nlattr *>(quintptr(1)));
+        nlmsg_hdr(m.msg)->nlmsg_len = NLMSG_HDRLEN + 1; // less than a generic netlink header
+        QCOMPARE(m.parse(), int(NL80211_CMD_UNSPEC));
+        QVERIFY(std::all_of(std::begin(m.tb), std::end(m.tb), [](const nlattr *a) {
+            return a == nullptr;
+        }));
+    }
+
+    void notificationsStayInOrder()
+    {
+        // A slot that starts a scan reads the socket again. What was already
+        // read is then handled first, and every notification only once.
+        class Monitor : public Nl80211Monitor
+        {
+        public:
+            using Nl80211Monitor::dispatchPending;
+            using Nl80211Monitor::enqueue;
+        } monitor;
+        using Kind = Nl80211::Parse::EventKind;
+        QStringList seen;
+        connect(&monitor, &Nl80211Monitor::scanResultsReady, this, [&](int ifindex) {
+            seen << QStringLiteral("results %1").arg(ifindex);
+            if (ifindex == 1) {
+                MlmeEvent later;
+                later.ifindex = 3;
+                monitor.enqueue(Kind::ScanTriggered, later); // as drain() inside the slot does
+                monitor.dispatchPending();
+            }
+        });
+        connect(&monitor, &Nl80211Monitor::scanTriggered, this, [&](int ifindex) {
+            seen << QStringLiteral("triggered %1").arg(ifindex);
+        });
+        connect(&monitor, &Nl80211Monitor::mlmeEvent, this, [&](const MlmeEvent &e) {
+            seen << QStringLiteral("mlme %1").arg(e.ifindex);
+        });
+        MlmeEvent e;
+        e.ifindex = 1;
+        monitor.enqueue(Kind::ScanResults, e);
+        e.ifindex = 2;
+        monitor.enqueue(Kind::Mlme, e);
+        monitor.enqueue(Kind::None, e);
+        QVERIFY(seen.isEmpty()); // nothing runs inside libnl
+        monitor.dispatchPending();
+        QCOMPARE(seen, (QStringList{QStringLiteral("results 1"), QStringLiteral("mlme 2"), QStringLiteral("triggered 3")}));
     }
 
     void scanNotifications()

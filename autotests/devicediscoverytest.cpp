@@ -164,6 +164,41 @@ private Q_SLOTS:
         QVERIFY(parseNetbiosStatus(request).isEmpty()); // a query, not a reply
     }
 
+    void onlyAnswersToOurQuestionsCount()
+    {
+        // Anyone on the network can send packets to a running scan.
+        const QHostAddress own(QStringLiteral("192.168.1.10"));
+        const QList<QHostAddress> targets{QHostAddress(QStringLiteral("192.168.1.1")), QHostAddress(QStringLiteral("192.168.1.2"))};
+        const ReplyFilter filter(own, 24, targets, 0xFFFF);
+        QCOMPARE(filter.transactionId(0), quint16(0xFFFF));
+        QCOMPARE(filter.transactionId(1), quint16(0)); // wraps
+        const auto reply = [](quint16 id) {
+            QByteArray p;
+            be16(p, id);
+            p += QByteArray(10, '\0');
+            return p;
+        };
+        QCOMPARE(netbiosTransactionId(netbiosStatusRequest(0x1234)), 0x1234);
+        QCOMPARE(netbiosTransactionId("x"), -1);
+        QVERIFY(filter.acceptsNetbios(targets.at(0), reply(0xFFFF)));
+        QVERIFY(filter.acceptsNetbios(QHostAddress(QStringLiteral("::ffff:192.168.1.2")), reply(0)));
+        QVERIFY(!filter.acceptsNetbios(targets.at(0), reply(0))); // the ID of another address
+        QVERIFY(!filter.acceptsNetbios(targets.at(0), QByteArray()));
+        QVERIFY(!filter.acceptsNetbios(QHostAddress(QStringLiteral("192.168.1.3")), reply(0xFFFF))); // never asked
+        QVERIFY(!filter.acceptsNetbios(QHostAddress(QStringLiteral("2001:db8::1")), reply(0xFFFF)));
+
+        QVERIFY(filter.acceptsMdns(QHostAddress(QStringLiteral("192.168.1.77"))));
+        QVERIFY(!filter.acceptsMdns(QHostAddress(QStringLiteral("192.168.2.77"))));
+        QVERIFY(!filter.acceptsMdns(QHostAddress(QStringLiteral("2001:db8::1"))));
+        QVERIFY(!ReplyFilter().acceptsMdns(QHostAddress(QStringLiteral("192.168.1.77")))); // no scan yet
+    }
+
+    void namesFromDnsAreCleaned()
+    {
+        QCOMPARE(cleanText(QStringLiteral("host\u202Egpj.example")), QStringLiteral("host?gpj.example"));
+        QCOMPARE(cleanText(QString(500, QLatin1Char('a'))).size(), 128);
+    }
+
     void mdns()
     {
         QByteArray p = response(5);

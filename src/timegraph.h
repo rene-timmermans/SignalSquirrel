@@ -38,6 +38,8 @@ public:
     // What a screen reader says about the graph: the number of lines, the
     // strongest access point and the highlighted one.
     QString accessibleSummary() const;
+    // The time at the right edge: now, or when the graph was paused.
+    qint64 now() const;
 
     QSize sizeHint() const override;
     QSize minimumSizeHint() const override;
@@ -57,7 +59,6 @@ private:
         Qt::PenStyle style = Qt::SolidLine;
         QString label;
     };
-    qint64 now() const;
     QRectF plotRect() const;
     void rebuild();
     void layoutLegend();

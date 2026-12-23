@@ -120,7 +120,7 @@ verwachting ook maar zijn niet getest, zie [bekende problemen](docs/known-issues
 Ubuntu 24.04 vallen buiten de ondersteuningsmatrix. Nieuwe releases moeten de
 [platform- en releasecontroles](docs/releasing.md) doorstaan: installatie en uitvoering van het uiteindelijke
 pakket, plus automatische X11- en upgradecontroles op Debian, Ubuntu en Fedora.
-Arch gebruikt de bevestigde praktijktest; SteamOS vereist een bevestiging van de uiteindelijke installer. De controlesommen en
+Arch gebruikt de bevestigde praktijktest; het SteamOS-pakket wordt in een container getest, niet bij elke release op een Steam Deck. De controlesommen en
 bijbehorende testresultaten worden met de release meegeleverd. Bestaande releases worden daardoor niet
 achteraf gecertificeerd; het oorspronkelijke Arch-pakket 0.4.0-1 vereist Qt 6.12 en is niet geschikt voor
 SteamOS met Qt 6.11. Gebruik daarvoor de afzonderlijke SteamOS-build.
@@ -145,6 +145,11 @@ ook de menu's, de dialoogvensters en de handleiding, de nieuwe taal gebruikt. Je
 gewoon weer open.
 
 ## Wat er nieuw is
+
+**1.2.0** Metingen van verschillende plekken blijven gescheiden: het uur Tijdgrafiek dat met een survey is
+opgeslagen, loopt niet meer door nieuwe scans heen, en Nieuw en Openen beginnen met een lege grafiek. Een
+heel grote plattegrond wordt verkleind, zodat de survey altijd weer opengaat. *Scannen bij openen* op de
+pagina Apparaten is uit te zetten.
 
 **1.1.0** SignalSquirrel is er nu ook voor Windows 10 en 11, met een installatieprogramma dat zonder
 beheerdersrechten installeert en .ssq-bestanden met een dubbelklik opent. Alle pagina's werken op Windows:

@@ -2,7 +2,6 @@
 """Record an explicit user confirmation; SteamOS verifies the installed candidate."""
 import argparse
 import datetime as dt
-import getpass
 import hashlib
 import json
 from pathlib import Path
@@ -14,7 +13,8 @@ p=argparse.ArgumentParser(description=__doc__)
 p.add_argument('--desktop',choices=('arch','steamos'),required=True)
 p.add_argument('--for-release',required=True)
 p.add_argument('--statement',required=True,help='Actual test-result statement from the user; never general permission')
-p.add_argument('--operator',default=getpass.getuser())
+# Published with the release: a role, not the login name of the tester.
+p.add_argument('--operator',default='maintainer')
 p.add_argument('--candidate-report',type=Path)
 p.add_argument('--candidate-package',type=Path)
 p.add_argument('--check',action='append',default=[],choices=('menu_launch','wifi_scan','survey_roundtrip'))

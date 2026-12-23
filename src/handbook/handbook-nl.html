@@ -67,7 +67,7 @@
 <h2><a name="ch-survey">4. Sitesurvey: plattegrond en metingen</a></h2>
 <h3><a name="ch-floorplan">4.1 De plattegrond</a></h3>
 <ul>
-<li><b>Plattegrond laden</b> (Ctrl+Shift+I) accepteert alle gangbare afbeeldingsformaten. De draaiing die in een foto is opgeslagen, wordt toegepast. De eerste plattegrond geeft de survey ook zijn naam.</li>
+<li><b>Plattegrond laden</b> (Ctrl+Shift+I) accepteert alle gangbare afbeeldingsformaten. De draaiing die in een foto is opgeslagen, wordt toegepast. De eerste plattegrond geeft de survey ook zijn naam. Een afbeelding van meer dan 50 megapixel wordt verkleind; een melding zegt dat.</li>
 <li>Laad je een andere plattegrond terwijl er al metingen zijn, dan vraagt SignalSquirrel om bevestiging: de punten houden hun positie in pixels en kloppen dan niet meer met het gebouw.</li>
 <li><b>Zoomen</b> doe je met Ctrl en het muiswiel, met Inzoomen (Ctrl++) en Uitzoomen (Ctrl+-), met <i>Passend in pagina</i> of met <i>Zoomen naar actuele grootte</i> (Ctrl+0).</li>
 <li><b>Verschuiven</b> doe je door de plattegrond te slepen terwijl de meetmodus uit staat, of met de schuifbalken.</li>
@@ -84,7 +84,7 @@
 <ul>
 <li>De bovenste lijst toont elk punt met zijn nummer, tijd en de waarde van de gekozen heatmapweergave. Klik op een punt om het op de plattegrond te selecteren.</li>
 <li>De onderste lijst toont alles wat op het geselecteerde punt is gemeten, sterkste eerst. Het access point waarmee je verbonden was, staat <b>vet</b>.</li>
-<li>Verwijder het geselecteerde punt met <b>Meetpunt verwijderen</b> (Del), of klik met de rechtermuisknop op een markering op de plattegrond.</li>
+<li>Verwijder het geselecteerde punt met <b>Meetpunt verwijderen</b> (Del), of klik met de rechtermuisknop op een markering op de plattegrond. De opdracht werkt zolang de pagina Sitesurvey open is.</li>
 <li>Op de plattegrond hebben markeringen de kleur van hun waarde; grijs betekent dat er voor de huidige keuze geen waarde is. Met <i>Waarden bij punten tonen</i> staat het getal naast elke markering.</li>
 </ul>
 <h3><a name="ch-scanning">4.4 Scannen en de interface</a></h3>
@@ -149,7 +149,7 @@
 <p>De opmerkingen gaan, waar van toepassing, over: het signaal; de ontvangst- en verzendsnelheid met wifigeneratie, MCS, spatial streams en breedte; een verzendsnelheid ver onder de ontvangstsnelheid; een verbinding die smaller is dan het kanaal van het access point of een oudere wifigeneratie dan het access point ondersteunt; het percentage opnieuw verzonden frames; de kanaalbezetting en overlappende access points; een betere band van hetzelfde netwerk; DFS-kanalen; de beveiliging; een sterker access point van hetzelfde netwerk waar je laptop niet naar is overgestapt; en welke van 802.11k, 802.11v en 802.11r dit access point ondersteunt.</p>
 
 <h2><a name="ch-devices">8. Apparaten op je netwerk</a></h2>
-<p>Het tabblad Apparaten laat zien wie er nog meer op het netwerk van de gekozen interface zit: telefoons, laptops, printers, tv's, camera's enzovoort, met hun IP-adres, fabrikant en soort. De scan loopt de eerste keer dat je het tabblad opent, en opnieuw als je op <b>Opnieuw scannen</b> drukt; de kop toont hoeveel apparaten er zijn gevonden en wanneer.</p>
+<p>Het tabblad Apparaten laat zien wie er nog meer op het netwerk van de gekozen interface zit: telefoons, laptops, printers, tv's, camera's enzovoort, met hun IP-adres, fabrikant en soort. De scan loopt de eerste keer dat je het tabblad opent, en opnieuw als je op <b>Opnieuw scannen</b> drukt; de kop toont hoeveel apparaten er zijn gevonden en wanneer. De scan stuurt een pakket naar elk adres in het netwerk. Zet <b>Scannen bij openen</b> in de kop uit voor netwerken waar dat niet gewenst is; de pagina scant dan alleen als je op de knop drukt. De keuze wordt onthouden.</p>
 <p>Zo worden apparaten gevonden, zonder beheerdersrechten:</p>
 <ul>
 <li>SignalSquirrel stuurt een NetBIOS-naamvraag naar elk adres van het subnet (hooguit 1024 adressen rond je eigen adres). Om die te kunnen afleveren, vraagt je laptop eerst met ARP het MAC-adres op, en op ARP antwoordt elk apparaat, ook achter een firewall. Windows-computers beantwoorden de vraag bovendien met hun naam.</li>
@@ -201,8 +201,8 @@
 <li><b>Band</b>: 2,4, 5 of 6 GHz, met het aantal geziene access points per band. Tot je zelf kiest, staat de band van je huidige verbinding ingesteld.</li>
 <li><b>Tijdvak</b>: 1, 5 of 15 minuten, of een uur. SignalSquirrel bewaart een uur geschiedenis.</li>
 <li><b>Verborgen netwerken tonen</b>: tekent ook netwerken zonder naam.</li>
-<li><b>Pauzeren</b>: stopt het scannen en zet de grafiek stil, zodat je hem rustig kunt bekijken. <b>Hervatten</b> gaat verder; punten van scans die intussen zijn gedaan (bijvoorbeeld met <i>Doorlopend scannen</i>) blijven bewaard.</li>
-<li><b>Wissen</b>: begint de grafiek opnieuw.</li>
+<li><b>Pauzeren</b>: stopt het scannen en zet de grafiek stil, zodat je hem rustig kunt bekijken. <b>Hervatten</b> gaat verder; punten van scans die intussen zijn gedaan (bijvoorbeeld met <i>Doorlopend scannen</i>) blijven bewaard. Bij het uur dat met een survey is opgeslagen, begint <b>Hervatten</b> een nieuwe, lege grafiek.</li>
+<li><b>Wissen</b>: begint de grafiek opnieuw en verwijdert ook het uur dat met de survey is opgeslagen, zodra je de survey opslaat.</li>
 </ul>
 <p>Zo lees je hem:</p>
 <ul>
@@ -218,7 +218,7 @@
 <h2><a name="ch-speedtest">11. Snelheidstest</a></h2>
 <p>Meet download, upload en ping van de verbinding die je gebruikt, en bewaart de resultaten samen met de wifi-verbinding waarop ze gemeten zijn. De test draait alleen als je op <b>Test starten</b> klikt; <b>Stoppen</b> beëindigt hem.</p>
 <ul>
-<li><b>Server</b>: <i>Cloudflare (internet)</i> meet je internetverbinding tegen de dichtstbijzijnde server van Cloudflare (speed.cloudflare.com). Cloudflare ziet je IP-adres, zoals bij elke website. <i>Eigen LibreSpeed-server</i> gebruikt een <a href="https://github.com/librespeed/speedtest">LibreSpeed</a>-server die je zelf draait; vul het adres van de webpagina in. Een server in je eigen netwerk meet alleen de wifi-verbinding, zonder de internetverbinding ertussen.</li>
+<li><b>Server</b>: <i>Cloudflare (internet)</i> meet je internetverbinding tegen de dichtstbijzijnde server van Cloudflare (speed.cloudflare.com). Cloudflare ziet je IP-adres, zoals bij elke website. <i>Eigen LibreSpeed-server</i> gebruikt een <a href="https://github.com/librespeed/speedtest">LibreSpeed</a>-server die je zelf draait; vul het adres van de webpagina in. Een server in je eigen netwerk meet alleen de wifi-verbinding, zonder de internetverbinding ertussen. Een adres met gebruikersnaam en wachtwoord werkt, maar staat onbeveiligd in het instellingenbestand; de pagina waarschuwt daarvoor.</li>
 <li><b>Hoe er gemeten wordt</b>: eerst tien kleine verzoeken voor de ping (de mediaan) en de jitter (het gemiddelde verschil tussen opeenvolgende pings). De tijd die de server zegt aan een verzoek te hebben besteed, gaat ervan af. Daarna tien seconden download en tien seconden upload over vier verbindingen tegelijk. De eerste twee seconden, of het eerste vijfde deel van de datalimiet (zie hieronder) als dat eerder is, tellen niet mee, omdat de verbinding dan nog op snelheid komt.</li>
 <li><b>Te veel tests</b>: Cloudflare beperkt hoeveel één adres kan testen; na ongeveer 5 GB in een uur weigert het tot een uur lang. De test mislukt dan met HTTP-status 429, en <b>Test starten</b> telt de wachttijd af die de server vraagt (5 minuten als hij niets zegt, hoogstens 2 uur). Tot dan kun je die server niet testen, ook niet na een herstart; een andere server kan intussen wel. Vanaf vijf Cloudflare-tests in het afgelopen uur waarschuwt de pagina vetgedrukt. SignalSquirrel stuurt geen cookies mee, dus een nieuwe test wordt niet aan de vorige gekoppeld.</li>
 <li><b>Geen scans tijdens de test</b>: een scan haalt de adapter kort van zijn kanaal en zou het resultaat drukken. <i>Doorlopend scannen</i> en de tijdgrafiek pauzeren zolang de test loopt en gaan daarna verder.</li>
@@ -286,7 +286,7 @@
 <li>Een survey wordt opgeslagen als <b>.ssq</b>-bestand: de plattegrond, elk meetpunt en de gegevens van elk gezien access point. Dubbelklikken op een .ssq-bestand opent het in SignalSquirrel.</li>
 <li>Surveys van oudere versies worden bij het openen omgezet. Een bestand dat met een nieuwere versie is opgeslagen, wordt geweigerd, zodat er niets verloren gaat.</li>
 <li>Sluit je af, begin je een nieuwe survey of open je een andere terwijl er niet-opgeslagen wijzigingen zijn, dan vraagt SignalSquirrel of die opgeslagen moeten worden.</li>
-<li>Bij opslaan gaat ook het laatste uur van de <a href="#ch-timegraph">Tijdgrafiek</a> mee. Open je de survey later, dan toont de Tijdgrafiek dat uur, gepauzeerd, met het einde aan de rechterkant. Een melding bovenaan zegt dat; de knop <b>Hervatten</b> in die melding opent de Tijdgrafiek en gaat verder met live metingen, net als <i>Hervatten</i> op de pagina Tijdgrafiek zelf. Alleen een nieuwe tijdgrafiek telt niet als niet-opgeslagen wijziging.</li>
+<li>Bij opslaan gaat ook het laatste uur van de <a href="#ch-timegraph">Tijdgrafiek</a> mee. Open je de survey later, dan toont de Tijdgrafiek dat uur, gepauzeerd, met het einde aan de rechterkant. Een melding bovenaan zegt dat; de knop <b>Hervatten</b> in die melding opent de Tijdgrafiek en gaat verder met live metingen, net als <i>Hervatten</i> op de pagina Tijdgrafiek zelf. Het opgeslagen uur en nieuwe metingen lopen nooit door elkaar: tot je hervat, komen er geen scans bij en blijft het uur bij opnieuw opslaan zoals het was; na <b>Hervatten</b> begint de grafiek leeg en bewaart de volgende keer opslaan de nieuwe. Ook <i>Nieuw</i>, een andere survey openen en de eerste plattegrond laden beginnen met een lege grafiek, zodat signalen van de ene plek niet in de survey van een andere belanden. Alleen een nieuwe tijdgrafiek telt niet als niet-opgeslagen wijziging.</li>
 <li><b>Heatmap als afbeelding exporteren</b>: een PNG van de plattegrond met de heatmap, de markeringen en een legenda rechtsonder, precies zoals nu getoond.</li>
 <li><b>Metingen als CSV exporteren</b>: één regel per access point per meetpunt, met de kolommen point, x, y (in pixels van de plattegrond), time, ssid, bssid, frequency_mhz, channel, signal_dbm en associated.</li>
 <li><b>Roaminglogboek als CSV exporteren</b>: één regel per roam, met time, from_bssid, to_bssid, auth_algorithm, duration_ms, authorized_ms, signal_before_dbm, signal_after_dbm, success, hard_roam, status, reason en note.</li>

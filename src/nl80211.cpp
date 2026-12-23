@@ -12,6 +12,7 @@
 #include <netlink/genl/genl.h>
 #include <netlink/netlink.h>
 
+#include <algorithm>
 #include <cerrno>
 #include <cstring>
 #include <functional>
@@ -122,9 +123,16 @@ public:
             }
             return false;
         }
-        genlmsg_put(msg, NL_AUTO_PORT, NL_AUTO_SEQ, m_family, 0, flags, cmd, 0);
-        if (ifindex > 0) {
-            nla_put_u32(msg, NL80211_ATTR_IFINDEX, ifindex);
+        const auto outOfMemory = [&] {
+            nlmsg_free(msg);
+            if (error) {
+                *error = i18n("Out of memory");
+            }
+            return false;
+        };
+        if (!genlmsg_put(msg, NL_AUTO_PORT, NL_AUTO_SEQ, m_family, 0, flags, cmd, 0)
+            || (ifindex > 0 && nla_put_u32(msg, NL80211_ATTR_IFINDEX, quint32(ifindex)) < 0)) {
+            return outOfMemory();
         }
 
         struct Context {
@@ -133,6 +141,9 @@ public:
         } ctx{&handler};
 
         nl_cb *cb = nl_cb_alloc(NL_CB_DEFAULT);
+        if (!cb) {
+            return outOfMemory();
+        }
         nl_cb_set(
             cb,
             NL_CB_VALID,
@@ -291,8 +302,16 @@ LinkRate rateFrom(nlattr *rateAttr)
 
 int Nl80211::Parse::genlAttributes(nl_msg *msg, nlattr **tb)
 {
-    auto *gnlh = static_cast<genlmsghdr *>(nlmsg_data(nlmsg_hdr(msg)));
-    nla_parse(tb, NL80211_ATTR_MAX, genlmsg_attrdata(gnlh, 0), genlmsg_attrlen(gnlh, 0), nullptr);
+    std::fill_n(tb, NL80211_ATTR_MAX + 1, nullptr);
+    nlmsghdr *header = nlmsg_hdr(msg);
+    if (!genlmsg_valid_hdr(header, 0)) {
+        return NL80211_CMD_UNSPEC; // too short for a generic netlink header
+    }
+    auto *gnlh = static_cast<genlmsghdr *>(nlmsg_data(header));
+    if (nla_parse(tb, NL80211_ATTR_MAX, genlmsg_attrdata(gnlh, 0), genlmsg_attrlen(gnlh, 0), nullptr) < 0) {
+        std::fill_n(tb, NL80211_ATTR_MAX + 1, nullptr);
+        return NL80211_CMD_UNSPEC;
+    }
     return gnlh->cmd;
 }
 
@@ -529,9 +548,48 @@ void Nl80211Monitor::drain()
 void Nl80211Monitor::readSocket()
 {
     // Drain everything that is pending; non-blocking socket returns -NLE_AGAIN when empty.
+    bool lost = false;
     for (int i = 0; i < 64; ++i) {
         const int rc = nl_recvmsgs_default(m_sock);
-        if (rc < 0) {
+        if (rc == -NLE_NOMEM) {
+            lost = true; // ENOBUFS: the socket overflowed; what is left can still be read
+        } else if (rc < 0) {
+            break;
+        }
+    }
+    dispatchPending();
+    if (lost) {
+        Q_EMIT eventsLost();
+    }
+}
+
+void Nl80211Monitor::enqueue(Nl80211::Parse::EventKind kind, const MlmeEvent &event)
+{
+    if (kind != Nl80211::Parse::EventKind::None) {
+        m_pending.append({kind, event});
+    }
+}
+
+void Nl80211Monitor::dispatchPending()
+{
+    // A slot can end up here again through drain(): that call handles the rest
+    // first, in order, and this loop then finds the list empty.
+    while (!m_pending.isEmpty()) {
+        const Pending next = m_pending.takeFirst();
+        switch (next.kind) {
+        case Nl80211::Parse::EventKind::ScanTriggered:
+            Q_EMIT scanTriggered(next.event.ifindex);
+            break;
+        case Nl80211::Parse::EventKind::ScanResults:
+            Q_EMIT scanResultsReady(next.event.ifindex);
+            break;
+        case Nl80211::Parse::EventKind::ScanAborted:
+            Q_EMIT scanAborted(next.event.ifindex);
+            break;
+        case Nl80211::Parse::EventKind::Mlme:
+            Q_EMIT mlmeEvent(next.event);
+            break;
+        case Nl80211::Parse::EventKind::None:
             break;
         }
     }
@@ -543,22 +601,8 @@ int Nl80211Monitor::handleMessage(nl_msg *msg, void *arg)
     nlattr *tb[NL80211_ATTR_MAX + 1];
     const int cmd = Nl80211::Parse::genlAttributes(msg, tb);
     MlmeEvent ev;
-    switch (Nl80211::Parse::eventAttrs(cmd, tb, ev)) {
-    case Nl80211::Parse::EventKind::ScanTriggered:
-        Q_EMIT self->scanTriggered(ev.ifindex);
-        break;
-    case Nl80211::Parse::EventKind::ScanResults:
-        Q_EMIT self->scanResultsReady(ev.ifindex);
-        break;
-    case Nl80211::Parse::EventKind::ScanAborted:
-        Q_EMIT self->scanAborted(ev.ifindex);
-        break;
-    case Nl80211::Parse::EventKind::Mlme:
-        Q_EMIT self->mlmeEvent(ev);
-        break;
-    case Nl80211::Parse::EventKind::None:
-        break;
-    }
+    const auto kind = Nl80211::Parse::eventAttrs(cmd, tb, ev);
+    self->enqueue(kind, ev);
     return NL_OK;
 }
 

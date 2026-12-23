@@ -1,5 +1,45 @@
 # Changelog
 
+## 1.2.0 (2026-12-23)
+
+Measurements of different places stay apart, and SignalSquirrel is stricter with files and answers
+from the network.
+
+### Added
+
+- Devices: *Scan when opened* can be switched off for networks where a scan of every address is
+  not wanted. The choice is remembered.
+- A message when Wi-Fi events were lost, because the roaming log may then be incomplete.
+- `SECURITY.md`, and a signed statement of origin for every installer (`gh attestation verify`).
+
+### Changed
+
+- The Time Graph saved with a survey no longer mixes with new scans. Until *Resume* the saved hour
+  stays as it was, also when you save again; *Resume* starts an empty graph. New, Open and loading
+  the first floor plan start with an empty graph, so signals of one place do not end up in the
+  survey of another. *Clear* also removes the saved hour.
+- Releases no longer wait for a test on a Steam Deck. The SteamOS package is still built, installed
+  and started in a container of the SteamOS baseline.
+- *Delete Measurement Point* (Del) only works while the Site Survey page is open.
+- *Open* asks for the file first and only then about unsaved changes.
+- A floor plan of more than 50 megapixels is scaled down. Before, the survey could be saved but not
+  opened again.
+
+### Fixed
+
+- Survey files are checked further when opened: size, number of points and access points, and text
+  where a BSSID belongs. Tags in a name show up as text in every tooltip and dialog.
+- A survey with a damaged floor plan opens with a warning, and Save no longer replaces the original.
+- Devices: only answers to our own questions count, and many answers no longer slow down the page.
+- A password in the address of a speed test server is no longer stored with the waiting time, and
+  the page warns that the settings file holds it unprotected.
+- CSV exports: a formula after a semicolon, tab or line break inside a value is neutralised too.
+- The network list after an access point was listed twice, a measurement that kept waiting after
+  the adapter was removed, and an event list that kept growing.
+- A heatmap export only replaces an existing image when the new one is complete.
+- Windows: the installer refuses a folder with other files and leaves files of your own alone on an
+  update. It does not take over .ssq from another program.
+
 ## 1.1.0 (2026-12-13)
 
 SignalSquirrel is now also available for Windows 10 and 11.

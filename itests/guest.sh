@@ -4,6 +4,11 @@
 # the kernel log for KASAN, UBSAN, lockdep and WARN reports.
 #   guest.sh <build dir> <output dir>
 set -uo pipefail
+# As root on a real system this would reconfigure its network: only in the VM.
+if ! grep -qw ssq_itest_guest=1 /proc/cmdline; then
+    echo "guest.sh runs inside the test VM; start itests/run.sh instead" >&2
+    exit 2
+fi
 BUILD=$1
 OUT=$2
 WORK=$(mktemp -d)

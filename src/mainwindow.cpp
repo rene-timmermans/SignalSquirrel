@@ -50,6 +50,7 @@
 #include <QFileDialog>
 #include <QFileInfo>
 #include <QHeaderView>
+#include <QHelpEvent>
 #include <QImageReader>
 #include <QLabel>
 #include <QLineEdit>
@@ -67,6 +68,7 @@
 #include <QTextDocument>
 #include <QTextStream>
 #include <QToolButton>
+#include <QToolTip>
 #include <QTreeView>
 #include <QTreeWidget>
 #include <QUrl>
@@ -108,14 +110,41 @@ QIcon severityIcon(Finding::Severity s)
     return {};
 }
 
+// A dialog with a path or an error text in it. Those can hold tags, so the text
+// is escaped and passed as rich text instead of leaving the choice to Qt.
+void showError(QWidget *parent, const QString &text)
+{
+    KMessageBox::error(parent, Qt::convertFromPlainText(text, Qt::WhiteSpaceNormal));
+}
+
+// KSqueezedTextLabel puts the whole text in its tooltip when it does not fit,
+// and a tooltip renders tags. The text holds the SSID: show it as it is.
+class PlainSqueezedLabel : public KSqueezedTextLabel
+{
+public:
+    using KSqueezedTextLabel::KSqueezedTextLabel;
+
+protected:
+    bool event(QEvent *event) override
+    {
+        if (event->type() == QEvent::ToolTip) {
+            const auto *help = static_cast<QHelpEvent *>(event);
+            QToolTip::showText(help->globalPos(), isSqueezed() ? Qt::convertFromPlainText(fullText()) : QString(), this);
+            return true;
+        }
+        return KSqueezedTextLabel::event(event);
+    }
+};
+
 // Appends the extension, asking before it replaces an existing file.
 QString withSuffix(QWidget *parent, const QString &path, const QString &suffix)
 {
     return FileNames::withSuffix(path, suffix, [parent](const QString &existing) {
-        return KMessageBox::warningContinueCancel(parent,
-                                                  i18n("%1 already exists. Do you want to replace it?", existing),
-                                                  i18nc("@title:window", "Replace File"),
-                                                  KStandardGuiItem::overwrite())
+        return KMessageBox::warningContinueCancel(
+                   parent,
+                   Qt::convertFromPlainText(i18n("%1 already exists. Do you want to replace it?", existing), Qt::WhiteSpaceNormal),
+                   i18nc("@title:window", "Replace File"),
+                   KStandardGuiItem::overwrite())
             == KMessageBox::Continue;
     });
 }
@@ -244,7 +273,7 @@ MainWindow::MainWindow(const Backend &backend, QWidget *parent)
     m_statusScan = new QLabel(this);
     // A long SSID must not hold the window wide: the text is cut off with an
     // ellipsis, and the tooltip shows all of it.
-    m_statusLink = new KSqueezedTextLabel(this);
+    m_statusLink = new PlainSqueezedLabel(this);
     m_statusLink->setTextElideMode(Qt::ElideRight);
     m_statusLink->setTextFormat(Qt::PlainText); // holds the SSID, which may contain tags
     statusBar()->addWidget(m_statusLink, 1);
@@ -277,11 +306,18 @@ MainWindow::MainWindow(const Backend &backend, QWidget *parent)
     connect(NetworkManager::notifier(), &NetworkManager::Notifier::deviceRemoved, &m_interfaceRefresh, qOverload<>(&QTimer::start));
 #endif
     connect(m_monitor, &Nl80211Monitor::mlmeEvent, m_roaming, &RoamingMonitor::handleMlmeEvent);
+    connect(m_monitor, &Nl80211Monitor::eventsLost, this, [this] {
+        showMessage(i18n("Wi-Fi events came in faster than they could be read and some were lost. The roaming log may be incomplete."),
+                    KMessageWidget::Warning);
+    });
     connect(m_roaming, &RoamingMonitor::stationUpdated, this, &MainWindow::updateLinkStatus);
     connect(m_roaming, &RoamingMonitor::roamRecorded, this, &MainWindow::appendRoam);
     connect(m_roaming, &RoamingMonitor::roamUpdated, this, &MainWindow::updateRoam);
     connect(m_roaming, &RoamingMonitor::eventAdded, this, &MainWindow::appendEvent);
     connect(m_roaming, &RoamingMonitor::stickyClientDetected, this, &MainWindow::refreshDiagnostics);
+    m_eventScroll.setSingleShot(true);
+    m_eventScroll.setInterval(100);
+    connect(&m_eventScroll, &QTimer::timeout, m_eventList, &QTreeWidget::scrollToBottom);
     connect(m_roaming, &RoamingMonitor::cleared, this, [this] {
         m_roamList->clear();
         m_eventList->clear();
@@ -703,6 +739,7 @@ QWidget *MainWindow::createRoamingPage()
     bottom->addTab(m_roamList, QIcon::fromTheme(u"network-wireless-hotspot"_s), i18nc("@title:tab", "Roams"));
 
     m_eventList = new QTreeWidget(bottom);
+    m_eventList->setObjectName(u"mlmeEvents"_s);
     m_eventList->setRootIsDecorated(false);
     m_eventList->setAlternatingRowColors(true);
     m_eventList->setFrameShape(QFrame::NoFrame);
@@ -907,6 +944,7 @@ QWidget *MainWindow::createTimeGraphPage()
              "adapter off its channel.",
              LiveScanIntervalMs / 1000));
     auto *clear = new QToolButton(page);
+    clear->setObjectName(u"timeClear"_s);
     clear->setToolButtonStyle(Qt::ToolButtonTextBesideIcon);
     clear->setIcon(QIcon::fromTheme(u"edit-clear-history"_s));
     clear->setText(i18nc("@action:button", "Clear"));
@@ -946,6 +984,13 @@ QWidget *MainWindow::createTimeGraphPage()
     });
     connect(hidden, &QCheckBox::toggled, m_timeGraph, &TimeGraph::setShowHidden);
     connect(m_timePause, &QToolButton::toggled, this, [this](bool paused) {
+        if (!paused && m_savedGraphShown) {
+            // The saved hour and what is measured now are different moments,
+            // often different places: never one graph.
+            m_savedGraphShown = false;
+            m_history.clear();
+            refreshTimeGraph();
+        }
         m_timeGraph->setPaused(paused);
         m_timePause->setIcon(QIcon::fromTheme(paused ? u"media-playback-start"_s : u"media-playback-pause"_s));
         m_timePause->setText(paused ? i18nc("@action:button", "Resume") : i18nc("@action:button", "Pause"));
@@ -965,14 +1010,28 @@ QWidget *MainWindow::createTimeGraphPage()
     });
     connect(clear, &QToolButton::clicked, this, [this] {
         m_history.clear();
+        if (!m_survey->timeGraph().isEmpty()) {
+            m_survey->setTimeGraph({}, {});
+            m_survey->setModified(true); // the file still has it
+        }
         refreshTimeGraph();
     });
     return page;
 }
 
+void MainWindow::restartTimeGraph()
+{
+    m_history.clear();
+    if (m_savedGraphShown) {
+        m_savedGraphShown = false;
+        m_timePause->setChecked(false); // paused by opening the survey, not by the user
+    }
+    refreshTimeGraph();
+}
+
 void MainWindow::refreshTimeGraph()
 {
-    const qint64 from = SignalHistory::monotonicNowMs() - SignalHistory::MaxAgeMs;
+    const qint64 from = m_timeGraph->now() - SignalHistory::MaxAgeMs;
     if (!m_timeBandChosen) {
         for (const auto &b : std::as_const(m_lastScan)) {
             if (b.associated) {
@@ -1104,6 +1163,7 @@ void MainWindow::createDocks()
     addDockWidget(Qt::RightDockWidgetArea, pointsDock);
 
     connect(m_tabs, &QTabWidget::currentChanged, this, &MainWindow::updateSurveyDocks);
+    connect(m_tabs, &QTabWidget::currentChanged, this, &MainWindow::updateDeleteAction);
     connect(m_tabs, &QTabWidget::currentChanged, this, &MainWindow::updateAnalysis);
     connect(m_tabs, &QTabWidget::currentChanged, this, &MainWindow::updateLiveScan);
     // The device scan sends a packet to every address of the subnet; only
@@ -1186,6 +1246,7 @@ void MainWindow::populateInterfaces()
             m_scanner->setInterface({});
             m_roaming->setInterface({});
             m_devicesView->setInterface(QString());
+            dropMeasurement();
         }
         showMessage(error.isEmpty() ? i18n("No wireless interface in station mode was found.") : i18n("Cannot list wireless interfaces: %1", error),
                     KMessageWidget::Error);
@@ -1216,15 +1277,20 @@ void MainWindow::populateInterfaces()
     }
 }
 
-void MainWindow::selectInterface(const WifiInterface &iface)
+// A measurement waiting for a scan of an interface that is no longer used.
+void MainWindow::dropMeasurement()
 {
-    // A measurement waiting for a scan of the old interface is dropped.
     if (m_measurementPending) {
         m_measurementPending = false;
         m_measurementNeedsNewScan = false;
         refreshPointList();
         statusBar()->clearMessage();
     }
+}
+
+void MainWindow::selectInterface(const WifiInterface &iface)
+{
+    dropMeasurement();
     m_scanner->setInterface(iface);
     m_roaming->setInterface(iface);
     m_devicesView->setInterface(iface.name);
@@ -1237,9 +1303,11 @@ void MainWindow::selectInterface(const WifiInterface &iface)
     m_lastScan = m_scanner->cachedResults(&error);
     m_networkModel->setResults(m_lastScan);
     refreshChannels();
-    // Lines of another adapter would mix two places or two antennas.
-    m_history.clear();
-    m_history.addScan(m_lastScan, SignalHistory::monotonicNowMs());
+    if (!m_savedGraphShown) {
+        // Lines of another adapter would mix two places or two antennas.
+        m_history.clear();
+        m_history.addScan(m_lastScan, SignalHistory::monotonicNowMs());
+    }
     refreshTimeGraph();
     m_roaming->setLatestScan(m_lastScan);
     refreshDiagnostics();
@@ -1267,6 +1335,7 @@ void MainWindow::loadExample()
     }
     m_currentPath.clear();
     m_example = true;
+    restartTimeGraph();
     resetSurveyState();
     updateCaption();
     // Clicking the plan adds a point right away, as after loading a plan of
@@ -1327,17 +1396,16 @@ void MainWindow::newSurvey()
     m_currentPath.clear();
     leaveExample();
     m_survey->clear();
+    restartTimeGraph(); // the signals of the previous place do not belong to the new survey
     resetSurveyState();
     updateCaption();
 }
 
 void MainWindow::openSurvey()
 {
-    if (!queryClose()) {
-        return;
-    }
+    // The file first: cancelling this dialog must not have cost unsaved work.
     const QString path = QFileDialog::getOpenFileName(this, i18nc("@title:window", "Open Survey"), QString(), SurveyFilter());
-    if (!path.isEmpty()) {
+    if (!path.isEmpty() && queryClose()) {
         openFile(path);
     }
 }
@@ -1346,14 +1414,17 @@ bool MainWindow::openFile(const QString &path)
 {
     QString error;
     if (!m_survey->load(path, &error)) {
-        KMessageBox::error(this, i18n("Could not open %1:\n%2", path, error));
+        showError(this, i18n("Could not open %1:\n%2", path, error));
         return false;
     }
     m_currentPath = path;
     leaveExample();
     resetSurveyState();
     // A saved Time Graph comes back paused, ending at the right edge.
-    if (!m_survey->timeGraph().isEmpty()) {
+    if (m_survey->timeGraph().isEmpty()) {
+        restartTimeGraph();
+    } else {
+        m_savedGraphShown = true;
         m_history.restore(m_survey->timeGraph(), SignalHistory::monotonicNowMs());
         m_timePause->setChecked(true);
         m_timeGraph->setPaused(true); // also when it was paused already
@@ -1363,6 +1434,14 @@ bool MainWindow::openFile(const QString &path)
                          QLocale().toString(m_survey->timeGraphEnd(), QLocale::ShortFormat)),
                     KMessageWidget::Information);
         m_message->addAction(m_resumeAction);
+    }
+    if (m_survey->isFloorPlanDamaged()) {
+        // Save must not replace the file by one without the plan.
+        m_currentPath.clear();
+        showError(this,
+                  i18n("The floor plan in %1 is damaged and cannot be shown. The measurements are there. To keep the original file as it is, Save asks for a "
+                       "new name.",
+                       path));
     }
     updateCaption();
     showSurveyPage();
@@ -1390,10 +1469,13 @@ bool MainWindow::saveSurveyAs()
 bool MainWindow::saveTo(const QString &path)
 {
     QString error;
-    // The last hour of the Time Graph goes with the survey.
-    m_survey->setTimeGraph(m_history.relativeTo(SignalHistory::monotonicNowMs()), QDateTime::currentDateTime());
+    // The last hour of the Time Graph goes with the survey. A saved hour that is
+    // still shown stays as it was, with its own time.
+    if (!m_savedGraphShown && !m_history.series().isEmpty()) {
+        m_survey->setTimeGraph(m_history.relativeTo(SignalHistory::monotonicNowMs()), QDateTime::currentDateTime());
+    }
     if (!m_survey->save(path, &error)) {
-        KMessageBox::error(this, i18n("Could not save %1:\n%2", path, error));
+        showError(this, i18n("Could not save %1:\n%2", path, error));
         return false;
     }
     m_currentPath = path;
@@ -1414,14 +1496,18 @@ void MainWindow::loadFloorPlan()
                                                       i18nc("@title:window", "Load Floor Plan"),
                                                       QStandardPaths::writableLocation(QStandardPaths::PicturesLocation),
                                                       i18n("Images (%1)", patterns.join(u' ')));
-    if (path.isEmpty()) {
-        return;
+    if (!path.isEmpty()) {
+        openFloorPlan(path);
     }
-    QImageReader reader(path);
-    reader.setAutoTransform(true);
-    const QImage image = reader.read();
+}
+
+void MainWindow::openFloorPlan(const QString &path)
+{
+    QSize originalSize;
+    QString error;
+    const QImage image = Survey::readFloorPlan(path, &originalSize, &error);
     if (image.isNull()) {
-        KMessageBox::error(this, i18n("Could not load %1:\n%2", path, reader.errorString()));
+        showError(this, i18n("Could not load %1:\n%2", path, error));
         return;
     }
     // A floor plan of your own starts your own survey instead of changing the example.
@@ -1443,6 +1529,9 @@ void MainWindow::loadFloorPlan()
             != KMessageBox::Continue) {
         return;
     }
+    if (m_survey->floorPlan().isNull() && m_survey->points().isEmpty()) {
+        restartTimeGraph(); // the first floor plan starts a survey
+    }
     m_survey->setFloorPlan(image);
     resetSurveyState();
     if (m_survey->name().isEmpty()) {
@@ -1450,6 +1539,14 @@ void MainWindow::loadFloorPlan()
     }
     showSurveyPage();
     m_measureAction->setChecked(true);
+    if (originalSize.isValid()) {
+        showMessage(i18n("The image of %1 × %2 pixels is larger than a floor plan can be and was scaled down to %3 × %4 pixels.",
+                         originalSize.width(),
+                         originalSize.height(),
+                         image.width(),
+                         image.height()),
+                    KMessageWidget::Information);
+    }
 }
 
 // ---------------------------------------------------------------------------
@@ -1476,7 +1573,7 @@ void MainWindow::resetSurveyState()
     m_measurementPending = false;
     m_measurementNeedsNewScan = false;
     m_selectedPoint = -1;
-    m_deletePointAction->setEnabled(false);
+    updateDeleteAction();
     m_view->setSelectedPoint(-1);
     refreshPointList();
     updatePointDetails();
@@ -1490,9 +1587,15 @@ void MainWindow::deletePoint(int id)
     m_survey->removePoint(id);
     if (m_selectedPoint == id) {
         m_selectedPoint = -1;
-        m_deletePointAction->setEnabled(false);
+        updateDeleteAction();
         updatePointDetails();
     }
+}
+
+// Del works in the whole window: only where the point that goes is in sight.
+void MainWindow::updateDeleteAction()
+{
+    m_deletePointAction->setEnabled(m_selectedPoint >= 0 && m_tabs->currentWidget() == m_surveyPage);
 }
 
 void MainWindow::selectPoint(int id)
@@ -1501,7 +1604,7 @@ void MainWindow::selectPoint(int id)
         return;
     }
     m_selectedPoint = id;
-    m_deletePointAction->setEnabled(id >= 0);
+    updateDeleteAction();
     m_view->setSelectedPoint(id);
     for (int i = 0; i < m_pointList->topLevelItemCount(); ++i) {
         auto *item = m_pointList->topLevelItem(i);
@@ -1600,7 +1703,9 @@ void MainWindow::onScanFinished(const QList<BssInfo> &results, bool fresh)
     m_lastScan = results;
     m_networkModel->setResults(results);
     refreshChannels();
-    m_history.addScan(results, SignalHistory::monotonicNowMs());
+    if (!m_savedGraphShown) {
+        m_history.addScan(results, SignalHistory::monotonicNowMs());
+    }
     refreshTimeGraph();
     m_roaming->setLatestScan(results);
     updateAnalysis();
@@ -1621,6 +1726,12 @@ void MainWindow::onScanFinished(const QList<BssInfo> &results, bool fresh)
         m_measurementPending = false;
         const StationInfo link = Nl80211::station(m_scanner->interface().ifindex);
         const int id = m_survey->addPoint(m_pendingPos, results, link);
+        if (id < 0) {
+            refreshPointList();
+            statusBar()->clearMessage();
+            showMessage(i18n("This survey is full: it holds %1 measurement points. Start a new survey for more.", Survey::MaxPoints), KMessageWidget::Warning);
+            return;
+        }
         selectPoint(id);
         statusBar()->showMessage(fresh ? i18n("Measurement %1 recorded.", id)
                                        : i18n("Measurement %1 recorded from cached results; the scan did not complete in time.", id),
@@ -1774,7 +1885,12 @@ void MainWindow::appendEvent(const MlmeEvent &e)
     }
     auto *item = new QTreeWidgetItem({timeString(e.timestampMs), mlmeEventName(e.type), e.bssid, details.join(u", "_s)});
     m_eventList->addTopLevelItem(item);
-    m_eventList->scrollToItem(item);
+    while (m_eventList->topLevelItemCount() > RoamingMonitor::MaxEvents) {
+        delete m_eventList->takeTopLevelItem(0);
+    }
+    if (!m_eventScroll.isActive()) {
+        m_eventScroll.start(); // once for a burst of events
+    }
 }
 
 void MainWindow::refreshDiagnostics()
@@ -1786,12 +1902,13 @@ void MainWindow::refreshDiagnostics()
     }
 
     // Keep the scope selector up to date.
-    QStringList ssids;
+    QSet<QString> names;
     for (const auto &b : std::as_const(all)) {
-        if (!b.ssid.isEmpty() && !ssids.contains(b.ssid)) {
-            ssids << b.ssid;
+        if (!b.ssid.isEmpty()) {
+            names.insert(b.ssid);
         }
     }
+    QStringList ssids(names.cbegin(), names.cend());
     ssids.sort(Qt::CaseInsensitive);
     QString scope = m_diagnosticsScope->currentData().toString();
     if (m_diagnosticsScope->count() == 0 && !m_roaming->currentSsid().isEmpty()) {
@@ -1874,8 +1991,10 @@ void MainWindow::exportHeatmap()
         p.drawText(QRect(box.left() + 8, box.top() + 8, legendSize.width(), fm.height()), Qt::AlignLeft | Qt::AlignVCenter, caption);
         p.drawImage(QRect(box.topLeft() + QPoint(8, 8 + captionHeight), legendSize), legend);
     }
-    if (!image.save(path)) {
-        KMessageBox::error(this, i18n("Could not write %1.", path));
+    // As the other exports: an existing file is replaced only by a complete one.
+    QSaveFile file(path);
+    if (!file.open(QIODevice::WriteOnly) || !image.save(&file, "PNG") || !file.commit()) {
+        showError(this, i18n("Could not write %1.", path));
     }
 }
 
@@ -1888,7 +2007,7 @@ void MainWindow::exportPointsCsv()
     }
     QSaveFile file(path);
     if (!file.open(QIODevice::WriteOnly | QIODevice::Text)) {
-        KMessageBox::error(this, file.errorString());
+        showError(this, file.errorString());
         return;
     }
     QTextStream out(&file);
@@ -1902,7 +2021,7 @@ void MainWindow::exportPointsCsv()
     }
     out.flush();
     if (!file.commit()) {
-        KMessageBox::error(this, file.errorString());
+        showError(this, file.errorString());
     }
 }
 
@@ -1915,7 +2034,7 @@ void MainWindow::exportSpeedTestsCsv()
     }
     QSaveFile file(path);
     if (!file.open(QIODevice::WriteOnly) || file.write(SpeedTestView::historyCsv(m_speedTestView->history())) < 0 || !file.commit()) {
-        KMessageBox::error(this, file.errorString());
+        showError(this, file.errorString());
     }
 }
 
@@ -1928,7 +2047,7 @@ void MainWindow::exportRoamingCsv()
     }
     QSaveFile file(path);
     if (!file.open(QIODevice::WriteOnly | QIODevice::Text)) {
-        KMessageBox::error(this, file.errorString());
+        showError(this, file.errorString());
         return;
     }
     QTextStream out(&file);
@@ -1942,7 +2061,7 @@ void MainWindow::exportRoamingCsv()
     }
     out.flush();
     if (!file.commit()) {
-        KMessageBox::error(this, file.errorString());
+        showError(this, file.errorString());
     }
 }
 

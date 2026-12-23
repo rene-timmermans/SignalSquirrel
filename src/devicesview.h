@@ -8,6 +8,7 @@
 
 class DeviceScanner;
 class KBusyIndicatorWidget;
+class QCheckBox;
 class QLabel;
 class QPushButton;
 class QSortFilterProxyModel;
@@ -70,6 +71,7 @@ private:
     QLabel *m_status;
     QPushButton *m_refresh;
     KBusyIndicatorWidget *m_busy;
+    QCheckBox *m_automatic;
     QTimer *m_ageTimer;
     QString m_error;
 };

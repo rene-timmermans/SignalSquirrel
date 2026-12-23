@@ -59,6 +59,8 @@ public:
     // The page texts about Cloudflare's limit.
     static QString surveyTip();
     static QString manyTestsWarning(int tests);
+    // Shown when the server address holds a user name or password.
+    static QString credentialsWarning();
 
     // "93.4 Mbps", "940 Mbps", "1.20 Gbps": rounded first, then the unit.
     static QString speedText(double mbps);

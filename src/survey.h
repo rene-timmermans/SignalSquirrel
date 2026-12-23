@@ -39,14 +39,30 @@ public:
     QString name() const;
     void setName(const QString &name);
 
+    // What a survey can hold. Saving stays below these limits, so a saved
+    // survey always opens; loading refuses a file that exceeds them.
+    static constexpr qint64 MaxFloorPlanPixels = 50'000'000;
+    static constexpr int MaxPoints = 10'000;
+    static constexpr int MaxSamplesPerPoint = 4096;
+    static constexpr int MaxCatalogue = 20'000;
+    static constexpr qint64 MaxFileBytes = qint64(512) * 1024 * 1024;
+
     QImage floorPlan() const;
+    // An image above MaxFloorPlanPixels is scaled down to fit.
     void setFloorPlan(const QImage &image);
+    // Reads an image file for setFloorPlan(), scaled down when it has more than
+    // maxPixels; *originalSize is then the size in the file. Null with *error
+    // when it cannot be read.
+    static QImage readFloorPlan(const QString &path, QSize *originalSize, QString *error, qint64 maxPixels = MaxFloorPlanPixels);
+    // The file that was loaded has a floor plan that cannot be read.
+    bool isFloorPlanDamaged() const;
 
     // Pixels per metre, 0 when not calibrated.
     double scale() const;
     void setScale(double pixelsPerMetre);
 
     const QList<MeasurementPoint> &points() const;
+    // The id of the new point, or -1 when the survey is full (MaxPoints).
     int addPoint(const QPointF &pos, const QList<BssInfo> &scan, const StationInfo &link);
     // Scan results recent enough to become samples of a measurement point.
     static int usableSampleCount(const QList<BssInfo> &scan);
@@ -82,6 +98,7 @@ private:
 
     QString m_name;
     QImage m_floorPlan;
+    bool m_floorPlanDamaged = false;
     double m_scale = 0;
     QList<MeasurementPoint> m_points;
     QHash<QString, BssInfo> m_catalogue;

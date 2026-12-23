@@ -161,9 +161,14 @@ QString ssidFromBytes(const QByteArray &bytes);
 // joiners stay, emoji sequences use them.
 QString cleanSsid(const QString &ssid);
 
+// A MAC address the way macToString() writes it: lower case, colon separated.
+bool isMacAddress(const QString &text);
+
 // One CSV field. Quoted when it contains a separator, quote or line break; a
 // value starting with = + - @ tab or CR gets a ' in front so spreadsheets do
-// not evaluate it as a formula.
+// not evaluate it as a formula. The same after a ';', tab or line break inside the value:
+// a spreadsheet that separates on those starts a new cell there, and the
+// quotes do not stop it because the line itself does not start with one.
 QString csvField(const QString &value);
 
 // Name of a network interface as people know it: on Windows the alias

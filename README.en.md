@@ -119,7 +119,7 @@ tested, see [known issues](docs/known-issues.md#wi-fi-hardware-tested). Older ve
 Ubuntu 24.04 are outside the support matrix. New releases must pass the
 [platform and release checks](docs/releasing.md): installation and execution of the final package, plus
 automated X11 and upgrade checks on Debian, Ubuntu and Fedora. Arch uses the confirmed functional
-baseline; SteamOS requires confirmation of the final installer. Checksums and test evidence ship
+baseline; the SteamOS package is tested in a container, not on a Steam Deck for every release. Checksums and test evidence ship
 with the release. Existing releases are not retroactively certified: the original 0.4.0-1 Arch package
 requires Qt 6.12 and is unsuitable for SteamOS with Qt 6.11. Use the separate SteamOS build instead.
 
@@ -142,6 +142,10 @@ fixed language under **Settings > Language**: SignalSquirrel then restarts, so e
 including the menus, dialogs and the handbook, uses the new language. Your open survey is opened again.
 
 ## What's new
+
+**1.2.0** Measurements of different places stay apart: the hour of Time Graph saved with a survey no longer
+mixes with new scans, and New and Open start with an empty graph. A very large floor plan is scaled down,
+so the survey always opens again. *Scan when opened* on the Devices page can be switched off.
 
 **1.1.0** SignalSquirrel is now also available for Windows 10 and 11, with an installer that installs
 without administrator rights and opens .ssq files with a double click. Every page works on Windows: site

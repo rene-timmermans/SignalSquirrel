@@ -33,7 +33,7 @@ assets, translations, pages, handbook and survey save/reopen. It runs with tempo
 The container gate requires all named tests and rejects skipped required tests
 (the opt-in LAN discovery probe is exempt). Desktop, Wi-Fi and
 upgrade acceptance follow the agreed coverage policy in `releasing.md`: automated X11/upgrade
-checks for Debian, Ubuntu and Fedora, the confirmed Arch baseline and exact-candidate Steam Deck confirmation.
+checks for Debian, Ubuntu and Fedora, the confirmed Arch baseline and an optional exact-candidate Steam Deck confirmation.
 
 ## Fuzz targets
 

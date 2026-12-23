@@ -4,21 +4,24 @@
   "targets": {
     "arch": {
       "family": "arch",
-      "image": "docker.io/library/archlinux:latest",
+      "image": "docker.io/library/archlinux@sha256:ff915a70e9b20e35d4bd0b596df4d5955ad252c3df03b9fcc8f71890ea5ae334",
+      "image_tag": "latest",
       "label": "Arch Linux, fully updated",
       "os_id": "arch",
       "version_prefix": ""
     },
     "manjaro": {
       "family": "arch",
-      "image": "docker.io/manjarolinux/base:latest",
+      "image": "docker.io/manjarolinux/base@sha256:bbf1f1d746f28e138eea610e140d2f28cbb5b7c5da2fbff034b883527aa604e9",
+      "image_tag": "latest",
       "label": "Manjaro stable, fully updated",
       "os_id": "manjaro",
       "version_prefix": ""
     },
     "steamos": {
       "family": "arch",
-      "image": "docker.io/library/archlinux:latest",
+      "image": "docker.io/library/archlinux@sha256:ff915a70e9b20e35d4bd0b596df4d5955ad252c3df03b9fcc8f71890ea5ae334",
+      "image_tag": "latest",
       "label": "SteamOS 3.9.5+ stable (3.9 branch), desktop mode",
       "os_id": "steamos",
       "version_prefix": "3.9.",
@@ -26,21 +29,24 @@
     },
     "debian": {
       "family": "deb",
-      "image": "docker.io/library/debian:trixie",
+      "image": "docker.io/library/debian@sha256:db311a288aef4e4e0a3c2c1de9a948150774c7a16ac449fc117c899faff8902c",
+      "image_tag": "trixie",
       "label": "Debian 13",
       "os_id": "debian",
       "version_prefix": "13"
     },
     "ubuntu": {
       "family": "deb",
-      "image": "docker.io/library/ubuntu:26.04",
+      "image": "docker.io/library/ubuntu@sha256:a8417def3fc37c2d8cf513fe69ef871d415a45a27847779fae461c5047710edd",
+      "image_tag": "26.04",
       "label": "Ubuntu 26.04 LTS",
       "os_id": "ubuntu",
       "version_prefix": "26.04"
     },
     "fedora": {
       "family": "rpm",
-      "image": "docker.io/library/fedora:45",
+      "image": "docker.io/library/fedora@sha256:a7d72ba2745b100a3351087472e5ee7b2450af7cf331e7673007e3817612839c",
+      "image_tag": "45",
       "label": "Fedora 45",
       "os_id": "fedora",
       "version_prefix": "45"
@@ -64,25 +70,26 @@
     "user_functional_confirmation": [
       "arch"
     ],
-    "user_exact_installer_confirmation": [
+    "optional_exact_installer_confirmation": [
       "steamos"
     ],
     "arch_package_compatibility": [
       "endeavouros"
     ],
     "native_container_validation": [
-      "manjaro"
+      "manjaro",
+      "steamos"
     ],
-    "previous_release_tag": "v1.0.0",
+    "previous_release_tag": "v1.1.0",
     "previous_assets": {
-      "debian": "signalsquirrel_1.0.0-1.debian13_amd64.deb",
-      "ubuntu": "signalsquirrel_1.0.0-1.ubuntu26.04_amd64.deb",
-      "fedora": "signalsquirrel-1.0.0-1.fc45.x86_64.rpm"
+      "debian": "signalsquirrel_1.1.0-1.debian13_amd64.deb",
+      "ubuntu": "signalsquirrel_1.1.0-1.ubuntu26.04_amd64.deb",
+      "fedora": "signalsquirrel-1.1.0-1.fc45.x86_64.rpm"
     },
     "previous_sha256": {
-      "debian": "53441037720ffa45bf696638c8d79c9858060d52a2cd0568b232ecc7092c48c2",
-      "ubuntu": "27fee85e6b614f64cfdf12c211f46c23ad1aa439a5a295936a2ecff06da7b66d",
-      "fedora": "48cad4fb80c2d7f87d26eac359a0a005f087d12b6e036dfaf7ffa579da68a2d4"
+      "debian": "caf04b9cb43252399538bb0478a718df9e867f07d06466d1cfb7e8482056643a",
+      "ubuntu": "6880af01a01b06b65e62d0fa55ad01321a1cfd1f4b2dbdf6053e6c34236c07d3",
+      "fedora": "56ad17464e962cbf5f6d6508a16cea6a5f88c0e7b7e518ae88efde5083876d17"
     }
   }
 }

@@ -12,7 +12,6 @@ namespace
 {
 constexpr int PollIntervalMs = 500;
 constexpr int MaxSamples = 4 * 3600 * (1000 / PollIntervalMs); // four hours
-constexpr int MaxEvents = 20000; // far more than four hours of normal roaming
 // When the scan dump did not hold the associated BSS yet, try again this often.
 constexpr qint64 SsidRetryMs = 5000;
 constexpr int StickyDurationMs = 10000;

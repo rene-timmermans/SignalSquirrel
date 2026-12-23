@@ -321,8 +321,13 @@ SpeedTestView::SpeedTestView(QWidget *parent)
     m_serverKind->setCurrentIndex(std::max(0, m_serverKind->findData(group.readEntry("Server", int(SpeedTestServer::Cloudflare)))));
     m_serverUrl->setText(group.readEntry("LibreSpeedUrl", QString()));
     // A wait after 429 survives a restart of the application.
-    const KConfigGroup state = KSharedConfig::openStateConfig()->group(u"SpeedTest"_s);
+    KConfigGroup state = KSharedConfig::openStateConfig()->group(u"SpeedTest"_s);
     m_waitKey = state.readEntry("WaitServer", QString());
+    if (const QUrl old(m_waitKey); !old.userInfo().isEmpty()) {
+        // Up to 1.1.0 the password of the address was stored here too.
+        m_waitKey = old.toString(QUrl::RemoveUserInfo);
+        state.writeEntry("WaitServer", m_waitKey);
+    }
     m_waitUntil = state.readEntry("WaitUntil", qint64(0));
     m_countdown = new QTimer(this);
     m_countdown->setObjectName(u"speedCountdown"_s);
@@ -336,6 +341,7 @@ SpeedTestView::SpeedTestView(QWidget *parent)
     });
     connect(m_serverUrl, &QLineEdit::editingFinished, this, &SpeedTestView::saveSettings);
     connect(m_serverUrl, &QLineEdit::textChanged, this, &SpeedTestView::updateControls);
+    connect(m_serverUrl, &QLineEdit::textChanged, this, &SpeedTestView::updateRouteWarning);
     connect(m_start, &QPushButton::clicked, this, [this] {
         if (m_test->isRunning()) {
             m_test->cancel();
@@ -402,7 +408,8 @@ void SpeedTestView::setClock(const std::function<qint64()> &clock)
 
 QString SpeedTestView::serverKey(const SpeedTestServer &server)
 {
-    return server.kind == SpeedTestServer::Cloudflare ? u"cloudflare"_s : server.base.toString();
+    // Stored in the state file after 429: without a user name and password.
+    return server.kind == SpeedTestServer::Cloudflare ? u"cloudflare"_s : server.base.toString(QUrl::RemoveUserInfo);
 }
 
 QString SpeedTestView::chosenServerKey() const
@@ -429,6 +436,13 @@ int SpeedTestView::recentCloudflareTests() const
     return int(std::count_if(m_history.cbegin(), m_history.cend(), [&](const SpeedTestResult &r) {
         return r.server == cloudflare && r.timestampMs <= now && now - r.timestampMs < HourMs;
     }));
+}
+
+QString SpeedTestView::credentialsWarning()
+{
+    return i18n(
+        "This address contains a user name or password. SignalSquirrel keeps it unprotected in its settings file. Better leave it out, or use an account "
+        "that is only for this server.");
 }
 
 QString SpeedTestView::surveyTip()
@@ -560,6 +574,9 @@ void SpeedTestView::updateRouteWarning()
         }
     } else {
         parts << i18n("Measures against your own LibreSpeed server. A server on your own network measures the Wi-Fi link without the internet connection.");
+        if (!QUrl::fromUserInput(m_serverUrl->text().trimmed()).userInfo().isEmpty()) {
+            parts << u"<b>%1</b>"_s.arg(credentialsWarning().toHtmlEscaped());
+        }
     }
     const QString wifi = m_context ? m_context().interfaceName : QString();
     // While a test runs the route to its server is known; before, the

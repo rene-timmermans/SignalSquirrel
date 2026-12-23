@@ -3,6 +3,7 @@
 
 #include "wifitypes.h"
 
+#include <QList>
 #include <QObject>
 
 #include <optional>
@@ -76,6 +77,16 @@ Q_SIGNALS:
     // A Wi-Fi adapter was added or removed. Only Windows reports this here;
     // on Linux NetworkManager does.
     void interfacesChanged();
+    // The kernel dropped notifications because we did not read them in time.
+    void eventsLost();
+
+#ifndef Q_OS_WIN
+protected:
+    // Notifications wait here until libnl has returned: a slot may ask for a
+    // scan, which reads the socket again. In order, also when that happens.
+    void enqueue(Nl80211::Parse::EventKind kind, const MlmeEvent &event);
+    void dispatchPending();
+#endif
 
 private:
 #ifdef Q_OS_WIN
@@ -86,5 +97,10 @@ private:
 
     nl_sock *m_sock = nullptr;
     QSocketNotifier *m_notifier = nullptr;
+    struct Pending {
+        Nl80211::Parse::EventKind kind = Nl80211::Parse::EventKind::None;
+        MlmeEvent event;
+    };
+    QList<Pending> m_pending;
 #endif
 };

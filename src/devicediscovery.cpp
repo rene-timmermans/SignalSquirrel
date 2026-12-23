@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "devicediscovery.h"
 
+#include "wifitypes.h"
+
 #include <KLocalizedString>
 
 #include <QFile>
@@ -94,25 +96,6 @@ namespace DeviceDiscovery
 namespace
 {
 constexpr int MaxText = 128;
-
-// Text from the network: printable characters only, limited in length.
-QString cleanText(const QString &text)
-{
-    // Per code point, so an emoji (a surrogate pair) survives and a pair is
-    // never cut in half by the length limit.
-    QString result;
-    result.reserve(std::min<qsizetype>(text.size(), MaxText));
-    const auto codePoints = text.toUcs4();
-    for (const char32_t cp : codePoints) {
-        const char32_t shown = QChar::isPrint(cp) ? cp : U'?';
-        const qsizetype units = QChar::requiresSurrogates(shown) ? 2 : 1;
-        if (result.size() + units > MaxText) {
-            break;
-        }
-        result += QChar::fromUcs4(shown);
-    }
-    return result.trimmed();
-}
 
 quint16 be16(const QByteArray &p, qsizetype at)
 {
@@ -279,9 +262,7 @@ QList<ArpEntry> parseArpTable(const QByteArray &table, const QString &interface)
         const uint flags = f.at(2).toUInt(&ok, 16);
         const QHostAddress address(QString::fromLatin1(f.at(0)));
         const QString mac = QString::fromLatin1(f.at(3)).toLower();
-        static const QRegularExpression macPattern(u"^([0-9a-f]{2}:){5}[0-9a-f]{2}$"_s);
-        if (!ok || !(flags & 0x2) || address.protocol() != QAbstractSocket::IPv4Protocol || !macPattern.match(mac).hasMatch()
-            || mac == u"00:00:00:00:00:00"_s) {
+        if (!ok || !(flags & 0x2) || address.protocol() != QAbstractSocket::IPv4Protocol || !isMacAddress(mac) || mac == u"00:00:00:00:00:00"_s) {
             continue;
         }
         result << ArpEntry{address, mac};
@@ -384,6 +365,59 @@ QString OuiDatabase::vendor(const QString &mac) const
 bool OuiDatabase::isEmpty() const
 {
     return m_vendors.isEmpty();
+}
+
+QString cleanText(const QString &text)
+{
+    // Per code point, so an emoji (a surrogate pair) survives and a pair is
+    // never cut in half by the length limit.
+    QString result;
+    result.reserve(std::min<qsizetype>(text.size(), MaxText));
+    const auto codePoints = text.toUcs4();
+    for (const char32_t cp : codePoints) {
+        const char32_t shown = QChar::isPrint(cp) ? cp : U'?';
+        const qsizetype units = QChar::requiresSurrogates(shown) ? 2 : 1;
+        if (result.size() + units > MaxText) {
+            break;
+        }
+        result += QChar::fromUcs4(shown);
+    }
+    return result.trimmed();
+}
+
+int netbiosTransactionId(const QByteArray &reply)
+{
+    return reply.size() >= 2 ? be16(reply, 0) : -1;
+}
+
+ReplyFilter::ReplyFilter(const QHostAddress &own, int prefixLength, const QList<QHostAddress> &targets, quint16 firstId)
+    : m_own(own)
+    , m_prefixLength(prefixLength)
+    , m_firstId(firstId)
+{
+    m_ids.reserve(targets.size());
+    for (qsizetype i = 0; i < targets.size(); ++i) {
+        m_ids.insert(targets.at(i).toIPv4Address(), transactionId(i));
+    }
+}
+
+quint16 ReplyFilter::transactionId(qsizetype index) const
+{
+    return quint16(m_firstId + index);
+}
+
+bool ReplyFilter::acceptsNetbios(const QHostAddress &sender, const QByteArray &reply) const
+{
+    bool ok = false;
+    const auto it = m_ids.constFind(sender.toIPv4Address(&ok));
+    return ok && it != m_ids.cend() && netbiosTransactionId(reply) == *it;
+}
+
+bool ReplyFilter::acceptsMdns(const QHostAddress &sender) const
+{
+    bool ok = false;
+    const QHostAddress address(sender.toIPv4Address(&ok));
+    return ok && m_prefixLength >= 0 && address.isInSubnet(m_own, m_prefixLength);
 }
 
 QByteArray netbiosStatusRequest(quint16 transactionId)
