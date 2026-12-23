@@ -1,5 +1,21 @@
 # Changelog
 
+## 1.3.0 (2026-12-23)
+
+Floor plans straight from a PDF file, and a Spectrum page that shows how busy the air really is.
+
+### Added
+
+- A *Spectrum* page: how much of the time every channel is busy, how much of that the adapter could not decode as
+  Wi-Fi, the noise floor, and the same channels over time. Channels that may suffer from interference get a remark.
+  It uses the channel measurements of the Linux driver (nl80211 survey) and otherwise the load that access points report.
+- The *Spectrum* page shows the real spectrum when a MetaGeek Wi-Spy is plugged in (first generation, 24x, 24i and
+  DBx): current, average and maximum, a waterfall and the networks found. Linux packages install a udev rule for
+  access without administrator rights; on Windows it goes through the HID driver.
+  Wi-Spy support has been tested with simulated devices only.
+- *Load Floor Plan* accepts PDF files. A file with more than one page shows a preview of each page to
+  choose from, for instance one per floor. Large sheets are drawn at up to 5000 pixels.
+
 ## 1.2.0 (2026-12-23)
 
 Measurements of different places stay apart, and SignalSquirrel is stricter with files and answers

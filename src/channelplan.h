@@ -47,6 +47,9 @@ Span axisRange(Band band);
 
 bool isDfs(const Span &span);
 
+// Number of networks that overlap the 20 MHz channel around freqMhz.
+int networksOn(const QList<BssInfo> &networks, int freqMhz);
+
 // Candidate channels for a new network of widthMhz, least interference first.
 // 2.4 GHz only considers 1, 6 and 11; 6 GHz 20 MHz only Preferred Scanning Channels.
 QList<Candidate> rank(const QList<BssInfo> &networks, Band band, int widthMhz);

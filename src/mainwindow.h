@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #pragma once
 
+#include "analyzerport.h"
 #include "connectionanalysis.h"
 #include "signalhistory.h"
 #include "wifitypes.h"
@@ -43,6 +44,7 @@ class HandbookWindow;
 class SignalChart;
 class TimeGraph;
 class SpeedTestView;
+class SpectrumView;
 class QToolButton;
 class Survey;
 
@@ -55,6 +57,10 @@ public:
     struct Backend {
         std::function<Scanner *(Nl80211Monitor *monitor, QObject *parent)> createScanner;
         std::function<QList<WifiInterface>(QString *error)> interfaces;
+        // Load and noise per channel of an interface.
+        std::function<QList<ChannelSurvey>(int ifindex)> channelSurveys;
+        // USB spectrum analysers.
+        AnalyzerBackend analyzers = AnalyzerBackend::system();
         // Starts the new instance after a language change, with these arguments.
         std::function<bool(const QStringList &arguments)> restart;
         // Opens the example survey on the first start of a new installation.
@@ -156,6 +162,7 @@ private:
     QSortFilterProxyModel *m_networkProxy;
 
     std::function<QList<WifiInterface>(QString *error)> m_listInterfaces;
+    std::function<QList<ChannelSurvey>(int ifindex)> m_channelSurveys;
     std::function<bool(const QStringList &arguments)> m_restart;
     QList<WifiInterface> m_interfaces;
     QList<BssInfo> m_lastScan;
@@ -184,7 +191,7 @@ private:
     // works from every page.
     QAction *m_resumeAction = nullptr;
     bool m_timeBandChosen = false;
-    QTimer *m_liveScanTimer = nullptr; // scans while the time graph is shown
+    QTimer *m_liveScanTimer = nullptr; // scans while the time graph or the spectrum is shown
     QTimer m_interfaceRefresh;
     QTimer m_eventScroll;
     QList<QDockWidget *> m_hiddenDocks;
@@ -199,6 +206,7 @@ private:
     QWidget *m_surveyPage = nullptr;
     AnalysisView *m_analysisView = nullptr;
     DevicesView *m_devicesView = nullptr;
+    SpectrumView *m_spectrumView = nullptr;
     ConnectionAnalysis::RateHistory m_rateHistory;
     QStackedWidget *m_surveyStack;
     FloorPlanView *m_view;

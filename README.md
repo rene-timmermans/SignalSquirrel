@@ -16,7 +16,7 @@ Meer: [netwerken](docs/screenshots/networks.png) · [kanalen](docs/screenshots/c
 ## Wat het kan
 
 **Sitesurvey**
-- Laad een plattegrond (elke gangbare afbeelding: een scan, een pdf-export of een foto van het
+- Laad een plattegrond (een pdf-bestand of elke gangbare afbeelding, zoals een scan of een foto van het
   ontruimingsplan), zet de meetmodus aan en klik waar je staat. Elke klik doet een scan en legt elk
   ontvangen access point vast, plus je eigen verbinding.
 - Meetpunten met een eigen kleur naar hun waarde; per punt zie je alles wat daar gemeten is, met het
@@ -56,6 +56,13 @@ Meer: [netwerken](docs/screenshots/networks.png) · [kanalen](docs/screenshots/c
 - Advies voor de minst gebruikte kanalen bij de kanaalbreedte die je wilt gebruiken. In 2,4 GHz alleen 1, 6
   en 11, in 6 GHz alleen de preferred scanning channels; DFS-kanalen worden gemarkeerd.
 - Kanaalbeoordeling naast de grafiek: elk kanaal met 0 tot 10 sterren, het aantal access points en de storing.
+
+**Spectrum**
+- Hoeveel van de tijd elk kanaal echt bezet is, met het verloop over de laatste scans eronder.
+- Wijst op drukte die niet als wifi is te herkennen en op een hoge ruisvloer: mogelijke storing door andere apparaten.
+- Gebruikt de metingen van je adapter als de Linux-driver die doorgeeft, en anders de drukte die access points zelf melden.
+- Met een Wi-Spy (USB-spectrumanalyzer van MetaGeek) het echte spectrum, live: huidig, gemiddeld en maximaal
+  signaal, het verloop in de tijd en de gevonden netwerken eroverheen.
 
 **Tijdgrafiek**
 - Het signaal van elk access point in een band over de laatste minuten tot een uur, een lijn per access point.
@@ -148,6 +155,11 @@ gewoon weer open.
 
 ## Wat er nieuw is
 
+**[1.3.0](https://github.com/rene-timmermans/SignalSquirrel/releases/tag/v1.3.0)** Laad een plattegrond rechtstreeks uit een pdf-bestand; bij meer pagina's kies je de
+juiste uit een venster met voorbeelden. De nieuwe pagina Spectrum laat zien hoeveel van de tijd elk kanaal
+bezet is en wijst op mogelijke storing. Met een Wi-Spy zie je het echte spectrum; dat is nog niet met een
+echt apparaat getest.
+
 **[1.2.0](https://github.com/rene-timmermans/SignalSquirrel/releases/tag/v1.2.0)** Metingen van verschillende plekken blijven gescheiden: het uur Tijdgrafiek dat met een survey is
 opgeslagen, loopt niet meer door nieuwe scans heen, en Nieuw en Openen beginnen met een lege grafiek. Een
 heel grote plattegrond wordt verkleind, zodat de survey altijd weer opengaat. *Scannen bij openen* op de
@@ -171,11 +183,6 @@ een server terugstuurt, weigert compressie en doorverwijzingen en meldt een misl
 fout in plaats van een te lage uitslag. Tijdens de test wordt niet gescand, en *Via* toont de interface
 richting de testserver. De tijdgrafiek blijft vlot bij heel veel access points en verspringt niet meer
 als de klok wordt verzet. *Info over SignalSquirrel* is een eenvoudig venster, zoals in de zusterprogramma's.
-
-**[0.5.0](https://github.com/rene-timmermans/SignalSquirrel/releases/tag/v0.5.0)** Nieuwe pagina's Tijdgrafiek en Snelheidstest, en een kanaalbeoordeling met sterren op de
-pagina Kanalen. Daarnaast nauwkeurigere metingen: een meting gebruikt nu altijd een scan die na je klik begon,
-niet een scan die NetworkManager al aan het doen was en die deels op de vorige plek is opgenomen.
-Zonder NetworkManager wacht een scan op een scan die al loopt, in plaats van te mislukken.
 
 Alle versies staan bij de [releases](https://github.com/rene-timmermans/SignalSquirrel/releases).
 

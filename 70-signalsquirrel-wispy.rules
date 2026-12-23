@@ -1,0 +1,11 @@
+# Lets the user who is logged in use a Wi-Spy spectrum analyser with SignalSquirrel.
+ACTION=="remove", GOTO="signalsquirrel_end"
+SUBSYSTEM!="usb", GOTO="signalsquirrel_end"
+ENV{DEVTYPE}!="usb_device", GOTO="signalsquirrel_end"
+
+ATTR{idVendor}=="1dd5", TAG+="uaccess"
+ATTR{idVendor}=="1781", ATTR{idProduct}=="083e", TAG+="uaccess"
+ATTR{idVendor}=="1781", ATTR{idProduct}=="083f", TAG+="uaccess"
+ATTR{idVendor}=="04b4", ATTR{idProduct}=="0bad", TAG+="uaccess"
+
+LABEL="signalsquirrel_end"

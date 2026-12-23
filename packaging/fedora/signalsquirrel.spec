@@ -3,7 +3,7 @@
 %{!?test_evidence_dir:%global test_evidence_dir %{_builddir}/%{name}-%{version}}
 
 Name:           signalsquirrel
-Version:        1.2.0
+Version:        1.3.0
 Release:        1%{?dist}
 Summary:        Wi-Fi site survey, heatmaps and 802.11k/v/r roaming diagnostics
 License:        GPL-3.0-or-later
@@ -31,6 +31,7 @@ BuildRequires:  cmake(KF6Crash)
 BuildRequires:  cmake(KF6NetworkManagerQt)
 BuildRequires:  pkgconfig(libnl-3.0)
 BuildRequires:  pkgconfig(libnl-genl-3.0)
+BuildRequires:  pkgconfig(poppler-qt6)
 BuildRequires:  desktop-file-utils
 BuildRequires:  gettext
 BuildRequires:  appstream
@@ -73,9 +74,12 @@ cp "%{__cmake_builddir}/Testing/Temporary/LastTest.log" %{test_evidence_dir}/tes
 %{_datadir}/applications/com.infodatek.signalsquirrel.desktop
 %{_metainfodir}/com.infodatek.signalsquirrel.metainfo.xml
 %{_datadir}/mime/packages/com.infodatek.signalsquirrel.xml
+%{_prefix}/lib/udev/rules.d/70-signalsquirrel-wispy.rules
 %{_datadir}/icons/hicolor/*/apps/com.infodatek.signalsquirrel.png
 
 %changelog
+* Wed Dec 23 2026 René Timmermans <rene.timmermans@gmail.com> - 1.3.0-1
+- PDF files as floor plan; Spectrum page with channel load and Wi-Spy support
 * Wed Dec 23 2026 René Timmermans <rene.timmermans@gmail.com> - 1.2.0-1
 - Saved Time Graph stays apart from new scans; stricter checks on survey files and device scans
 * Sun Dec 13 2026 René Timmermans <rene.timmermans@gmail.com> - 1.1.0-1

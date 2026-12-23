@@ -19,4 +19,15 @@ The run fails when a test fails or when the guest kernel log contains a KASAN, U
 lockdep, WARN or BUG report. Results, hostapd/wpa_supplicant logs and dmesg land in
 `build-itest/itest-results/<timestamp>/`.
 
+## Spectrum analyser
+
+`wispy-guest.sh <build directory> <results directory>` runs as root in a VM whose kernel has `dummy_hcd` and
+`raw_gadget` (the Arch kernel does):
+
+    vng --run <vmlinuz> --user root --rwdir <results> -- itests/wispy-guest.sh <build> <results>
+
+`fake-wispy.cpp` is a Wi-Spy DBx (all three versions) on a made-up USB bus that only sends measurements after the
+right commands; `wispyitest.cpp` checks refused access, sweeps in both bands, exclusive use, giving the device back
+and unplugging. The older models are only tested above the USB layer, in `autotests/wispytest.cpp`.
+
 Requirements (Arch): `virtme-ng hostapd iw wpa_supplicant qemu-base` and access to `/dev/kvm`.

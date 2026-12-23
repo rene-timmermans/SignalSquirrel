@@ -404,6 +404,11 @@ StationInfo Nl80211::station(int ifindex, QString *error)
     return result;
 }
 
+QList<ChannelSurvey> Nl80211::channelSurveys(int, QString *)
+{
+    return {}; // the Native Wi-Fi API does not report the load or the noise
+}
+
 bool Nl80211::triggerScan(int ifindex, QString *error, bool *busy)
 {
     if (busy) {

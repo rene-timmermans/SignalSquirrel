@@ -17,9 +17,12 @@
 #include "language.h"
 #include "networkmodel.h"
 #include "nl80211.h"
+#include "pdfpagedialog.h"
+#include "pdfplan.h"
 #include "roamingmonitor.h"
 #include "scanner.h"
 #include "signalchart.h"
+#include "spectrumview.h"
 #include "speedtestview.h"
 #include "survey.h"
 #include "timegraph.h"
@@ -79,7 +82,7 @@ using namespace Qt::StringLiterals;
 namespace
 {
 constexpr int AutoScanIntervalMs = 15000;
-// While the time graph is shown: a point every few seconds, with room for the scan itself.
+// While the time graph or the spectrum is shown: a point every few seconds, with room for the scan itself.
 constexpr int LiveScanIntervalMs = 5000;
 const auto SurveyFilter = []() {
     return i18n("SignalSquirrel Survey (*.ssq)");
@@ -191,6 +194,9 @@ MainWindow::MainWindow(const Backend &backend, QWidget *parent)
     , m_listInterfaces(backend.interfaces ? backend.interfaces : [](QString *error) {
         return Nl80211::interfaces(error);
     })
+    , m_channelSurveys(backend.channelSurveys ? backend.channelSurveys : [](int ifindex) {
+        return Nl80211::channelSurveys(ifindex);
+    })
     , m_restart(backend.restart ? backend.restart : [](const QStringList &arguments) {
         QProcess process;
         process.setProgram(QCoreApplication::applicationFilePath());
@@ -230,6 +236,13 @@ MainWindow::MainWindow(const Backend &backend, QWidget *parent)
     m_surveyPage = createSurveyPage();
     m_tabs->addTab(m_surveyPage, QIcon::fromTheme(u"map-flat"_s), i18nc("@title:tab", "Site Survey"));
     m_tabs->addTab(createChannelsPage(), QIcon::fromTheme(u"office-chart-area"_s), i18nc("@title:tab", "Channels"));
+    m_spectrumView = new SpectrumView(backend.analyzers);
+    connect(m_spectrumView, &SpectrumView::explanationRequested, this, [this] {
+        showHandbook()->showTopic(u"ch-spectrum"_s);
+    });
+    m_tabs->addTab(m_spectrumView,
+                   QIcon::fromTheme(u"view-object-histogram-linear"_s, QIcon::fromTheme(u"office-chart-bar"_s)),
+                   i18nc("@title:tab", "Spectrum"));
     m_timePage = createTimeGraphPage();
     m_tabs->addTab(m_timePage, QIcon::fromTheme(u"office-chart-line"_s), i18nc("@title:tab", "Time Graph"));
     m_speedTestView = new SpeedTestView;
@@ -624,7 +637,8 @@ QWidget *MainWindow::createSurveyPage()
     title->setAlignment(Qt::AlignCenter);
     title->setEnabled(false);
     auto *explanation =
-        new QLabel(i18nc("@info:placeholder", "Load an image of the floor plan, enable Measure Mode and click where you are standing."), placeholder);
+        new QLabel(i18nc("@info:placeholder", "Load an image or PDF file of the floor plan, enable Measure Mode and click where you are standing."),
+                   placeholder);
     explanation->setAlignment(Qt::AlignCenter);
     explanation->setWordWrap(true);
     explanation->setEnabled(false);
@@ -1084,7 +1098,9 @@ void MainWindow::hideEvent(QHideEvent *event)
 // during a speed test.
 void MainWindow::updateLiveScan()
 {
-    const bool live = m_tabs->currentWidget() == m_timePage && !m_timePause->isChecked() && isVisible() && !isMinimized() && !speedTestRunning();
+    const QWidget *page = m_tabs->currentWidget();
+    const bool wanted = (page == m_timePage && !m_timePause->isChecked()) || (page == m_spectrumView && !m_spectrumView->isPaused());
+    const bool live = wanted && isVisible() && !isMinimized() && !speedTestRunning();
     if (live && !m_liveScanTimer->isActive()) {
         m_liveScanTimer->start();
         if (!m_scanner->isScanning() && !m_measurementPending && m_scanner->interface().ifindex > 0) {
@@ -1166,6 +1182,7 @@ void MainWindow::createDocks()
     connect(m_tabs, &QTabWidget::currentChanged, this, &MainWindow::updateDeleteAction);
     connect(m_tabs, &QTabWidget::currentChanged, this, &MainWindow::updateAnalysis);
     connect(m_tabs, &QTabWidget::currentChanged, this, &MainWindow::updateLiveScan);
+    connect(m_spectrumView, &SpectrumView::pausedChanged, this, &MainWindow::updateLiveScan);
     // The device scan sends a packet to every address of the subnet; only
     // when the user opens the page, and again on request.
     connect(m_tabs, &QTabWidget::currentChanged, this, [this] {
@@ -1303,6 +1320,8 @@ void MainWindow::selectInterface(const WifiInterface &iface)
     m_lastScan = m_scanner->cachedResults(&error);
     m_networkModel->setResults(m_lastScan);
     refreshChannels();
+    m_spectrumView->clear(); // another adapter counts differently
+    m_spectrumView->addScan(iface.ifindex > 0 ? m_channelSurveys(iface.ifindex) : QList<ChannelSurvey>{}, m_lastScan, SignalHistory::monotonicNowMs());
     if (!m_savedGraphShown) {
         // Lines of another adapter would mix two places or two antennas.
         m_history.clear();
@@ -1487,15 +1506,17 @@ bool MainWindow::saveTo(const QString &path)
 
 void MainWindow::loadFloorPlan()
 {
-    QStringList patterns;
+    QStringList patterns{u"*.pdf"_s};
     const auto formats = QImageReader::supportedImageFormats();
     for (const auto &f : formats) {
-        patterns << u"*."_s + QString::fromLatin1(f);
+        if (f != "pdf") { // Qt PDF, when installed, adds it as an image format
+            patterns << u"*."_s + QString::fromLatin1(f);
+        }
     }
     const QString path = QFileDialog::getOpenFileName(this,
                                                       i18nc("@title:window", "Load Floor Plan"),
                                                       QStandardPaths::writableLocation(QStandardPaths::PicturesLocation),
-                                                      i18n("Images (%1)", patterns.join(u' ')));
+                                                      i18n("Images and PDF files (%1)", patterns.join(u' ')));
     if (!path.isEmpty()) {
         openFloorPlan(path);
     }
@@ -1505,7 +1526,29 @@ void MainWindow::openFloorPlan(const QString &path)
 {
     QSize originalSize;
     QString error;
-    const QImage image = Survey::readFloorPlan(path, &originalSize, &error);
+    QImage image;
+    if (PdfPlan::isPdf(path)) {
+        PdfPlan pdf;
+        if (pdf.load(path, &error)) {
+            int page = 0;
+            if (pdf.pageCount() > 1) {
+                PdfPageDialog dialog(pdf, this);
+                if (dialog.exec() != QDialog::Accepted) {
+                    return;
+                }
+                page = dialog.page();
+            }
+            // A detailed drawing takes a few seconds.
+            QApplication::setOverrideCursor(Qt::WaitCursor);
+            image = pdf.render(page);
+            QApplication::restoreOverrideCursor();
+            if (image.isNull()) {
+                error = i18n("Page %1 of the PDF file cannot be shown.", QString::number(page + 1));
+            }
+        }
+    } else {
+        image = Survey::readFloorPlan(path, &originalSize, &error);
+    }
     if (image.isNull()) {
         showError(this, i18n("Could not load %1:\n%2", path, error));
         return;
@@ -1703,6 +1746,9 @@ void MainWindow::onScanFinished(const QList<BssInfo> &results, bool fresh)
     m_lastScan = results;
     m_networkModel->setResults(results);
     refreshChannels();
+    if (const int ifindex = m_scanner->interface().ifindex; ifindex > 0) {
+        m_spectrumView->addScan(m_channelSurveys(ifindex), results, SignalHistory::monotonicNowMs());
+    }
     if (!m_savedGraphShown) {
         m_history.addScan(results, SignalHistory::monotonicNowMs());
     }

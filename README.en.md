@@ -16,7 +16,7 @@ More: [networks](docs/screenshots/networks.png) · [channels](docs/screenshots/c
 ## What it does
 
 **Site survey**
-- Load a floor plan (any common image: a scan, a PDF export or a photo of the evacuation plan), switch on
+- Load a floor plan (a PDF file or any common image, such as a scan or a photo of the evacuation plan), switch on
   Measure Mode and click where you are standing. Every click runs a scan and records every access point
   received, plus your own connection.
 - Measurement points coloured by their value; for each point you see everything measured there, with the
@@ -55,6 +55,13 @@ More: [networks](docs/screenshots/networks.png) · [channels](docs/screenshots/c
 - Advice on the least used channels for the channel width you want to use. In 2.4 GHz only 1, 6 and 11, in
   6 GHz only the preferred scanning channels; DFS channels are marked.
 - Channel rating beside the graph: every channel with 0 to 10 stars, the number of access points and the interference.
+
+**Spectrum**
+- How much of the time every channel is really busy, with the course over the latest scans below it.
+- Points out load that is not recognised as Wi-Fi and a high noise floor: possible interference from other devices.
+- Uses the measurements of your adapter when the Linux driver provides them, and otherwise the load access points report.
+- With a Wi-Spy (MetaGeek's USB spectrum analyser) the real spectrum, live: current, average and maximum signal,
+  the course over time and the networks that were found drawn over it.
 
 **Time Graph**
 - The signal of every access point in a band over the last minutes up to an hour, one line per access point.
@@ -145,6 +152,11 @@ including the menus, dialogs and the handbook, uses the new language. Your open 
 
 ## What's new
 
+**[1.3.0](https://github.com/rene-timmermans/SignalSquirrel/releases/tag/v1.3.0)** Load a floor plan straight from a PDF file; when it has more pages, you choose the
+right one from a window with previews. The new Spectrum page shows how much of the time every channel is
+busy and points out possible interference. With a Wi-Spy you see the real spectrum; that has not been
+tested with a real device yet.
+
 **[1.2.0](https://github.com/rene-timmermans/SignalSquirrel/releases/tag/v1.2.0)** Measurements of different places stay apart: the hour of Time Graph saved with a survey no longer
 mixes with new scans, and New and Open start with an empty graph. A very large floor plan is scaled down,
 so the survey always opens again. *Scan when opened* on the Devices page can be switched off.
@@ -167,11 +179,6 @@ server sends back, refuses compression and redirects, and reports a failed conne
 instead of a result that is too low. No scans run during the test, and *Via* shows the interface
 towards the test server. The time graph stays fast with very many access points and no longer jumps
 when the clock is changed. *About SignalSquirrel* is a plain window like in the sister applications.
-
-**[0.5.0](https://github.com/rene-timmermans/SignalSquirrel/releases/tag/v0.5.0)** New Time Graph and Speed Test pages, and a channel rating with stars on the Channels page.
-Also more accurate measurements: a measurement now always uses a scan that started after
-your click, not one that NetworkManager was already running and that was partly collected at
-the previous spot. Without NetworkManager, a scan waits for a scan already in progress instead of failing.
 
 All versions are listed under [releases](https://github.com/rene-timmermans/SignalSquirrel/releases).
 

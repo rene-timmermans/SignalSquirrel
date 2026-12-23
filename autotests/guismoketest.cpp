@@ -7,6 +7,7 @@
 #include "configsync.h"
 #include "devicescanner.h"
 #include "devicesview.h"
+#include "fakeanalyzer.h"
 #include "floorplanview.h"
 #include "handbookwindow.h"
 #include "heatmappanel.h"
@@ -18,8 +19,10 @@
 #include "scanner.h"
 #include "signalchart.h"
 #include "signalhistory.h"
+#include "spectrumview.h"
 #include "speedtestview.h"
 #include "survey.h"
+#include "sweepview.h"
 #include "testhttpserver.h"
 #include "timegraph.h"
 #include "wifitypes.h"
@@ -60,7 +63,9 @@
 #include <QLabel>
 #include <QLineEdit>
 #include <QLineF>
+#include <QListWidget>
 #include <QPainter>
+#include <QPdfWriter>
 #include <QPersistentModelIndex>
 #include <QPixmap>
 #include <QPointer>
@@ -172,6 +177,10 @@ class GuiSmokeTest : public QObject
     FakeScanner *m_scanner = nullptr;
     // Arguments of the restart after a language change; the test does not start anything.
     QList<QStringList> m_restarts;
+    // What the driver measures per channel.
+    QList<ChannelSurvey> m_surveys;
+    // Never the analyser of this computer.
+    FakeAnalyzer m_analyzer;
 
     // Clicks the button with this text in the next modal dialog.
     static void answerNextDialog(const QString &button)
@@ -207,6 +216,10 @@ class GuiSmokeTest : public QObject
         backend.restart = [this](const QStringList &arguments) {
             m_restarts.append(arguments);
             return true;
+        };
+        backend.analyzers = m_analyzer.backend();
+        backend.channelSurveys = [this](int) {
+            return m_surveys;
         };
         backend.exampleOnFirstStart = false;
         auto *window = new MainWindow(backend);
@@ -1241,6 +1254,165 @@ private Q_SLOTS:
         QVERIFY(!graph.accessibleDescription().contains(explanation));
     }
 
+    void spectrumShowsTheLoadPerChannel()
+    {
+        m_ifaces = {fakeInterface(4300, "wlfake0")};
+        MainWindow *window = fakeWindow();
+        QVERIFY(QTest::qWaitForWindowExposed(window));
+        auto *tabs = window->findChild<QTabWidget *>();
+        tabs->setCurrentIndex(tabIndex(tabs, "Spectrum"));
+        auto *view = window->findChild<SpectrumView *>();
+        QVERIFY(view && view->isVisible());
+        auto *table = view->findChild<QTreeWidget *>(QStringLiteral("spectrumTable"));
+        auto *source = view->findChild<QLabel *>(QStringLiteral("spectrumSource"));
+        auto *pause = view->findChild<QToolButton *>(QStringLiteral("spectrumPause"));
+        auto *graph = view->findChild<SpectrumGraph *>();
+        QVERIFY(table && source && pause && graph);
+        auto *live = window->findChild<QTimer *>(QStringLiteral("liveScanTimer"));
+        QVERIFY(live && live->isActive());
+
+        // An adapter without measurements: what the access point reports.
+        m_scanner->results = someResults();
+        m_scanner->results.first().channelUtilization = 35;
+        finishScan(window, m_scanner->interface().ifindex);
+        QCOMPARE(table->topLevelItemCount(), 1);
+        QVERIFY(table->topLevelItem(0)->text(SpectrumView::LoadColumn).contains(QStringLiteral("35")));
+        const QString withoutMeasurements = source->text();
+
+        // An adapter that measures: channel 11 is busy without any network.
+        ChannelSurvey one;
+        one.freqMhz = 2412;
+        one.inUse = true;
+        one.noiseDbm = -94;
+        one.timeMs = 1000;
+        one.busyMs = 300;
+        one.rxMs = 250;
+        one.txMs = 20;
+        ChannelSurvey eleven;
+        eleven.freqMhz = 2462;
+        eleven.noiseDbm = -72;
+        eleven.timeMs = 100;
+        eleven.busyMs = 80;
+        eleven.rxMs = 5;
+        m_surveys = {one, eleven};
+        m_scanner->requestScan();
+        finishScan(window, m_scanner->interface().ifindex);
+        QCOMPARE(table->topLevelItemCount(), 2);
+        QVERIFY(source->text() != withoutMeasurements);
+        QVERIFY(table->topLevelItem(0)->text(SpectrumView::RemarkColumn).isEmpty());
+        QVERIFY(!table->topLevelItem(1)->text(SpectrumView::RemarkColumn).isEmpty());
+        QVERIFY2(graph->accessibleDescription().contains(QStringLiteral("80")), qPrintable(graph->accessibleDescription()));
+        const QImage image = graph->grab().toImage();
+        int orange = 0;
+        for (int y = 0; y < image.height(); ++y) {
+            for (int x = 0; x < image.width(); ++x) {
+                orange += image.pixelColor(x, y) == QColor(0xf6, 0x74, 0x00) ? 1 : 0;
+            }
+        }
+        QVERIFY2(orange > 200, "the part that is not Wi-Fi is drawn");
+        snapshot(window, QStringLiteral("spectrum-measured"));
+
+        // Pause freezes the page and stops scanning.
+        pause->click();
+        QVERIFY(!live->isActive());
+        m_surveys.clear();
+        m_scanner->requestScan();
+        finishScan(window, m_scanner->interface().ifindex);
+        QCOMPARE(table->topLevelItemCount(), 2);
+        pause->click();
+        QVERIFY(live->isActive());
+        discard(window);
+    }
+
+    void analyzerShowsTheRealSpectrum()
+    {
+        m_ifaces = {fakeInterface(4300, "wlfake0")};
+        MainWindow *window = fakeWindow();
+        QVERIFY(QTest::qWaitForWindowExposed(window));
+        m_scanner->results = someResults();
+        finishScan(window, m_scanner->interface().ifindex);
+        auto *tabs = window->findChild<QTabWidget *>();
+        tabs->setCurrentIndex(tabIndex(tabs, "Spectrum"));
+        auto *view = window->findChild<SpectrumView *>();
+        auto *sources = view->findChild<QComboBox *>(QStringLiteral("spectrumSourceBox"));
+        auto *band = view->findChild<QComboBox *>(QStringLiteral("spectrumBand"));
+        auto *graph = view->findChild<SweepGraph *>();
+        auto *table = view->findChild<QTreeWidget *>(QStringLiteral("sweepTable"));
+        auto *source = view->findChild<QLabel *>(QStringLiteral("spectrumSource"));
+        auto *pause = view->findChild<QToolButton *>(QStringLiteral("spectrumPause"));
+        auto *clear = view->findChild<QToolButton *>(QStringLiteral("spectrumClear"));
+        auto *look = view->findChild<QTimer *>(QStringLiteral("spectrumDevices"));
+        QVERIFY(sources && band && graph && table && source && pause && clear && look);
+        QCOMPARE(sources->count(), 1);
+        QVERIFY(!graph->isVisible());
+        look->setInterval(20);
+
+        // Plugged in: shown right away.
+        m_analyzer.devices = {WiSpy::Device{QStringLiteral("one"), 0x1dd5, 0x5001}};
+        QTRY_VERIFY(graph->isVisible());
+        QCOMPARE(sources->currentIndex(), 1);
+        QTRY_VERIFY(graph->history().sweeps().size() > 60);
+        QTRY_VERIFY(table->topLevelItemCount() == 14);
+        QTRY_VERIFY(table->topLevelItem(8)->text(SweepView::RemarkColumn).size() > 0); // the oven
+        QVERIFY(table->topLevelItem(0)->text(SweepView::RemarkColumn).isEmpty()); // the network
+        QVERIFY(!graph->accessibleDescription().isEmpty());
+        QVERIFY(source->text().contains(QStringLiteral("DBx2")));
+        snapshot(window, QStringLiteral("spectrum-analyzer"));
+
+        // Paused and on another page the device is left alone.
+        pause->click();
+        QCOMPARE(int(m_analyzer.state->open), 0);
+        const auto kept = graph->history().sweeps().size();
+        QVERIFY(kept > 0);
+        clear->click();
+        QVERIFY(graph->history().isEmpty());
+        pause->click();
+        QTRY_VERIFY(!graph->history().isEmpty());
+        tabs->setCurrentIndex(0);
+        QCOMPARE(int(m_analyzer.state->open), 0);
+        tabs->setCurrentIndex(tabIndex(tabs, "Spectrum"));
+        look->setInterval(20);
+        QTRY_COMPARE(int(m_analyzer.state->open), 1);
+
+        // The other band, and one the device cannot measure.
+        band->setCurrentIndex(1);
+        Q_EMIT band->activated(1);
+        QTRY_VERIFY(!graph->history().isEmpty() && graph->history().latest().startKhz == 5150000);
+        band->setCurrentIndex(2);
+        Q_EMIT band->activated(2);
+        QCOMPARE(int(m_analyzer.state->open), 0);
+        QVERIFY(graph->history().isEmpty());
+        band->setCurrentIndex(0);
+        Q_EMIT band->activated(0);
+        QTRY_VERIFY(!graph->history().isEmpty());
+
+        // The own choice for the adapter stays.
+        sources->setCurrentIndex(0);
+        Q_EMIT sources->activated(0);
+        QVERIFY(!graph->isVisible());
+        QCOMPARE(int(m_analyzer.state->open), 0);
+        QTest::qWait(60);
+        QCOMPARE(sources->currentIndex(), 0);
+        sources->setCurrentIndex(1);
+        Q_EMIT sources->activated(1);
+        QTRY_COMPARE(int(m_analyzer.state->open), 1);
+
+        // Unplugged: the message, then back to the adapter.
+        m_analyzer.state->unplugged = true;
+        QTRY_COMPARE(source->text(), QStringLiteral("unplugged"));
+        m_analyzer.devices.clear();
+        QTRY_COMPARE(sources->count(), 1);
+        QVERIFY(!graph->isVisible());
+        m_analyzer.state->unplugged = false;
+
+        // A model that is not supported says so.
+        m_analyzer.devices = {WiSpy::Device{QStringLiteral("two"), 0x1dd5, 0x7777}};
+        QTRY_VERIFY(source->text().contains(QStringLiteral("1dd5:7777")));
+        QCOMPARE(int(m_analyzer.state->open), 0);
+        m_analyzer.devices.clear();
+        discard(window);
+    }
+
     void drawnViewsDescribeTheirValues()
     {
         // What is only drawn (spectrum, signal chart, stars, gauge, score)
@@ -1942,6 +2114,48 @@ private Q_SLOTS:
         window->findChild<QToolButton *>(QStringLiteral("timeClear"))->click();
         QVERIFY(survey->timeGraph().isEmpty());
         QVERIFY(survey->isModified());
+        discard(window);
+    }
+
+    void floorPlanFromPdfWithPages()
+    {
+        QTemporaryDir tmp;
+        const QString path = tmp.filePath(QStringLiteral("building.pdf"));
+        {
+            QPdfWriter writer(path);
+            writer.setPageMargins(QMarginsF());
+            QPainter painter(&writer);
+            painter.fillRect(QRect(0, 0, writer.width(), writer.height()), Qt::red);
+            QVERIFY(writer.newPage());
+            painter.fillRect(QRect(0, 0, writer.width(), writer.height()), Qt::blue);
+        }
+        m_ifaces = {fakeInterface(4625, "wlfake0")};
+        MainWindow *window = fakeWindow();
+        auto *survey = window->findChild<Survey *>();
+        survey->clear();
+        const auto answer = [this](bool accept) {
+            QTimer::singleShot(200, this, [accept] {
+                auto *dialog = qobject_cast<QDialog *>(QApplication::activeModalWidget());
+                QVERIFY(dialog);
+                auto *pages = dialog->findChild<QListWidget *>(QStringLiteral("pdfPages"));
+                QVERIFY(pages);
+                QCOMPARE(pages->count(), 2);
+                pages->setCurrentRow(1);
+                if (const QString dir = qEnvironmentVariable("SSQ_SCREENSHOT_DIR"); !dir.isEmpty()) {
+                    dialog->grab().save(dir + QStringLiteral("/pdf-pages.png"));
+                }
+                dialog->done(accept ? QDialog::Accepted : QDialog::Rejected);
+            });
+        };
+        answer(false);
+        window->openFloorPlan(path);
+        QVERIFY(survey->floorPlan().isNull());
+        answer(true);
+        window->openFloorPlan(path);
+        const QImage plan = survey->floorPlan();
+        QVERIFY(!plan.isNull());
+        QCOMPARE(plan.pixelColor(plan.rect().center()), QColor(Qt::blue));
+        QCOMPARE(survey->name(), QStringLiteral("building"));
         discard(window);
     }
 

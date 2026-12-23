@@ -1,6 +1,6 @@
 cmake_minimum_required(VERSION 3.22)
 
-project(signalsquirrel VERSION 1.2.0 LANGUAGES CXX)
+project(signalsquirrel VERSION 1.3.0 LANGUAGES CXX)
 
 set(QT_MIN_VERSION "6.8.0")
 set(KF_MIN_VERSION "6.11.0")
@@ -59,9 +59,11 @@ find_package(KF6 ${KF_MIN_VERSION} REQUIRED COMPONENTS
     IconThemes
     Crash
 )
+find_package(PkgConfig REQUIRED)
+# Floor plans in PDF files.
+pkg_check_modules(POPPLER REQUIRED IMPORTED_TARGET poppler-qt6)
 if(NOT WIN32)
     find_package(KF6 ${KF_MIN_VERSION} REQUIRED COMPONENTS NetworkManagerQt)
-    find_package(PkgConfig REQUIRED)
     pkg_check_modules(LIBNL REQUIRED IMPORTED_TARGET libnl-3.0 libnl-genl-3.0)
 endif()
 
@@ -98,5 +100,10 @@ ecm_install_icons(ICONS
 install(FILES com.infodatek.signalsquirrel.desktop DESTINATION ${KDE_INSTALL_APPDIR})
 install(FILES com.infodatek.signalsquirrel.metainfo.xml DESTINATION ${KDE_INSTALL_METAINFODIR})
 install(FILES com.infodatek.signalsquirrel.mime.xml DESTINATION ${KDE_INSTALL_MIMEDIR} RENAME com.infodatek.signalsquirrel.xml)
+if(NOT WIN32)
+    # Access to a Wi-Spy without administrator rights. udev only reads this
+    # folder below /usr; the number has to be below 73, where uaccess is handled.
+    install(FILES 70-signalsquirrel-wispy.rules DESTINATION lib/udev/rules.d)
+endif()
 
 feature_summary(WHAT ALL INCLUDE_QUIET_PACKAGES FATAL_ON_MISSING_REQUIRED_PACKAGES)

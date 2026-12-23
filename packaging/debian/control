@@ -17,6 +17,7 @@ Build-Depends: debhelper-compat (= 13),
                libkf6networkmanagerqt-dev,
                libnl-3-dev,
                libnl-genl-3-dev,
+               libpoppler-qt6-dev,
                pkgconf,
                gettext,
 Standards-Version: 4.7.0

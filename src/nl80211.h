@@ -25,6 +25,9 @@ QList<WifiInterface> interfaces(QString *error = nullptr, bool ssidFromScan = tr
 QString associatedSsid(int ifindex, int *freqMhz = nullptr);
 QList<BssInfo> scanDump(int ifindex, QString *error = nullptr);
 StationInfo station(int ifindex, QString *error = nullptr);
+// Load and noise per channel. Empty when the driver does not measure them, and
+// always on Windows, which has no call for it.
+QList<ChannelSurvey> channelSurveys(int ifindex, QString *error = nullptr);
 // busy: set when the interface is already scanning (EBUSY).
 bool triggerScan(int ifindex, QString *error = nullptr, bool *busy = nullptr);
 #ifdef Q_OS_WIN
@@ -49,6 +52,7 @@ int genlAttributes(nl_msg *msg, nlattr **tb);
 std::optional<WifiInterface> interfaceAttrs(nlattr **tb);
 std::optional<BssInfo> scanAttrs(nlattr **tb);
 void stationAttrs(nlattr **tb, StationInfo &station);
+std::optional<ChannelSurvey> surveyAttrs(nlattr **tb);
 EventKind eventAttrs(int cmd, nlattr **tb, MlmeEvent &event);
 }
 }

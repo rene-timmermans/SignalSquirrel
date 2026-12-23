@@ -7,6 +7,8 @@ ecm_add_tests(
     diagnosticstest.cpp
     heatmaptest.cpp
     channelplantest.cpp
+    channelloadtest.cpp
+    wispytest.cpp
     connectionanalysistest.cpp
     devicediscoverytest.cpp
     scannertest.cpp
@@ -21,7 +23,7 @@ endif()
 
 # These tests compare English messages. Run them in the C locale so an
 # installed translation (/usr/share/locale) cannot change the outcome.
-set_tests_properties(ieparsertest surveytest roamingtest diagnosticstest heatmaptest channelplantest connectionanalysistest devicediscoverytest scannertest signalhistorytest speedtesttest PROPERTIES
+set_tests_properties(ieparsertest surveytest roamingtest diagnosticstest heatmaptest channelplantest channelloadtest wispytest connectionanalysistest devicediscoverytest scannertest signalhistorytest speedtesttest PROPERTIES
     ENVIRONMENT "LC_ALL=C.UTF-8"
     ENVIRONMENT_MODIFICATION "LANGUAGE=unset:")
 if(NOT WIN32)

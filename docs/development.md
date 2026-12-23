@@ -7,10 +7,11 @@ application.
 
 - KDE Frameworks >= 6.11, Qt >= 6.8
 - libnl 3 (`libnl-3.0`, `libnl-genl-3.0`)
+- Poppler with its Qt 6 library (`poppler-qt6`), for floor plans in PDF files
 - NetworkManager (used to request scans without root)
 - gettext (translations)
 
-On Arch: `pacman -S --needed base-devel cmake extra-cmake-modules ninja gettext libnl networkmanager-qt kxmlgui kconfigwidgets kiconthemes kcrash ki18n`
+On Arch: `pacman -S --needed base-devel cmake extra-cmake-modules ninja gettext libnl poppler-qt6 networkmanager-qt kxmlgui kconfigwidgets kiconthemes kcrash ki18n`
 
 ## Build
 

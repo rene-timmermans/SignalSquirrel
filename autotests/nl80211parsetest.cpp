@@ -108,6 +108,41 @@ private Q_SLOTS:
         QCOMPARE(info->ssid, QStringLiteral("B"));
     }
 
+    void survey()
+    {
+        Message m(NL80211_CMD_NEW_SURVEY_RESULTS);
+        nlattr *info = nla_nest_start(m.msg, NL80211_ATTR_SURVEY_INFO);
+        nla_put_u32(m.msg, NL80211_SURVEY_INFO_FREQUENCY, 2437);
+        nla_put_u8(m.msg, NL80211_SURVEY_INFO_NOISE, quint8(qint8(-92)));
+        nla_put_flag(m.msg, NL80211_SURVEY_INFO_IN_USE);
+        nla_put_u64(m.msg, NL80211_SURVEY_INFO_TIME, 5000000000ULL);
+        nla_put_u64(m.msg, NL80211_SURVEY_INFO_TIME_BUSY, 1200);
+        nla_put_u32(m.msg, NL80211_SURVEY_INFO_TIME_RX, 7); // too short for a counter
+        nla_nest_end(m.msg, info);
+        m.parse();
+        const auto s = Nl80211::Parse::surveyAttrs(m.tb);
+        QVERIFY(s);
+        QCOMPARE(s->freqMhz, 2437);
+        QVERIFY(s->inUse);
+        QCOMPARE(s->noiseDbm.value_or(0), -92);
+        QCOMPARE(s->timeMs.value_or(0), quint64(5000000000ULL));
+        QCOMPARE(s->busyMs.value_or(0), quint64(1200));
+        QVERIFY(!s->rxMs);
+        QVERIFY(!s->txMs);
+    }
+
+    void surveyWithoutFrequencyIsRejected()
+    {
+        Message m(NL80211_CMD_NEW_SURVEY_RESULTS);
+        m.parse();
+        QVERIFY(!Nl80211::Parse::surveyAttrs(m.tb));
+        nlattr *info = nla_nest_start(m.msg, NL80211_ATTR_SURVEY_INFO);
+        nla_put_u8(m.msg, NL80211_SURVEY_INFO_NOISE, 0);
+        nla_nest_end(m.msg, info);
+        m.parse();
+        QVERIFY(!Nl80211::Parse::surveyAttrs(m.tb));
+    }
+
     void station()
     {
         Message m(NL80211_CMD_NEW_STATION);
