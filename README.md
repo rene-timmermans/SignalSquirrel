@@ -132,17 +132,17 @@ SteamOS met Qt 6.11. Gebruik daarvoor de afzonderlijke SteamOS-build.
 Voor Windows 10 en 11 (64-bit) staat bij de release `signalsquirrel-<versie>-windows-x64-setup.exe`.
 Het installatieprogramma installeert standaard alleen voor jou, zonder beheerdersrechten, en koppelt
 .ssq-bestanden aan SignalSquirrel. Je kunt ook de zip uitpakken en `signalsquirrel.exe` direct starten.
-Verwijderen gaat via Instellingen > Apps.
+Verwijderen gaat via Instellingen → Apps.
 
 Windows laat wifinetwerken alleen zien aan apps die je locatie mogen gebruiken. Zet daarom onder
-Instellingen > Privacy en beveiliging > Locatie *Locatieservices* aan en geef bureaublad-apps toegang tot
+Instellingen → Privacy en beveiliging → Locatie *Locatieservices* aan en geef bureaublad-apps toegang tot
 je locatie; het installatieprogramma biedt aan die pagina meteen te openen. Op Windows toont de Analyse de
 snelheid van je verbinding zonder MCS, spatial streams en kanaalbreedte, die Windows niet doorgeeft.
 
 ## Taal
 
 SignalSquirrel is er in het Nederlands en het Engels. Standaard volgt het de taal van je bureaublad. Kies
-een vaste taal via **Instellingen > Taal**: SignalSquirrel start dan opnieuw, zodat alles in het venster,
+een vaste taal via **Instellingen → Taal**: SignalSquirrel start dan opnieuw, zodat alles in het venster,
 ook de menu's, de dialoogvensters en de handleiding, de nieuwe taal gebruikt. Je geopende survey gaat
 gewoon weer open.
 
