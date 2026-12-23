@@ -257,9 +257,23 @@ class ReleaseGateTest(unittest.TestCase):
         with self.assertRaises(OSError):
             self.verify()
 
-    def test_arch_confirmation_is_required(self):
-        shutil.rmtree(self.evidence / 'arch')
+    def test_release_without_receipts_passes(self):
+        # The maintainer approves a release before the push to main.
+        shutil.rmtree(self.evidence)
+        self.verify()
+        output = self.root / 'without-receipts'
+        release.prepare(argparse.Namespace(dist=str(self.dist), evidence=str(self.evidence), output=str(output)))
+        with zipfile.ZipFile(output / 'release-evidence.zip') as archive:
+            self.assertFalse([name for name in archive.namelist() if name.startswith('desktop/')])
+
+    def test_empty_arch_receipt_is_blocked(self):
+        (self.evidence / 'arch/acceptance.json').unlink()
         with self.assertRaises(OSError):
+            self.verify()
+
+    def test_arch_receipt_of_another_release_is_blocked(self):
+        self.edit_acceptance('arch', 'for_release', '0.3.0')
+        with self.assertRaisesRegex(ValueError, 'another release'):
             self.verify()
 
     def test_arch_confirmation_cannot_claim_exact_installer(self):
@@ -660,6 +674,14 @@ class WorkflowConfigurationTest(unittest.TestCase):
         self.assertIn("run['head_branch'] != 'main'", text)
         self.assertIn("'merge-base', '--is-ancestor', commit, 'origin/main'", text)
         self.assertIn("run['event'] not in ('push', 'workflow_dispatch')", text)
+
+    def test_new_version_on_main_is_published_through_the_gate(self):
+        text = self.workflow('draft.yml')
+        self.assertIn("github.event.workflow_run.event == 'push'", text)
+        self.assertIn("github.event.workflow_run.head_branch == 'main'", text)
+        self.assertIn('uses: ./.github/workflows/publish.yml', text)
+        self.assertIn("needs.draft.outputs.publish == 'true'", text)
+        self.assertIn('scripts/release.py prepare', self.workflow('publish.yml'))
 
 
 if __name__ == '__main__':

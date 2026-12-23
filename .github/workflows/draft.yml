@@ -1,4 +1,4 @@
-name: Prepare tested release draft
+name: Prepare and publish tested release
 on:
   workflow_run:
     workflows: [Package compatibility]
@@ -18,18 +18,38 @@ jobs:
       github.event.workflow_run.head_repository.full_name == github.repository
     runs-on: ubuntu-24.04
     timeout-minutes: 10
+    outputs:
+      publish: ${{ steps.existing.outputs.publish }}
+      tag: ${{ steps.existing.outputs.tag }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
           ref: ${{ github.event.workflow_run.head_sha }}
           fetch-depth: 0
-      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+      - id: existing
+        name: Check whether this version is already released
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          version=$(sed -n 's/^project(signalsquirrel VERSION \([0-9.]*\) .*/\1/p' CMakeLists.txt)
+          [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          tag="v$version"
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
+          if [ "$(gh release view "$tag" --json isDraft --jq .isDraft 2>/dev/null)" = false ]; then
+            echo "::notice::$tag is already released; existing tags and downloads stay unchanged."
+            echo 'publish=false' >> "$GITHUB_OUTPUT"
+          else
+            echo 'publish=true' >> "$GITHUB_OUTPUT"
+          fi
+      - if: steps.existing.outputs.publish == 'true'
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
         with:
           pattern: candidate-*
           path: candidates
           run-id: ${{ github.event.workflow_run.id }}
           github-token: ${{ github.token }}
-      - name: Verify all automated evidence and prepare draft installers
+      - if: steps.existing.outputs.publish == 'true'
+        name: Verify all automated evidence and prepare draft installers
         env:
           GH_TOKEN: ${{ github.token }}
           BUILD_RUN_ID: ${{ github.event.workflow_run.id }}
@@ -39,3 +59,13 @@ jobs:
             mv "candidates/candidate-$target" "dist/$target"
           done
           python3 scripts/acceptance/draft.py --dist dist --run-id "$BUILD_RUN_ID"
+  publish:
+    needs: draft
+    if: needs.draft.outputs.publish == 'true'
+    permissions:
+      actions: read
+      contents: write
+    uses: ./.github/workflows/publish.yml
+    with:
+      tag: ${{ needs.draft.outputs.tag }}
+      build_run_id: ${{ github.event.workflow_run.id }}

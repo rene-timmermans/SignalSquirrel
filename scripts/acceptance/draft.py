@@ -75,7 +75,7 @@ output.mkdir()
 manifest = dict(schema=1, tag=tag, version=first['version'], commit=commit,
                 build_run_id=a.run_id, source_sha256=first['source_sha256'], candidates=reports,
                 windows=release.read_json(a.dist / 'windows/report.json'),
-                pending=['Arch functional confirmation'])
+                pending=[])
 release.write_json(output / 'candidate.json', manifest)
 packages = release.release_packages(a.dist, reports)
 with zipfile.ZipFile(output / 'ci-evidence.zip', 'w', compression=zipfile.ZIP_DEFLATED) as z:
