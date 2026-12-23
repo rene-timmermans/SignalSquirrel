@@ -67,7 +67,7 @@
       "ubuntu",
       "fedora"
     ],
-    "user_functional_confirmation": [
+    "optional_user_functional_confirmation": [
       "arch"
     ],
     "optional_exact_installer_confirmation": [

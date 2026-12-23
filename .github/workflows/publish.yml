@@ -1,9 +1,18 @@
 name: Publish accepted release
 on:
+  # Called for every new version on main; by hand only to retry a draft.
+  workflow_call:
+    inputs:
+      tag:
+        type: string
+        required: true
+      build_run_id:
+        type: string
+        required: true
   workflow_dispatch:
     inputs:
       tag:
-        description: Existing version tag and draft release holding desktop-acceptance.zip
+        description: Existing version tag and draft release, optionally holding desktop-acceptance.zip
         required: true
       build_run_id:
         description: Successful Package compatibility run for exactly this tag commit
@@ -54,17 +63,19 @@ jobs:
           path: candidates
           run-id: ${{ inputs.build_run_id }}
           github-token: ${{ github.token }}
-      - name: Verify native, automatic GUI/upgrade and user evidence
+      - name: Verify native, automatic GUI/upgrade and optional user evidence
         env:
           GH_TOKEN: ${{ github.token }}
           RELEASE_TAG: ${{ inputs.tag }}
         run: |
-          mkdir dist acceptance-download
+          mkdir dist acceptance-download desktop-evidence
           for target in arch manjaro steamos debian ubuntu fedora windows quality; do
             mv "candidates/candidate-$target" "dist/$target"
           done
-          gh release download "$RELEASE_TAG" --pattern desktop-acceptance.zip --dir acceptance-download
-          python3 - <<'PY'
+          assets=$(gh release view "$RELEASE_TAG" --json assets --jq '.assets[].name')
+          if grep -qx desktop-acceptance.zip <<< "$assets"; then
+            gh release download "$RELEASE_TAG" --pattern desktop-acceptance.zip --dir acceptance-download
+            python3 - <<'PY'
           import pathlib, zipfile
           dest = pathlib.Path('desktop-evidence').resolve()
           with zipfile.ZipFile('acceptance-download/desktop-acceptance.zip') as archive:
@@ -75,6 +86,7 @@ jobs:
                       raise SystemExit('Unsafe evidence archive path')
               archive.extractall(dest)
           PY
+          fi
           python3 scripts/release.py prepare --dist dist --evidence desktop-evidence --output ready
           python3 - <<'PY'
           import json, os, subprocess

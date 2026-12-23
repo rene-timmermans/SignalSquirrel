@@ -122,7 +122,7 @@ verwachting ook maar zijn niet getest, zie [bekende problemen](docs/known-issues
 Ubuntu 24.04 vallen buiten de ondersteuningsmatrix. Nieuwe releases moeten de
 [platform- en releasecontroles](docs/releasing.md) doorstaan: installatie en uitvoering van het uiteindelijke
 pakket, plus automatische X11- en upgradecontroles op Debian, Ubuntu en Fedora.
-Arch gebruikt de bevestigde praktijktest; het SteamOS-pakket wordt in een container getest, niet bij elke release op een Steam Deck. De controlesommen en
+De pakketten voor Arch en SteamOS worden in een container getest, niet bij elke release op een apparaat. De controlesommen en
 bijbehorende testresultaten worden met de release meegeleverd. Bestaande releases worden daardoor niet
 achteraf gecertificeerd; het oorspronkelijke Arch-pakket 0.4.0-1 vereist Qt 6.12 en is niet geschikt voor
 SteamOS met Qt 6.11. Gebruik daarvoor de afzonderlijke SteamOS-build.

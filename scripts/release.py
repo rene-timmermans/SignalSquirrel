@@ -424,8 +424,8 @@ def verify_ci(dist):
 
 
 def confirmed_desktops(evidence):
-    """Arch is required. A Steam Deck receipt is optional, but never ignored when it is there."""
-    return ('arch', 'steamos') if (evidence / 'steamos').exists() else ('arch',)
+    """Receipts are optional, but never ignored when they are there."""
+    return tuple(desktop for desktop in ('arch', 'steamos') if (evidence / desktop).exists())
 
 
 def verify(dist, evidence):
@@ -544,7 +544,7 @@ def main():
         else:
             reports = verify(Path(args.dist), Path(args.evidence))
             print(f'Release gate passed: {len(reports)} native builds and Windows, 3 automatic GUI checks, user confirmation: '
-                  + ', '.join(confirmed_desktops(Path(args.evidence).resolve())))
+                  + (', '.join(confirmed_desktops(Path(args.evidence).resolve())) or 'none'))
     except (ValueError, KeyError, OSError, subprocess.CalledProcessError, ET.ParseError) as exc:
         print(f'RELEASE BLOCKED: {exc}', file=sys.stderr)
         return 1

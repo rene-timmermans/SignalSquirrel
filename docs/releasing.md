@@ -14,7 +14,7 @@ only after all its reports pass. No other versions or update channels are implie
 
 | Desktop | Package | Build/runtime baseline | Additional acceptance |
 |---|---|---|---|
-| Arch Linux | Arch | fully updated Arch | existing functional test confirmed by the user |
+| Arch Linux | Arch | fully updated Arch | native container validation; functional confirmation optional |
 | Manjaro | Manjaro | fully updated stable branch | native container validation |
 | EndeavourOS | Arch | fully updated Arch package base | shared Arch package compatibility |
 | SteamOS | SteamOS | Valve 3.9 repositories, Qt 6.11.1 baseline | native container validation; Steam Deck confirmation optional |
@@ -119,8 +119,8 @@ to test the GNOME/Plasma application menu or a physical Wi-Fi adapter inside a
 container. Manjaro retains its separate native build/runtime baseline; EndeavourOS
 shares Arch package compatibility. Neither requires another physical test machine.
 
-The user already confirmed practical operation on their Arch work laptop. Record
-that actual statement with `scripts/acceptance/record-user.py --desktop arch`,
+Confirmations by a user are **optional**: the maintainer approves a release before the push to main.
+When a receipt is there, the gate checks it in full. To record practical operation on Arch, use `scripts/acceptance/record-user.py --desktop arch`,
 `--for-release`, `--statement`, and `--output`. This is a functional baseline
 confirmation, explicitly **not** a claim that the exact new Arch binary was tested.
 
@@ -158,7 +158,7 @@ python3 scripts/release.py prepare \
 ```
 
 Missing/failed builds, missing tests, swapped packages, mixed source snapshots,
-wrong OS versions, missing automated GUI/upgrade evidence or user confirmations, old executable hashes or
+wrong OS versions, missing automated GUI/upgrade evidence, invalid user confirmations, old executable hashes or
 uncommitted source all block publication. `prepare` copies only checked candidates
 into a fresh directory, together with the source, complete evidence archive,
 release manifest and SHA256SUMS. Never publish `dist/*` using a wildcard over old
@@ -171,17 +171,19 @@ Only what changed; installation stays in the README. The draft fails without thi
 
 For GitHub publication:
 
-1. A successful main-branch compatibility run automatically prepares a draft for
-   its exact commit. The draft workflow verifies all automated evidence first.
-   It uploads the original six Linux installers, the Windows installer and zip, source, CI evidence and candidate metadata;
-   it never publishes the release. A public release cannot be overwritten.
-2. Zip `desktop-evidence/` with only the `arch/` receipt directory (and `steamos/` when there is one)
-   at the ZIP root and attach it as `desktop-acceptance.zip` to that draft.
-3. Run `Publish accepted release` with that tag and the successful compatibility
-   workflow run ID. It downloads the original build artifacts, validates their
-   source and checksums against the tag and the agreed automated/user reports, and promotes the
-   draft only after the gate succeeds. Earlier draft assets are removed first, so
-   untested files cannot accidentally remain in the public release.
+1. Ask the maintainer whether the release may go out **before** merging a new version into main.
+   The merge is the approval: everything after it is automatic.
+2. A successful main-branch compatibility run prepares a draft for its exact commit. The workflow
+   verifies all automated evidence first and uploads the original six Linux installers, the Windows
+   installer and zip, source, CI evidence and candidate metadata. When the version is already
+   public, it stops there; a public release is never overwritten.
+3. The same workflow then calls `Publish accepted release`. It downloads the original build
+   artifacts, validates their source and checksums against the tag, and promotes the draft only
+   after the gate succeeds. Earlier draft assets are removed first, so untested files cannot
+   accidentally remain in the public release. To retry a failed publication, start this workflow
+   by hand with the tag and the compatibility workflow run ID. Receipts can be added to the draft
+   before such a run: zip `desktop-evidence/` with only the `arch/` and/or `steamos/` receipt
+   directory at the ZIP root and attach it as `desktop-acceptance.zip`.
 4. Main requires all eight compatibility/quality checks and an up-to-date PR.
    Keep repository and release permissions limited; administrators with control of
    protection settings can change these rules.
