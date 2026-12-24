@@ -650,9 +650,11 @@ class WorkflowConfigurationTest(unittest.TestCase):
             with self.assertRaises(SystemExit):
                 release.release_notes(missing, notes)
         # Every version in the changelog has release notes, and publishing uses them.
-        for version in re.findall(r'^## (\d+\.\d+\.\d+)', (release.ROOT / 'CHANGELOG.md').read_text(), re.M):
-            if version not in ('0.4.4', '0.1.0'):
-                self.assertTrue(release.release_notes(version))
+        versions = re.findall(r'^## \[(\d+\.\d+\.\d+)\]\(', (release.ROOT / 'CHANGELOG.md').read_text(encoding='utf-8'), re.M)
+        current = re.search(r'^project\(signalsquirrel VERSION ([0-9.]+) ', (release.ROOT / 'CMakeLists.txt').read_text(), re.M)[1]
+        self.assertEqual(versions[0], current)
+        for version in versions:
+            self.assertTrue(release.release_notes(version))
         publish = (release.ROOT / '.github/workflows/publish.yml').read_text()
         self.assertIn('release_notes(', publish)
         self.assertNotIn('Candidate installers', (release.ROOT / 'scripts/acceptance/draft.py').read_text())
