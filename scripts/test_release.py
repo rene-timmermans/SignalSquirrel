@@ -34,7 +34,7 @@ class ReleaseGateTest(unittest.TestCase):
         for target in self.matrix['targets']:
             folder = self.dist / target
             folder.mkdir(parents=True)
-            candidate = target + '.pkg'
+            candidate = f'signalsquirrel-{target}-0.4.0.pkg'
             files = {'source.tar.gz': 'same source snapshot', candidate: f'candidate for {target}',
                      'prepare.log': 'baseline', 'build.log': 'build passed', 'smoke.log': 'install passed',
                      'tests.xml': xml, 'tests.log': 'tests passed', 'build-versions.txt': 'Qt',
@@ -104,7 +104,7 @@ class ReleaseGateTest(unittest.TestCase):
                               statement='User reports successful test', operator='tester', timestamp='now',
                               mode='user-functional-baseline' if desktop == 'arch' else 'user-exact-installer',
                               exact_installer_tested=desktop == 'steamos',
-                              package_sha256=release.digest(self.dist / desktop / (desktop + '.pkg')),
+                              package_sha256=release.digest(self.dist / desktop / f'signalsquirrel-{desktop}-0.4.0.pkg'),
                               installed_version='signalsquirrel 0.4.0-2', binary_sha256='binaryhash',
                               architecture='x86_64', hardware='Jupiter',
                               os_release={'ID': config['os_id'], 'VERSION_ID': config.get('min_version', 'rolling')},
@@ -214,8 +214,27 @@ class ReleaseGateTest(unittest.TestCase):
             self.verify()
 
     def test_replaced_binary_package_is_blocked(self):
-        (self.dist / 'arch/arch.pkg').write_text('Qt 6.12 candidate swapped after testing')
+        (self.dist / 'arch/signalsquirrel-arch-0.4.0.pkg').write_text('Qt 6.12 candidate swapped after testing')
         with self.assertRaisesRegex(ValueError, 'checksum'):
+            self.verify()
+
+    def test_pacman_packages_name_their_distribution(self):
+        built = 'signalsquirrel-1.4.0-1-x86_64.pkg.tar.zst'
+        for target in ('arch', 'manjaro', 'steamos'):
+            self.assertEqual(release.platform_filename(built, target), f'signalsquirrel-{target}-1.4.0-1-x86_64.pkg.tar.zst')
+        for name in ('signalsquirrel-1.4.0-1.fc45.x86_64.rpm', 'signalsquirrel_1.4.0-1.debian13_amd64.deb'):
+            self.assertEqual(release.platform_filename(name, 'fedora'), name)
+
+    def test_package_without_its_distribution_is_blocked(self):
+        folder = self.dist / 'arch'
+        report = release.read_json(folder / 'report.json')
+        old = report['package']
+        new = 'signalsquirrel-0.4.0.pkg'
+        (folder / old).rename(folder / new)
+        report['files'][new] = report['files'].pop(old)
+        report['package'] = new
+        release.write_json(folder / 'report.json', report)
+        with self.assertRaisesRegex(ValueError, 'identify its distribution'):
             self.verify()
 
     def test_mixed_source_commits_are_blocked(self):
@@ -502,7 +521,7 @@ class ReleaseGateTest(unittest.TestCase):
     def test_steam_confirmation_requires_actual_installer_checksum(self):
         import runpy
         from unittest.mock import patch
-        package = self.dist / 'steamos/steamos.pkg'
+        package = self.dist / 'steamos/signalsquirrel-steamos-0.4.0.pkg'
         package.write_text('different installer with an unrelated executable')
         output = self.root / 'user-receipt'
         args = ['record-user.py', '--desktop', 'steamos', '--for-release', '0.4.0',
@@ -517,16 +536,6 @@ class ReleaseGateTest(unittest.TestCase):
 
     def test_release_bundle_contains_only_verified_candidates(self):
         output = self.root / 'ready'
-        # Candidates must have distinct upload names in a real build.
-        for target in self.matrix['targets']:
-            folder = self.dist / target
-            report = release.read_json(folder / 'report.json')
-            old = report['package']
-            new = target + '-renamed.pkg'
-            (folder / old).rename(folder / new)
-            report['files'][new] = report['files'].pop(old)
-            report['package'] = new
-            release.write_json(folder / 'report.json', report)
         # Something the tester left next to the receipts stays private.
         (self.evidence / 'arch/notes.txt').write_text('private')
         (self.evidence / 'photo.jpg').write_text('private')

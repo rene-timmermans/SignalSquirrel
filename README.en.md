@@ -111,7 +111,7 @@ with `signalsquirrel`.
 
 | Distribution | Install | Uninstall |
 |---|---|---|
-| Arch, EndeavourOS (updated) | `sudo pacman -U signalsquirrel-<version>-<release>-x86_64.pkg.tar.zst` | `sudo pacman -R signalsquirrel` |
+| Arch, EndeavourOS (updated) | `sudo pacman -U signalsquirrel-arch-<version>-<release>-x86_64.pkg.tar.zst` | `sudo pacman -R signalsquirrel` |
 | Manjaro stable (updated) | `sudo pacman -U signalsquirrel-manjaro-<version>-<release>-x86_64.pkg.tar.zst` | `sudo pacman -R signalsquirrel` |
 | SteamOS 3.9.5+ (3.9) stable, Steam Deck desktop mode | `sudo pacman -U signalsquirrel-steamos-<version>-<release>-x86_64.pkg.tar.zst` | `sudo pacman -R signalsquirrel` |
 | Debian 13 | `sudo apt install ./signalsquirrel_<version>-<release>.debian13_amd64.deb` | `sudo apt remove signalsquirrel` |
@@ -119,6 +119,7 @@ with `signalsquirrel`.
 | Fedora 45 | `sudo dnf install ./signalsquirrel-<version>-<release>.fc45.x86_64.rpm` | `sudo dnf remove signalsquirrel` |
 
 Use the package for your distribution and version; do not use the Arch package on Manjaro or SteamOS.
+Up to 1.3.0 the Arch package is named `signalsquirrel-<version>-…`, without `arch` in the name.
 If a release has no matching package, that platform combination has not been approved for that release.
 SteamOS requires a writable system; SteamOS updates can remove locally installed packages.
 
