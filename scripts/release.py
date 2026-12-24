@@ -153,6 +153,14 @@ def package_candidates(folder, family):
     return [p for p in folder.glob(pattern) if not re.search(r'debug(info|source)?|dbgsym', p.name)]
 
 
+def platform_filename(filename, target):
+    # The pacman packages look alike; every one names its distribution, so that
+    # none of them seems to be the general one.
+    if target in ('arch', 'manjaro', 'steamos'):
+        return filename.replace('signalsquirrel-', f'signalsquirrel-{target}-', 1)
+    return filename
+
+
 def build(args):
     matrix = read_json(MATRIX)
     targets = args.targets or list(matrix['targets'])
@@ -212,9 +220,7 @@ def build(args):
                 if len(candidates) != 1:
                     raise ValueError(f'expected exactly one package, got {candidates}')
                 package = candidates[0]
-                filename = package.name.replace('~', '.')
-                if target in ('manjaro', 'steamos'):
-                    filename = filename.replace('signalsquirrel-', f'signalsquirrel-{target}-', 1)
+                filename = platform_filename(package.name.replace('~', '.'), target)
                 package = package.rename(folder / filename)
                 report['package'] = package.name
                 report['package_sha256'] = digest(package)
@@ -355,6 +361,8 @@ def verify_ci(dist):
             raise ValueError(f'{target}: source mismatch')
         if report['files'].get(report['package']) != report['package_sha256']:
             raise ValueError(f'{target}: package not bound to test evidence')
+        if matrix['targets'][target]['family'] == 'arch' and not report['package'].startswith(f'signalsquirrel-{target}-'):
+            raise ValueError(f'{target}: package name must identify its distribution')
         for required in ('prepare.log', 'build.log', 'smoke.log', 'tests.xml', 'tests.log',
                          'build-versions.txt', 'runtime-versions.txt', 'ldd.txt', 'startup.log',
                          'installed-version.txt', 'installed-binary.sha256'):
