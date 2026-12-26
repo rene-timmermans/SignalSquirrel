@@ -15,8 +15,6 @@ ene access point naar het andere roamt, met 802.11k, 802.11v en 802.11r.
 
 Het kantoor, de netwerken en alle meetwaarden in deze afbeeldingen zijn fictief.
 
-Het kantoor, de netwerken en alle meetwaarden in deze afbeeldingen zijn fictief.
-
 ## Wat het kan
 
 **Sitesurvey**

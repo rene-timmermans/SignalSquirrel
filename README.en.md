@@ -15,8 +15,6 @@ your connection roams from one access point to the next, with 802.11k, 802.11v a
 
 The office, networks and measurements in these screenshots are fictional.
 
-The office, networks and measurements in these screenshots are fictional.
-
 ## What it does
 
 **Site survey**
