@@ -10,8 +10,10 @@ your connection roams from one access point to the next, with 802.11k, 802.11v a
 
 ![Heatmap of a site survey on a floor plan](docs/screenshots/site-survey.png)
 
-More: [networks](docs/screenshots/networks.png) · [channels](docs/screenshots/channels.png) ·
-[speed test](docs/screenshots/speed-test.png). The office in these pictures is made up.
+[Networks](docs/screenshots/networks.png) · [Channels](docs/screenshots/channels.png) ·
+[Spectrum](docs/screenshots/spectrum.png) · [Speed test](docs/screenshots/speed-test.png)
+
+The office, networks and measurements in these screenshots are fictional.
 
 ## What it does
 
@@ -188,3 +190,7 @@ All versions are listed under [releases](https://github.com/rene-timmermans/Sign
 SignalSquirrel is free software under the [GNU General Public License v3.0 or later](LICENSE).
 
 Building, testing or translating it yourself: see [docs/development.md](docs/development.md).
+
+---
+
+[Explore all apps and downloads on OddWare](https://oddware.homelinux.com/)

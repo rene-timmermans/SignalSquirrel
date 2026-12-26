@@ -10,8 +10,10 @@ ene access point naar het andere roamt, met 802.11k, 802.11v en 802.11r.
 
 ![Heatmap van een sitesurvey op een plattegrond](docs/screenshots/site-survey.png)
 
-Meer: [netwerken](docs/screenshots/networks.png) · [kanalen](docs/screenshots/channels.png) ·
-[snelheidstest](docs/screenshots/speed-test.png). Het kantoor op deze afbeeldingen is verzonnen.
+[Netwerken](docs/screenshots/networks.png) · [Kanalen](docs/screenshots/channels.png) ·
+[Spectrum](docs/screenshots/spectrum.png) · [Snelheidstest](docs/screenshots/speed-test.png)
+
+Het kantoor, de netwerken en alle meetwaarden in deze afbeeldingen zijn fictief.
 
 ## Wat het kan
 
@@ -192,3 +194,7 @@ Alle versies staan bij de [releases](https://github.com/rene-timmermans/SignalSq
 SignalSquirrel is vrije software onder de [GNU General Public License v3.0 of later](LICENSE).
 
 Zelf bouwen, testen of vertalen: zie [docs/development.md](docs/development.md).
+
+---
+
+[Bekijk alle programma’s en downloads op OddWare](https://oddware.homelinux.com/)

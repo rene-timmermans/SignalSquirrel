@@ -16,6 +16,7 @@
 #include "mainwindow.h"
 #include "networkmodel.h"
 #include "nl80211.h"
+#include "roamingmonitor.h"
 #include "scanner.h"
 #include "signalchart.h"
 #include "signalhistory.h"
@@ -29,7 +30,9 @@
 
 #include <KAboutData>
 #include <KActionCollection>
+#include <KColorScheme>
 #include <KConfigGroup>
+#include <KIconTheme>
 #include <KLocalizedString>
 #include <KMessageWidget>
 #include <KSelectAction>
@@ -74,6 +77,7 @@
 #include <QScopeGuard>
 #include <QScrollBar>
 #include <QSignalSpy>
+#include <QSplitter>
 #include <QStandardPaths>
 #include <QStatusBar>
 #include <QTabBar>
@@ -160,6 +164,15 @@ int tabIndex(QTabWidget *tabs, const char *title)
 class GuiSmokeTest : public QObject
 {
     Q_OBJECT
+public:
+    static void initMain()
+    {
+        if (qEnvironmentVariableIsSet("SSQ_SCREENSHOT_THEME")) {
+            KIconTheme::initTheme();
+        }
+    }
+
+private:
     // Narrowest window every page must allow, Site Survey docks included.
     static constexpr int MaxMinimumWidth = 820;
 
@@ -802,6 +815,14 @@ private Q_SLOTS:
     {
         // The screenshots in the metainfo and the README (scripts/screenshots.sh).
         // Everything shown is made up here: no real network appears in them.
+        if (const auto theme = qEnvironmentVariable("SSQ_SCREENSHOT_THEME"); !theme.isEmpty()) {
+            const QString scheme = QStandardPaths::locate(QStandardPaths::GenericDataLocation, QStringLiteral("color-schemes/%1.colors").arg(theme));
+            QVERIFY2(!scheme.isEmpty(), "Install the requested KDE color scheme before taking screenshots");
+            qApp->setProperty("KDE_COLOR_SCHEME_PATH", scheme);
+            QApplication::setPalette(KColorScheme::createApplicationPalette(KSharedConfig::openConfig(scheme, KConfig::SimpleConfig)));
+            QApplication::setFont(QFont(QStringLiteral("Noto Sans"), 10));
+        }
+
         struct Ap {
             QPointF pos;
             int index;
@@ -964,10 +985,28 @@ private Q_SLOTS:
         iface.ssid = QStringLiteral("Office");
         m_ifaces = {iface};
         MainWindow *window = fakeWindow();
-        window->resize(1280, 800);
+        window->resize(1480, 830);
         QVERIFY(QTest::qWaitForWindowExposed(window));
         QVERIFY(window->openFile(tmp.filePath(QStringLiteral("office.ssq"))));
+        // The example client is connected to the second office access point.
+        auto *roam = window->findChild<RoamingMonitor *>();
+        QVERIFY(roam);
+        roam->setPollingEnabled(false);
         m_scanner->results = scanAt(QPointF(520, 280));
+        StationInfo station;
+        station.valid = true;
+        station.bssid = QStringLiteral("02:5a:00:02:00:02");
+        station.txBitrateMbps = 650;
+        station.rxBitrateMbps = 585;
+        for (auto &b : m_scanner->results) {
+            b.associated = b.bssid == station.bssid;
+            if (b.associated) {
+                station.signalDbm = b.signalDbm;
+            }
+        }
+        station.signalAvgDbm = station.signalDbm;
+        station.beaconSignalAvgDbm = station.signalDbm;
+        roam->processStation(station, now);
         finishScan(window, m_scanner->interface().ifindex);
 
         // Not this computer's routes, and the own LibreSpeed server of the history.
@@ -986,9 +1025,89 @@ private Q_SLOTS:
         const struct {
             const char *tab;
             const char *file;
-        } shots[] = {{"Site Survey", "site-survey"}, {"Networks", "networks"}, {"Channels", "channels"}, {"Speed Test", "speed-test"}};
+        } shots[] = {{"Site Survey", "site-survey"},
+                     {"Networks", "networks"},
+                     {"Channels", "channels"},
+                     {"Spectrum", "spectrum"},
+                     {"Speed Test", "speed-test"}};
         for (const auto &shot : shots) {
+            if (qstrcmp(shot.file, "site-survey") != 0) {
+                window->resize(1472, 920);
+            }
             tabs->setCurrentIndex(tabIndex(tabs, shot.tab));
+            if (m_scanner->isScanning()) {
+                finishScan(window, m_scanner->interface().ifindex);
+            }
+            roam->processStation(station, QDateTime::currentMSecsSinceEpoch());
+            if (qstrcmp(shot.file, "site-survey") == 0) {
+                auto *heat = window->findChild<QDockWidget *>(QStringLiteral("heatmapDock"));
+                auto *points = window->findChild<QDockWidget *>(QStringLiteral("pointsDock"));
+                QVERIFY(heat && points);
+                window->resizeDocks({heat}, {370}, Qt::Horizontal);
+                window->resizeDocks({heat, points}, {380, 320}, Qt::Vertical);
+                window->actionCollection()->action(QStringLiteral("measure_mode"))->setChecked(true);
+                auto *listing = points->findChild<QSplitter *>();
+                QVERIFY(listing);
+                auto *tree = qobject_cast<QTreeWidget *>(listing->widget(0));
+                auto *details = qobject_cast<QTreeWidget *>(listing->widget(1));
+                QVERIFY(tree && details && tree->topLevelItemCount() > 1);
+                tree->setCurrentItem(tree->topLevelItem(1));
+                listing->setSizes({128, 146});
+                details->sortByColumn(3, Qt::DescendingOrder);
+            }
+            if (qstrcmp(shot.file, "speed-test") == 0) {
+                SpeedTestResult result;
+                result.timestampMs = now;
+                result.server = QStringLiteral("speedtest.lan");
+                result.downloadMbps = 583.7;
+                result.uploadMbps = 394.4;
+                result.pingMs = 3.0;
+                result.jitterMs = 0.7;
+                result.interfaceName = iface.name;
+                result.routeInterface = iface.name;
+                result.channel = 44;
+                result.ssid = iface.ssid;
+                result.bssid = station.bssid;
+                result.signalDbm = station.signalDbm;
+                Q_EMIT speed->speedTest()->finished(result);
+            }
+            if (qstrcmp(shot.file, "spectrum") == 0) {
+                auto *view = window->findChild<SpectrumView *>();
+                QVERIFY(view);
+                auto *band = view->findChild<QComboBox *>(QStringLiteral("spectrumBand"));
+                auto *split = view->findChild<QSplitter *>();
+                auto *table = view->findChild<QTreeWidget *>(QStringLiteral("spectrumTable"));
+                QVERIFY(band && split && table);
+                band->setCurrentIndex(band->findData(int(Band::Band24)));
+                Q_EMIT band->activated(band->currentIndex());
+                split->setSizes({490, 205});
+                table->sortByColumn(SpectrumView::LoadColumn, Qt::DescendingOrder);
+                view->clear();
+                // Simulate two bursts of interference centred on channel 9.
+                QRandomGenerator prng(713);
+                const int levels[] = {41, 28, 12, 8, 18, 60, 42, 19, 10, 15, 23, 12, 6};
+                quint64 busy[14] = {}, rx[14] = {};
+                for (int t = 0; t < 60; ++t) {
+                    QList<ChannelSurvey> readings;
+                    for (int c = 1; c <= 13; ++c) {
+                        ChannelSurvey value;
+                        const int wifi = std::max(3, levels[c - 1] + prng.bounded(13) - 6 + int(6 * std::cos(t * 0.27 + c)));
+                        int other = prng.bounded(7) + 1;
+                        if (c >= 8 && c <= 10 && (t > 43 || (t > 14 && t < 25))) {
+                            other += (c == 9 ? 61 : 17);
+                        }
+                        value.freqMhz = 2407 + 5 * c;
+                        value.noiseDbm = c == 9 && other > 50 ? -74 : -96 + prng.bounded(5);
+                        value.timeMs = 1000 * (t + 1);
+                        busy[c] += (wifi + other) * 10;
+                        value.busyMs = busy[c];
+                        rx[c] += wifi * 10;
+                        value.rxMs = rx[c];
+                        readings << value;
+                    }
+                    view->addScan(readings, m_scanner->results, 2000 * t);
+                }
+            }
             QTest::qWait(200);
             if (qstrcmp(shot.file, "channels") == 0) {
                 auto *band = tabs->currentWidget()->findChild<QComboBox *>();
