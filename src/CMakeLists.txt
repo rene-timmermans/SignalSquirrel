@@ -14,6 +14,7 @@ add_library(signalsquirrel_core STATIC
     channelload.cpp
     wispy.cpp
     sweephistory.cpp
+    signalshapes.cpp
     analyzerreader.cpp
     connectionanalysis.cpp
     devicediscovery.cpp
@@ -56,6 +57,10 @@ add_library(signalsquirrel_ui STATIC
     channelaxis.cpp
     spectrumview.cpp
     sweepview.cpp
+    sweepgraph.cpp
+    sweepnavigator.cpp
+    utilizationgraph.cpp
+    waterfall.cpp
     timegraph.cpp
     speedtestview.cpp
     analysisview.cpp
