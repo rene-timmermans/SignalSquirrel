@@ -1,57 +1,24 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #pragma once
 
-#include "sweephistory.h"
+#include "sweepgraph.h"
 
-#include <QImage>
-#include <QWidget>
+#include <QSet>
 
+class QComboBox;
+class QDoubleSpinBox;
+class QLabel;
+class QLineEdit;
+class QListWidget;
+class QPushButton;
+class QStackedWidget;
+class QToolButton;
 class QTreeWidget;
+class SweepNavigator;
+class UtilizationGraph;
 
-// The live spectrum of an analyser: current, average and maximum strength over
-// the frequencies, and below it the same over time, the newest on top.
-class SweepGraph : public QWidget
-{
-    Q_OBJECT
-public:
-    explicit SweepGraph(QWidget *parent = nullptr);
-
-    void setBand(Band band);
-    void clear();
-    void add(const Sweep &sweep);
-    void setNetworks(const QList<BssInfo> &networks);
-    void setNetworksShown(bool shown);
-    // Shown while there is nothing measured.
-    void setPlaceholder(const QString &text);
-
-    const SweepHistory &history() const;
-
-    QSize sizeHint() const override;
-    QSize minimumSizeHint() const override;
-
-protected:
-    void paintEvent(QPaintEvent *event) override;
-    bool event(QEvent *event) override;
-
-private:
-    QRectF levelPlot() const;
-    QRectF timePlot() const;
-    double yFor(double dbm, const QRectF &plot) const;
-    void paintNetworks(QPainter &p, const QRectF &plot) const;
-    void paintLevels(QPainter &p, const QRectF &plot) const;
-    void paintWaterfall(QPainter &p, const QRectF &plot) const;
-
-    SweepHistory m_history;
-    QImage m_waterfall; // ring of lines
-    int m_line = 0; // the next one to write
-    int m_lines = 0;
-    QList<BssInfo> m_networks;
-    bool m_networksShown = true;
-    QString m_placeholder;
-    Band m_band = Band::Band24;
-};
-
-// The graph with a table per channel.
+// The graph with its choices above it, everything measured beside it, and below
+// it a table per channel and the examples of signals.
 class SweepView : public QWidget
 {
     Q_OBJECT
@@ -77,7 +44,50 @@ public:
     void refreshTable();
 
 private:
+    QWidget *createChoices();
+    QWidget *createShapes();
+    QWidget *createShapeForm();
+    QWidget *createUtilization();
+    QWidget *createNetworks();
+    void refreshNetworks();
+    // Only the chosen networks are drawn.
+    void applyNetworks();
+    bool isNetworkChosen(const QString &bssid) const;
+    void chooseNetworks(bool chosen);
+    QList<SignalShape> shapes() const;
+    void loadShapes();
+    bool saveShapes();
+    void startShape();
+    void finishShape();
+    void refreshForm();
+    void deleteShape();
+    void refreshAxisChoices();
+    void refreshShapes();
+    void showShape();
+
     SweepGraph *m_graph;
+    SweepNavigator *m_navigator;
+    UtilizationGraph *m_utilization = nullptr;
+    QComboBox *m_axis = nullptr;
+    QToolButton *m_live = nullptr;
+    QListWidget *m_shapes = nullptr;
+    QLabel *m_shapeText = nullptr;
+    QStackedWidget *m_shapeStack = nullptr;
+    QPushButton *m_newShape = nullptr;
+    QPushButton *m_deleteShape = nullptr;
+    QPushButton *m_saveShape = nullptr;
+    QComboBox *m_shapeSource = nullptr;
+    QDoubleSpinBox *m_from = nullptr;
+    QDoubleSpinBox *m_to = nullptr;
+    QLineEdit *m_shapeName = nullptr;
+    QLineEdit *m_shapeNote = nullptr;
+    QLabel *m_shapeProblem = nullptr;
+    QList<SignalShape> m_ownShapes;
+    QTreeWidget *m_networkTable = nullptr;
+    QLineEdit *m_networkFilter = nullptr;
+    // What holds for a network without a choice of its own, also a new one.
+    bool m_networksChosen = true;
+    QSet<QString> m_networkExceptions;
     QTreeWidget *m_table;
     QList<BssInfo> m_networks;
     Band m_band = Band::Band24;

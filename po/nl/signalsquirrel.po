@@ -2,7 +2,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: signalsquirrel\n"
 "Report-Msgid-Bugs-To: rene.timmermans@gmail.com\n"
-"POT-Creation-Date: 2026-12-23 22:26+0100\n"
+"POT-Creation-Date: 2026-12-28 09:53+0100\n"
 "PO-Revision-Date: 2026-12-02 12:00+0100\n"
 "Last-Translator: René Timmermans <rene.timmermans@gmail.com>\n"
 "Language-Team: Dutch\n"
@@ -12,22 +12,22 @@ msgstr ""
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=2; plural=n != 1;\n"
 
-#: /tmp/tmp.1zbCKFfAE4/rc.cpp:1
+#: /tmp/tmp.ir08hee6Um/rc.cpp:1
 #, kde-format
 msgid "&Export"
 msgstr "&Exporteren"
 
-#: /tmp/tmp.1zbCKFfAE4/rc.cpp:2
+#: /tmp/tmp.ir08hee6Um/rc.cpp:2
 #, kde-format
 msgid "&Survey"
 msgstr "&Survey"
 
-#: /tmp/tmp.1zbCKFfAE4/rc.cpp:3
+#: /tmp/tmp.ir08hee6Um/rc.cpp:3
 #, kde-format
 msgid "&Roaming"
 msgstr "&Roaming"
 
-#: /tmp/tmp.1zbCKFfAE4/rc.cpp:4
+#: /tmp/tmp.ir08hee6Um/rc.cpp:4
 #, kde-format
 msgid "Main Toolbar"
 msgstr "Hoofdwerkbalk"
@@ -280,7 +280,7 @@ msgctxt "@info:tooltip ssid, bssid, channel, width, signal"
 msgid "<b>%1</b> %2<br/>channel %3, %4 MHz, %5 dBm"
 msgstr "<b>%1</b> %2<br/>kanaal %3, %4 MHz, %5 dBm"
 
-#: src/channelgraph.cpp:420 src/heatmappanel.cpp:159 src/mainwindow.cpp:1671
+#: src/channelgraph.cpp:420 src/heatmappanel.cpp:159 src/mainwindow.cpp:1672
 #, kde-format
 msgid "(hidden)"
 msgstr "(verborgen)"
@@ -292,7 +292,7 @@ msgid "Channel Rating"
 msgstr "Kanaalbeoordeling"
 
 #: src/channelrating.cpp:110 src/networkmodel.cpp:261 src/spectrumview.cpp:373
-#: src/speedtestview.cpp:312 src/sweepview.cpp:335
+#: src/speedtestview.cpp:312 src/sweepview.cpp:85 src/sweepview.cpp:613
 #, kde-format
 msgctxt "@title:column"
 msgid "Channel"
@@ -347,24 +347,24 @@ msgctxt "@item channel block, first and last channel"
 msgid "%1–%2"
 msgstr "%1–%2"
 
-#: src/channelrating.cpp:154 src/mainwindow.cpp:909
+#: src/channelrating.cpp:154 src/mainwindow.cpp:910
 #, kde-format
 msgctxt "@info suffix for radar channels"
 msgid " DFS"
 msgstr " DFS"
 
-#: src/channelrating.cpp:160 src/mainwindow.cpp:906 src/speedtestview.cpp:714
+#: src/channelrating.cpp:160 src/mainwindow.cpp:907 src/speedtestview.cpp:714
 #, kde-format
 msgid "%1 dBm"
 msgstr "%1 dBm"
 
-#: src/channelrating.cpp:160 src/mainwindow.cpp:906
+#: src/channelrating.cpp:160 src/mainwindow.cpp:907
 #, kde-format
 msgid "free"
 msgstr "vrij"
 
 #: src/connectionanalysis.cpp:21 src/mainwindow.cpp:98 src/networkmodel.cpp:148
-#: src/spectrumview.cpp:621 src/sweepview.cpp:33
+#: src/spectrumview.cpp:621 src/sweepgraph.cpp:34 src/sweepview.cpp:57
 #, kde-format
 msgctxt "@item signal"
 msgid "%1 dBm"
@@ -860,7 +860,7 @@ msgctxt "@title:column"
 msgid "MAC Address"
 msgstr "MAC-adres"
 
-#: src/devicesview.cpp:73 src/mainwindow.cpp:760 src/mainwindow.cpp:1137
+#: src/devicesview.cpp:73 src/mainwindow.cpp:761 src/mainwindow.cpp:1138
 #, kde-format
 msgctxt "@title:column"
 msgid "Details"
@@ -1226,7 +1226,7 @@ msgstr ""
 "Op deze punten is geen tweede access point sterker dan -75 dBm. Clients "
 "hebben geen roamingkandidaat tot de huidige verbinding al slecht is."
 
-#: src/diagnostics.cpp:253 src/mainwindow.cpp:1983
+#: src/diagnostics.cpp:253 src/mainwindow.cpp:1984
 #, kde-format
 msgctxt "@item scope of a finding"
 msgid "Roaming"
@@ -1490,7 +1490,7 @@ msgctxt "@label:listbox"
 msgid "Show:"
 msgstr "Tonen:"
 
-#: src/heatmappanel.cpp:71 src/mainwindow.cpp:801 src/mainwindow.cpp:970
+#: src/heatmappanel.cpp:71 src/mainwindow.cpp:802 src/mainwindow.cpp:971
 #: src/spectrumview.cpp:326
 #, kde-format
 msgctxt "@label:listbox"
@@ -1515,7 +1515,7 @@ msgctxt "@label:slider"
 msgid "Spread:"
 msgstr "Spreiding:"
 
-#: src/heatmappanel.cpp:162 src/mainwindow.cpp:1965
+#: src/heatmappanel.cpp:162 src/mainwindow.cpp:1966
 #, kde-format
 msgctxt "@item:inlistbox"
 msgid "All networks"
@@ -1527,13 +1527,13 @@ msgctxt "@label:listbox"
 msgid "Access point:"
 msgstr "Access point:"
 
-#: src/heatmappanel.cpp:194 src/mainwindow.cpp:1122
+#: src/heatmappanel.cpp:194 src/mainwindow.cpp:1123
 #, kde-format
 msgctxt "@label:listbox"
 msgid "Network:"
 msgstr "Netwerk:"
 
-#: src/installationcheck.cpp:59 src/mainwindow.cpp:228
+#: src/installationcheck.cpp:59 src/mainwindow.cpp:228 src/sweepview.cpp:95
 #, kde-format
 msgctxt "@title:tab"
 msgid "Networks"
@@ -1599,7 +1599,7 @@ msgctxt "@title:tab"
 msgid "Site Survey"
 msgstr "Sitesurvey"
 
-#: src/mainwindow.cpp:238
+#: src/mainwindow.cpp:238 src/sweepview.cpp:93
 #, kde-format
 msgctxt "@title:tab"
 msgid "Channels"
@@ -1766,14 +1766,14 @@ msgctxt "@action"
 msgid "Chart &Time Span"
 msgstr "&Tijdspanne grafiek"
 
-#: src/mainwindow.cpp:518 src/mainwindow.cpp:944
+#: src/mainwindow.cpp:518 src/mainwindow.cpp:945
 #, kde-format
 msgid "%1 hour"
 msgid_plural "%1 hours"
 msgstr[0] "%1 uur"
 msgstr[1] "%1 uur"
 
-#: src/mainwindow.cpp:518 src/mainwindow.cpp:944
+#: src/mainwindow.cpp:518 src/mainwindow.cpp:945
 #, kde-format
 msgid "%1 minute"
 msgid_plural "%1 minutes"
@@ -1856,128 +1856,129 @@ msgstr ""
 "Laad een afbeelding of pdf-bestand van de plattegrond, zet de meetmodus aan "
 "en klik waar je staat."
 
-#: src/mainwindow.cpp:644
+#: src/mainwindow.cpp:645
 #, kde-format
 msgctxt "@action:button"
 msgid "Load Floor Plan…"
 msgstr "Plattegrond laden…"
 
-#: src/mainwindow.cpp:646
+#: src/mainwindow.cpp:647
 #, kde-format
 msgctxt "@action:button"
 msgid "Open Example"
 msgstr "Voorbeeld openen"
 
-#: src/mainwindow.cpp:648
+#: src/mainwindow.cpp:649
 #, kde-format
 msgctxt "@info:tooltip"
 msgid "A survey of a made-up office, to see how SignalSquirrel works"
 msgstr ""
 "Een survey van een verzonnen kantoor, om te zien hoe SignalSquirrel werkt"
 
-#: src/mainwindow.cpp:679
+#: src/mainwindow.cpp:680
 #, kde-format
 msgctxt "@info:placeholder"
 msgid "Filter by SSID, BSSID, channel or security…"
 msgstr "Filteren op SSID, BSSID, kanaal of beveiliging…"
 
-#: src/mainwindow.cpp:704
+#: src/mainwindow.cpp:705
 #, kde-format
 msgid "Double-click an access point to show its coverage on the heatmap"
 msgstr ""
 "Dubbelklik op een access point om de dekking ervan op de heatmap te tonen"
 
-#: src/mainwindow.cpp:708
+#: src/mainwindow.cpp:709
 #, kde-format
 msgid "%1 has not been seen at any measurement point yet."
 msgstr "%1 is nog op geen enkel meetpunt gezien."
 
-#: src/mainwindow.cpp:742 src/mainwindow.cpp:760 src/mainwindow.cpp:1160
+#: src/mainwindow.cpp:743 src/mainwindow.cpp:761 src/mainwindow.cpp:1161
 #: src/speedtestview.cpp:306
 #, kde-format
 msgctxt "@title:column"
 msgid "Time"
 msgstr "Tijd"
 
-#: src/mainwindow.cpp:743
+#: src/mainwindow.cpp:744
 #, kde-format
 msgctxt "@title:column"
 msgid "From"
 msgstr "Van"
 
-#: src/mainwindow.cpp:744
+#: src/mainwindow.cpp:745
 #, kde-format
 msgctxt "@title:column"
 msgid "To"
 msgstr "Naar"
 
-#: src/mainwindow.cpp:745
+#: src/mainwindow.cpp:746
 #, kde-format
 msgctxt "@title:column"
 msgid "Method"
 msgstr "Methode"
 
-#: src/mainwindow.cpp:746
+#: src/mainwindow.cpp:747
 #, kde-format
 msgctxt "@title:column"
 msgid "Duration"
 msgstr "Duur"
 
-#: src/mainwindow.cpp:747
+#: src/mainwindow.cpp:748
 #, kde-format
 msgctxt "@title:column"
 msgid "Authorized"
 msgstr "Geautoriseerd"
 
-#: src/mainwindow.cpp:748
+#: src/mainwindow.cpp:749
 #, kde-format
 msgctxt "@title:column"
 msgid "Signal Before"
 msgstr "Signaal vooraf"
 
-#: src/mainwindow.cpp:749
+#: src/mainwindow.cpp:750
 #, kde-format
 msgctxt "@title:column"
 msgid "Signal After"
 msgstr "Signaal achteraf"
 
-#: src/mainwindow.cpp:750
+#: src/mainwindow.cpp:751
 #, kde-format
 msgctxt "@title:column"
 msgid "Notes"
 msgstr "Opmerkingen"
 
-#: src/mainwindow.cpp:752
+#: src/mainwindow.cpp:753
 #, kde-format
 msgctxt "@title:tab"
 msgid "Roams"
 msgstr "Roams"
 
-#: src/mainwindow.cpp:760 src/mainwindow.cpp:1172 src/networkmodel.cpp:257
+#: src/mainwindow.cpp:761 src/mainwindow.cpp:1173 src/networkmodel.cpp:257
+#: src/sweepview.cpp:613
 #, kde-format
 msgctxt "@title:column"
 msgid "BSSID"
 msgstr "BSSID"
 
-#: src/mainwindow.cpp:760
+#: src/mainwindow.cpp:761
 #, kde-format
 msgctxt "@title:column"
 msgid "Event"
 msgstr "Gebeurtenis"
 
-#: src/mainwindow.cpp:762
+#: src/mainwindow.cpp:763
 #, kde-format
 msgctxt "@title:tab"
 msgid "MLME Events"
 msgstr "MLME-gebeurtenissen"
 
-#: src/mainwindow.cpp:787
+#: src/mainwindow.cpp:788
 #, kde-format
 msgctxt "@item:inlistbox channel width"
 msgid "%1 MHz"
 msgstr "%1 MHz"
 
-#: src/mainwindow.cpp:789
+#: src/mainwindow.cpp:790
 #, kde-format
 msgid ""
 "Channel width you plan to use; the advice looks for free blocks of this width"
@@ -1985,25 +1986,25 @@ msgstr ""
 "De kanaalbreedte die je wilt gebruiken; het advies zoekt vrije blokken van "
 "deze breedte"
 
-#: src/mainwindow.cpp:793 src/mainwindow.cpp:947
+#: src/mainwindow.cpp:794 src/mainwindow.cpp:948
 #, kde-format
 msgctxt "@option:check"
 msgid "Show hidden networks"
 msgstr "Verborgen netwerken tonen"
 
-#: src/mainwindow.cpp:802
+#: src/mainwindow.cpp:803
 #, kde-format
 msgctxt "@label:listbox"
 msgid "Plan for width:"
 msgstr "Plannen voor breedte:"
 
-#: src/mainwindow.cpp:803
+#: src/mainwindow.cpp:804
 #, kde-format
 msgctxt "@label:listbox"
 msgid "Highlight:"
 msgstr "Markeren:"
 
-#: src/mainwindow.cpp:861 src/mainwindow.cpp:1062
+#: src/mainwindow.cpp:862 src/mainwindow.cpp:1063
 #, kde-format
 msgctxt "@item:inlistbox band (network count)"
 msgid "%2 (%1 network)"
@@ -2011,45 +2012,45 @@ msgid_plural "%2 (%1 networks)"
 msgstr[0] "%2 (%1 netwerk)"
 msgstr[1] "%2 (%1 netwerken)"
 
-#: src/mainwindow.cpp:875
+#: src/mainwindow.cpp:876
 #, kde-format
 msgctxt "@item:inlistbox no highlight"
 msgid "All networks"
 msgstr "Alle netwerken"
 
-#: src/mainwindow.cpp:897
+#: src/mainwindow.cpp:898
 #, kde-format
 msgid "No %1 MHz channels available in this band."
 msgstr "Geen kanalen van %1 MHz beschikbaar in deze band."
 
-#: src/mainwindow.cpp:904
+#: src/mainwindow.cpp:905
 #, kde-format
 msgctxt ""
 "@info channel advice item: channel, interference, overlapping network count"
 msgid "<b>%1</b> (%2, %3)"
 msgstr "<b>%1</b> (%2, %3)"
 
-#: src/mainwindow.cpp:907
+#: src/mainwindow.cpp:908
 #, kde-format
 msgid "%1 network"
 msgid_plural "%1 networks"
 msgstr[0] "%1 netwerk"
 msgstr[1] "%1 netwerken"
 
-#: src/mainwindow.cpp:913
+#: src/mainwindow.cpp:914
 #, kde-format
 msgctxt "@info"
 msgid "Least used %1 MHz channels: %2"
 msgstr "Minst gebruikte kanalen van %1 MHz: %2"
 
-#: src/mainwindow.cpp:915
+#: src/mainwindow.cpp:916
 #, kde-format
 msgid ""
 "Only 1, 6 and 11 are considered: other 2.4 GHz channels overlap with them."
 msgstr ""
 "Alleen 1, 6 en 11 tellen mee: de andere 2,4-GHz-kanalen overlappen daarmee."
 
-#: src/mainwindow.cpp:919
+#: src/mainwindow.cpp:920
 #, kde-format
 msgid ""
 "DFS channels need radar detection: the AP waits up to a minute before "
@@ -2058,14 +2059,14 @@ msgstr ""
 "DFS-kanalen vragen radardetectie: het AP wacht tot een minuut voordat het "
 "zendt en moet bij radar uitwijken."
 
-#: src/mainwindow.cpp:954 src/mainwindow.cpp:1009 src/spectrumview.cpp:344
+#: src/mainwindow.cpp:955 src/mainwindow.cpp:1010 src/spectrumview.cpp:344
 #: src/spectrumview.cpp:418
 #, kde-format
 msgctxt "@action:button"
 msgid "Pause"
 msgstr "Pauzeren"
 
-#: src/mainwindow.cpp:956
+#: src/mainwindow.cpp:957
 #, kde-format
 msgid ""
 "Stop scanning and freeze the graph. While this page is shown and not paused, "
@@ -2076,100 +2077,101 @@ msgstr ""
 "niet gepauzeerd, scant SignalSquirrel elke %1 seconden; elke scan haalt de "
 "adapter kort van zijn kanaal."
 
-#: src/mainwindow.cpp:963 src/spectrumview.cpp:352
+#: src/mainwindow.cpp:964 src/spectrumview.cpp:352
 #, kde-format
 msgctxt "@action:button"
 msgid "Clear"
 msgstr "Wissen"
 
-#: src/mainwindow.cpp:971
+#: src/mainwindow.cpp:972
 #, kde-format
 msgctxt "@label:listbox"
 msgid "Time span:"
 msgstr "Tijdvak:"
 
-#: src/mainwindow.cpp:1009 src/mainwindow.cpp:1017 src/spectrumview.cpp:418
+#: src/mainwindow.cpp:1010 src/mainwindow.cpp:1018 src/spectrumview.cpp:418
 #, kde-format
 msgctxt "@action:button"
 msgid "Resume"
 msgstr "Hervatten"
 
-#: src/mainwindow.cpp:1137
+#: src/mainwindow.cpp:1138
 #, kde-format
 msgctxt "@title:column"
 msgid "Finding"
 msgstr "Bevinding"
 
-#: src/mainwindow.cpp:1137
+#: src/mainwindow.cpp:1138
 #, kde-format
 msgctxt "@title:column"
 msgid "Scope"
 msgstr "Bereik"
 
-#: src/mainwindow.cpp:1147
+#: src/mainwindow.cpp:1148
 #, kde-format
 msgctxt "@title:window"
 msgid "Heatmap"
 msgstr "Heatmap"
 
-#: src/mainwindow.cpp:1154
+#: src/mainwindow.cpp:1155
 #, kde-format
 msgctxt "@title:window"
 msgid "Measurement Points"
 msgstr "Meetpunten"
 
-#: src/mainwindow.cpp:1160
+#: src/mainwindow.cpp:1161
 #, kde-format
 msgctxt "@title:column"
 msgid "#"
 msgstr "#"
 
-#: src/mainwindow.cpp:1160
+#: src/mainwindow.cpp:1161
 #, kde-format
 msgctxt "@title:column"
 msgid "Value"
 msgstr "Waarde"
 
-#: src/mainwindow.cpp:1172
+#: src/mainwindow.cpp:1173
 #, kde-format
 msgctxt "@title:column"
 msgid "Ch"
 msgstr "Kan."
 
-#: src/mainwindow.cpp:1172 src/networkmodel.cpp:255 src/speedtestview.cpp:311
+#: src/mainwindow.cpp:1173 src/networkmodel.cpp:255 src/speedtestview.cpp:311
 #, kde-format
 msgctxt "@title:column"
 msgid "SSID"
 msgstr "SSID"
 
-#: src/mainwindow.cpp:1172 src/networkmodel.cpp:265 src/speedtestview.cpp:313
+#: src/mainwindow.cpp:1173 src/networkmodel.cpp:265 src/speedtestview.cpp:313
+#: src/sweepview.cpp:613
 #, kde-format
 msgctxt "@title:column"
 msgid "Signal"
 msgstr "Signaal"
 
-#: src/mainwindow.cpp:1255
+#: src/mainwindow.cpp:1256
 #, kde-format
 msgctxt "@item interface (connected ssid)"
 msgid "%1 (%2)"
 msgstr "%1 (%2)"
 
-#: src/mainwindow.cpp:1267
+#: src/mainwindow.cpp:1268
 #, kde-format
 msgid "Cannot list wireless interfaces: %1"
 msgstr "Kan de draadloze interfaces niet opvragen: %1"
 
-#: src/mainwindow.cpp:1267
+#: src/mainwindow.cpp:1268
 #, kde-format
 msgid "No wireless interface in station mode was found."
 msgstr "Geen draadloze interface in stationmodus gevonden."
 
-#: src/mainwindow.cpp:1351
+#: src/mainwindow.cpp:1352
 #, kde-format
 msgid "Could not open the example survey: %1"
 msgstr "Kan de voorbeeldsurvey niet openen: %1"
 
-#: src/mainwindow.cpp:1367
+#: src/mainwindow.cpp:1368
 #, kde-format
 msgid ""
 "An example survey of a made-up office is open on the Site Survey page. Load "
@@ -2179,36 +2181,36 @@ msgstr ""
 "Laad je eigen plattegrond, of kies Bestand > Nieuw om het voorbeeld te "
 "verwijderen."
 
-#: src/mainwindow.cpp:1387
+#: src/mainwindow.cpp:1388
 #, kde-format
 msgctxt "@title:window"
 msgid "Example Survey"
 msgstr "Voorbeeldsurvey"
 
-#: src/mainwindow.cpp:1388
+#: src/mainwindow.cpp:1389
 #, kde-format
 msgctxt "@title:window"
 msgid "Untitled Survey"
 msgstr "Naamloze survey"
 
-#: src/mainwindow.cpp:1399
+#: src/mainwindow.cpp:1400
 #, kde-format
 msgid "The survey has unsaved changes. Do you want to save them?"
 msgstr "De survey heeft niet-opgeslagen wijzigingen. Wil je die opslaan?"
 
-#: src/mainwindow.cpp:1400
+#: src/mainwindow.cpp:1401
 #, kde-format
 msgctxt "@title:window"
 msgid "Unsaved Changes"
 msgstr "Niet-opgeslagen wijzigingen"
 
-#: src/mainwindow.cpp:1425
+#: src/mainwindow.cpp:1426
 #, kde-format
 msgctxt "@title:window"
 msgid "Open Survey"
 msgstr "Survey openen"
 
-#: src/mainwindow.cpp:1435
+#: src/mainwindow.cpp:1436
 #, kde-format
 msgid ""
 "Could not open %1:\n"
@@ -2217,7 +2219,7 @@ msgstr ""
 "Kan %1 niet openen:\n"
 "%2"
 
-#: src/mainwindow.cpp:1451
+#: src/mainwindow.cpp:1452
 #, kde-format
 msgid ""
 "The Time Graph is paused and shows the hour saved with this survey, up to "
@@ -2226,7 +2228,7 @@ msgstr ""
 "De Tijdgrafiek staat stil en toont het uur dat met deze survey is "
 "opgeslagen, tot %1. Klik op Hervatten om weer live te meten."
 
-#: src/mainwindow.cpp:1460
+#: src/mainwindow.cpp:1461
 #, kde-format
 msgid ""
 "The floor plan in %1 is damaged and cannot be shown. The measurements are "
@@ -2236,13 +2238,13 @@ msgstr ""
 "zijn er wel. Opslaan vraagt om een nieuwe naam, zodat het oorspronkelijke "
 "bestand blijft zoals het is."
 
-#: src/mainwindow.cpp:1479
+#: src/mainwindow.cpp:1480
 #, kde-format
 msgctxt "@title:window"
 msgid "Save Survey"
 msgstr "Survey opslaan"
 
-#: src/mainwindow.cpp:1496
+#: src/mainwindow.cpp:1497
 #, kde-format
 msgid ""
 "Could not save %1:\n"
@@ -2251,23 +2253,23 @@ msgstr ""
 "Kan %1 niet opslaan:\n"
 "%2"
 
-#: src/mainwindow.cpp:1516
+#: src/mainwindow.cpp:1517
 #, kde-format
 msgctxt "@title:window"
 msgid "Load Floor Plan"
 msgstr "Plattegrond laden"
 
-#: src/mainwindow.cpp:1518
+#: src/mainwindow.cpp:1519
 #, kde-format
 msgid "Images and PDF files (%1)"
 msgstr "Afbeeldingen en pdf-bestanden (%1)"
 
-#: src/mainwindow.cpp:1545
+#: src/mainwindow.cpp:1546
 #, kde-format
 msgid "Page %1 of the PDF file cannot be shown."
 msgstr "Pagina %1 van het pdf-bestand kan niet worden getoond."
 
-#: src/mainwindow.cpp:1552
+#: src/mainwindow.cpp:1553
 #, kde-format
 msgid ""
 "Could not load %1:\n"
@@ -2276,7 +2278,7 @@ msgstr ""
 "Kan %1 niet laden:\n"
 "%2"
 
-#: src/mainwindow.cpp:1567
+#: src/mainwindow.cpp:1568
 #, kde-format
 msgid ""
 "The survey already has %1 measurement point. Its position will not match a "
@@ -2291,13 +2293,13 @@ msgstr[1] ""
 "De survey heeft al %1 meetpunten. Hun posities kloppen niet bij een andere "
 "plattegrond."
 
-#: src/mainwindow.cpp:1570
+#: src/mainwindow.cpp:1571
 #, kde-format
 msgctxt "@title:window"
 msgid "Replace Floor Plan"
 msgstr "Plattegrond vervangen"
 
-#: src/mainwindow.cpp:1585
+#: src/mainwindow.cpp:1586
 #, kde-format
 msgid ""
 "The image of %1 × %2 pixels is larger than a floor plan can be and was "
@@ -2306,17 +2308,17 @@ msgstr ""
 "De afbeelding van %1 × %2 pixels is groter dan een plattegrond kan zijn en "
 "is verkleind naar %3 × %4 pixels."
 
-#: src/mainwindow.cpp:1600
+#: src/mainwindow.cpp:1601
 #, kde-format
 msgid "A measurement is still in progress."
 msgstr "Er loopt nog een meting."
 
-#: src/mainwindow.cpp:1606
+#: src/mainwindow.cpp:1607
 #, kde-format
 msgid "Measuring, stay at this spot…"
 msgstr "Bezig met meten, blijf op deze plek staan…"
 
-#: src/mainwindow.cpp:1757
+#: src/mainwindow.cpp:1758
 #, kde-format
 msgctxt "@info:status"
 msgid "%1 access point"
@@ -2324,7 +2326,7 @@ msgid_plural "%1 access points"
 msgstr[0] "%1 access point"
 msgstr[1] "%1 access points"
 
-#: src/mainwindow.cpp:1768
+#: src/mainwindow.cpp:1769
 #, kde-format
 msgid ""
 "The scan did not complete in time and no recent results were available, so "
@@ -2333,7 +2335,7 @@ msgstr ""
 "De scan was niet op tijd klaar en er waren geen recente resultaten, dus er "
 "is geen meting vastgelegd. Probeer het opnieuw."
 
-#: src/mainwindow.cpp:1777
+#: src/mainwindow.cpp:1778
 #, kde-format
 msgid ""
 "This survey is full: it holds %1 measurement points. Start a new survey for "
@@ -2342,12 +2344,12 @@ msgstr ""
 "Deze survey is vol: er staan %1 meetpunten in. Begin een nieuwe survey voor "
 "meer punten."
 
-#: src/mainwindow.cpp:1781
+#: src/mainwindow.cpp:1782
 #, kde-format
 msgid "Measurement %1 recorded."
 msgstr "Meting %1 vastgelegd."
 
-#: src/mainwindow.cpp:1782
+#: src/mainwindow.cpp:1783
 #, kde-format
 msgid ""
 "Measurement %1 recorded from cached results; the scan did not complete in "
@@ -2355,25 +2357,25 @@ msgid ""
 msgstr ""
 "Meting %1 vastgelegd uit eerdere resultaten; de scan was niet op tijd klaar."
 
-#: src/mainwindow.cpp:1793
+#: src/mainwindow.cpp:1794
 #, kde-format
 msgctxt "@info:status"
 msgid "Scan failed"
 msgstr "Scan mislukt"
 
-#: src/mainwindow.cpp:1805
+#: src/mainwindow.cpp:1806
 #, kde-format
 msgctxt "@action:button"
 msgid "Open Location Settings"
 msgstr "Locatie-instellingen openen"
 
-#: src/mainwindow.cpp:1836
+#: src/mainwindow.cpp:1837
 #, kde-format
 msgctxt "@info:status"
 msgid "%1: not connected"
 msgstr "%1: niet verbonden"
 
-#: src/mainwindow.cpp:1837
+#: src/mainwindow.cpp:1838
 #, kde-format
 msgid ""
 "<b>Not connected.</b> Roaming events are still recorded once the interface "
@@ -2382,13 +2384,13 @@ msgstr ""
 "<b>Niet verbonden.</b> Roaminggebeurtenissen worden weer vastgelegd zodra de "
 "interface associeert."
 
-#: src/mainwindow.cpp:1848
+#: src/mainwindow.cpp:1849
 #, kde-format
 msgctxt "@info:status interface: ssid, bssid, channel, signal, bitrate"
 msgid "%1: %2 · %3 · channel %4 · %5 · %6 Mbit/s"
 msgstr "%1: %2 · %3 · kanaal %4 · %5 · %6 Mbit/s"
 
-#: src/mainwindow.cpp:1860
+#: src/mainwindow.cpp:1861
 #, kde-format
 msgid ""
 "<b>%1</b> on %2 · signal %3 (avg %4) · TX %5 Mbit/s, RX %6 Mbit/s · retries "
@@ -2399,104 +2401,104 @@ msgstr ""
 "herhalingen %7, mislukt %8, beaconverlies %9<br/>Huidig AP: 802.11k %10 · "
 "802.11v %11 · 802.11r %12 · %13"
 
-#: src/mainwindow.cpp:1874
+#: src/mainwindow.cpp:1875
 #, kde-format
 msgid "not in last scan"
 msgstr "niet in laatste scan"
 
-#: src/mainwindow.cpp:1898
+#: src/mainwindow.cpp:1899
 #, kde-format
 msgctxt "@item suffix"
 msgid " (after disconnect)"
 msgstr " (na verbreking)"
 
-#: src/mainwindow.cpp:1899 src/mainwindow.cpp:1900 src/speedtestview.cpp:709
+#: src/mainwindow.cpp:1900 src/mainwindow.cpp:1901 src/speedtestview.cpp:709
 #: src/speedtestview.cpp:710
 #, kde-format
 msgctxt "@item milliseconds"
 msgid "%1 ms"
 msgstr "%1 ms"
 
-#: src/mainwindow.cpp:1917
+#: src/mainwindow.cpp:1918
 #, kde-format
 msgid "algorithm: %1"
 msgstr "algoritme: %1"
 
-#: src/mainwindow.cpp:1920
+#: src/mainwindow.cpp:1921
 #, kde-format
 msgid "frequency %1 MHz"
 msgstr "frequentie %1 MHz"
 
-#: src/mainwindow.cpp:1920
+#: src/mainwindow.cpp:1921
 #, kde-format
 msgid "status %1"
 msgstr "status %1"
 
-#: src/mainwindow.cpp:1923
+#: src/mainwindow.cpp:1924
 #, kde-format
 msgid "reason %1"
 msgstr "reden %1"
 
-#: src/mainwindow.cpp:1926
+#: src/mainwindow.cpp:1927
 #, kde-format
 msgid "initiated by AP"
 msgstr "gestart door AP"
 
-#: src/mainwindow.cpp:1929
+#: src/mainwindow.cpp:1930
 #, kde-format
 msgid "timed out"
 msgstr "verlopen"
 
-#: src/mainwindow.cpp:1993
+#: src/mainwindow.cpp:1994
 #, kde-format
 msgid "Nothing to report yet"
 msgstr "Nog niets te melden"
 
-#: src/mainwindow.cpp:1993
+#: src/mainwindow.cpp:1994
 #, kde-format
 msgid "Scan, take measurements or walk around to collect roaming data."
 msgstr "Scan, doe metingen of loop rond om roaminggegevens te verzamelen."
 
-#: src/mainwindow.cpp:2005
+#: src/mainwindow.cpp:2006
 #, kde-format
 msgid "Load a floor plan and take measurements before exporting a heatmap."
 msgstr ""
 "Laad een plattegrond en doe metingen voordat je een heatmap exporteert."
 
-#: src/mainwindow.cpp:2008
+#: src/mainwindow.cpp:2009
 #, kde-format
 msgctxt "@title:window"
 msgid "Export Heatmap"
 msgstr "Heatmap exporteren"
 
-#: src/mainwindow.cpp:2008
+#: src/mainwindow.cpp:2009
 #, kde-format
 msgid "PNG Image (*.png)"
 msgstr "PNG-afbeelding (*.png)"
 
-#: src/mainwindow.cpp:2042
+#: src/mainwindow.cpp:2043
 #, kde-format
 msgid "Could not write %1."
 msgstr "Kan %1 niet schrijven."
 
-#: src/mainwindow.cpp:2048 src/mainwindow.cpp:2075 src/mainwindow.cpp:2088
+#: src/mainwindow.cpp:2049 src/mainwindow.cpp:2076 src/mainwindow.cpp:2089
 #, kde-format
 msgid "CSV File (*.csv)"
 msgstr "CSV-bestand (*.csv)"
 
-#: src/mainwindow.cpp:2048
+#: src/mainwindow.cpp:2049
 #, kde-format
 msgctxt "@title:window"
 msgid "Export Measurements"
 msgstr "Metingen exporteren"
 
-#: src/mainwindow.cpp:2075
+#: src/mainwindow.cpp:2076
 #, kde-format
 msgctxt "@title:window"
 msgid "Export Speed Test History"
 msgstr "Snelheidstesthistorie exporteren"
 
-#: src/mainwindow.cpp:2088
+#: src/mainwindow.cpp:2089
 #, kde-format
 msgctxt "@title:window"
 msgid "Export Roaming Log"
@@ -2550,7 +2552,8 @@ msgctxt "@item 802.11r"
 msgid "Over the air"
 msgstr "Via de lucht"
 
-#: src/networkmodel.cpp:165 src/spectrumview.cpp:35 src/sweepview.cpp:410
+#: src/networkmodel.cpp:165 src/spectrumview.cpp:35 src/sweepview.cpp:776
+#: src/utilizationgraph.cpp:74
 #, kde-format
 msgctxt "@item percentage"
 msgid "%1%"
@@ -2811,6 +2814,175 @@ msgctxt "@label axis"
 msgid "now"
 msgstr "nu"
 
+#: src/signalshapes.cpp:46
+#, kde-format
+msgctxt "@item signal shape"
+msgid "Wi-Fi, 802.11b"
+msgstr "Wifi, 802.11b"
+
+#: src/signalshapes.cpp:47
+#, kde-format
+msgid ""
+"A round hill of 22 MHz. Old and slow devices send like this, and many access "
+"points still send their beacons this way. Switching off the 802.11b rates on "
+"the access point frees air time."
+msgstr ""
+"Een ronde heuvel van 22 MHz. Oude en trage apparaten zenden zo, en veel "
+"access points versturen hun beacons nog op deze manier. Zet je de 802.11b-"
+"snelheden op het access point uit, dan komt er zendtijd vrij."
+
+#: src/signalshapes.cpp:54
+#, kde-format
+msgctxt "@item signal shape"
+msgid "Wi-Fi, 20 MHz"
+msgstr "Wifi, 20 MHz"
+
+#: src/signalshapes.cpp:55
+#, kde-format
+msgid ""
+"A flat top with steep sides, about 17 MHz wide: every Wi-Fi generation after "
+"802.11b. Put it on a channel with a network and see whether the network "
+"explains the signal."
+msgstr ""
+"Een platte top met steile zijkanten, ongeveer 17 MHz breed: elke "
+"wifigeneratie na 802.11b. Zet hem op een kanaal met een netwerk en kijk of "
+"het netwerk het signaal verklaart."
+
+#: src/signalshapes.cpp:62
+#, kde-format
+msgctxt "@item signal shape"
+msgid "Wi-Fi, 40 MHz"
+msgstr "Wifi, 40 MHz"
+
+#: src/signalshapes.cpp:63
+#, kde-format
+msgid ""
+"Two channels together, a flat top of about 36 MHz. In 2.4 GHz that is nearly "
+"half of the band: set the access point to 20 MHz there."
+msgstr ""
+"Twee kanalen samen, een platte top van ongeveer 36 MHz. In 2,4 GHz is dat "
+"bijna de halve band: zet het access point daar op 20 MHz."
+
+#: src/signalshapes.cpp:70
+#, kde-format
+msgctxt "@item signal shape"
+msgid "Wi-Fi, 80 MHz"
+msgstr "Wifi, 80 MHz"
+
+#: src/signalshapes.cpp:71
+#, kde-format
+msgid ""
+"Four channels together, a flat top of about 76 MHz. Fast, but where many "
+"access points are close together, narrower channels leave more room."
+msgstr ""
+"Vier kanalen samen, een platte top van ongeveer 76 MHz. Snel, maar waar veel "
+"access points dicht bij elkaar hangen, laten smallere kanalen meer ruimte "
+"over."
+
+#: src/signalshapes.cpp:82
+#, kde-format
+msgctxt "@item signal shape"
+msgid "Bluetooth"
+msgstr "Bluetooth"
+
+#: src/signalshapes.cpp:83
+#, kde-format
+msgid ""
+"Narrow peaks that jump over the whole band, 1600 times per second: loose "
+"dots in the lower graph. Bluetooth avoids busy channels itself and rarely "
+"causes trouble, unless there are many devices close by."
+msgstr ""
+"Smalle pieken die over de hele band springen, 1600 keer per seconde: losse "
+"stippen in de onderste grafiek. Bluetooth ontwijkt drukke kanalen zelf en "
+"geeft zelden problemen, behalve met veel apparaten dichtbij."
+
+#: src/signalshapes.cpp:90
+#, kde-format
+msgctxt "@item signal shape"
+msgid "Bluetooth LE beacons"
+msgstr "Bluetooth LE-bakens"
+
+#: src/signalshapes.cpp:91
+#, kde-format
+msgid ""
+"Three fixed peaks, at 2402, 2426 and 2480 MHz: phones, watches, tags and "
+"sensors that make themselves known. They lie outside channels 1, 6 and 11 "
+"for the most part and do no harm."
+msgstr ""
+"Drie vaste pieken, op 2402, 2426 en 2480 MHz: telefoons, horloges, tags en "
+"sensoren die zich bekendmaken. Ze liggen grotendeels buiten de kanalen 1, 6 "
+"en 11 en kunnen geen kwaad."
+
+#: src/signalshapes.cpp:99
+#, kde-format
+msgctxt "@item signal shape"
+msgid "Zigbee or Thread"
+msgstr "Zigbee of Thread"
+
+#: src/signalshapes.cpp:100
+#, kde-format
+msgid ""
+"A narrow hill of 2 MHz on one channel: smart lamps, sensors and thermostats. "
+"Short messages, so seldom a problem for Wi-Fi; the other way round, Wi-Fi "
+"does disturb Zigbee. Choose the Zigbee channels as axis to see which channel "
+"it is."
+msgstr ""
+"Een smalle heuvel van 2 MHz op één kanaal: slimme lampen, sensoren en "
+"thermostaten. Korte berichten, dus zelden een probleem voor wifi; andersom "
+"stoort wifi Zigbee wel. Kies de Zigbee-kanalen als as om te zien welk kanaal "
+"het is."
+
+#: src/signalshapes.cpp:107
+#, kde-format
+msgctxt "@item signal shape"
+msgid "Microwave oven"
+msgstr "Magnetron"
+
+#: src/signalshapes.cpp:108
+#, kde-format
+msgid ""
+"A broad, ragged hill around 2450 to 2470 MHz, only while the oven is on, "
+"usually for a few minutes. It disturbs the higher channels most: use channel "
+"1 near a kitchen, or 5 GHz."
+msgstr ""
+"Een brede, rafelige heuvel rond 2450 tot 2470 MHz, alleen zolang de "
+"magnetron aan staat, meestal een paar minuten. Hij stoort de hogere kanalen "
+"het meest: gebruik kanaal 1 in de buurt van een keuken, of 5 GHz."
+
+#: src/signalshapes.cpp:116
+#, kde-format
+msgctxt "@item signal shape"
+msgid "Analogue camera or video sender"
+msgstr "Analoge camera of videozender"
+
+#: src/signalshapes.cpp:117
+#, kde-format
+msgid ""
+"A high peak with lower ones about 6 MHz beside it, always on. It fills its "
+"part of the band completely, so Wi-Fi hardly gets a turn there. Replace the "
+"device or choose a channel far away from it."
+msgstr ""
+"Een hoge piek met lagere pieken ongeveer 6 MHz ernaast, altijd aan. Hij vult "
+"zijn deel van de band helemaal, zodat wifi daar nauwelijks aan de beurt "
+"komt. Vervang het apparaat of kies een kanaal ver ervandaan."
+
+#: src/signalshapes.cpp:125
+#, kde-format
+msgctxt "@item signal shape"
+msgid "Continuous carrier"
+msgstr "Constante draaggolf"
+
+#: src/signalshapes.cpp:126
+#, kde-format
+msgid ""
+"One narrow peak that never stops: a straight vertical line in the lower "
+"graph. Often a defective device or a simple sender, such as an old baby "
+"monitor. Even a weak one can keep access points from sending."
+msgstr ""
+"Eén smalle piek die nooit stopt: een rechte verticale lijn in de onderste "
+"grafiek. Vaak een defect apparaat of een eenvoudige zender, zoals een oude "
+"babyfoon. Zelfs een zwakke kan access points ervan weerhouden te zenden."
+
 #: src/spectrumview.cpp:47
 #, kde-format
 msgctxt "@info:accessible"
@@ -2983,13 +3155,13 @@ msgctxt "@title:column"
 msgid "Noise Floor"
 msgstr "Ruisvloer"
 
-#: src/spectrumview.cpp:378 src/sweepview.cpp:339
+#: src/spectrumview.cpp:378 src/sweepview.cpp:89
 #, kde-format
 msgctxt "@title:column"
 msgid "Networks"
 msgstr "Netwerken"
 
-#: src/spectrumview.cpp:379 src/sweepview.cpp:340
+#: src/spectrumview.cpp:379 src/sweepview.cpp:90
 #, kde-format
 msgctxt "@title:column"
 msgid "Remarks"
@@ -3484,109 +3656,472 @@ msgstr "Deze survey is opgeslagen met een nieuwere versie van SignalSquirrel."
 msgid "The floor plan in this survey is too large (%1 × %2 pixels)."
 msgstr "De plattegrond in deze survey is te groot (%1 × %2 pixels)."
 
-#: src/sweepview.cpp:43
+#: src/sweepgraph.cpp:60
 #, kde-format
 msgctxt "@info:accessible"
 msgid "Spectrum"
 msgstr "Spectrum"
 
-#: src/sweepview.cpp:260
+#: src/sweepgraph.cpp:525
 #, kde-format
-msgctxt "@label legend"
-msgid "Current"
-msgstr "Huidig"
+msgctxt "@label name of the example, frequency"
+msgid "%1, %2 MHz"
+msgstr "%1, %2 MHz"
 
-#: src/sweepview.cpp:261
+#: src/sweepgraph.cpp:560
 #, kde-format
-msgctxt "@label legend"
-msgid "Average"
-msgstr "Gemiddeld"
+msgctxt "@label period, from and to"
+msgid "Looking back: %1 to %2"
+msgstr "Terugkijken: %1 tot %2"
 
-#: src/sweepview.cpp:262
+#: src/sweepgraph.cpp:633
 #, kde-format
-msgctxt "@label legend"
-msgid "Maximum"
-msgstr "Maximum"
+msgctxt "@title of the vertical axis"
+msgid "Signal (dBm)"
+msgstr "Signaal (dBm)"
 
-#: src/sweepview.cpp:278
+#: src/sweepgraph.cpp:642
 #, kde-format
-msgctxt "@label above the lower part of the graph"
-msgid "Over time, newest on top"
-msgstr "In de tijd, nieuwste bovenaan"
+msgctxt "@title of the vertical axis"
+msgid "Time"
+msgstr "Tijd"
 
-#: src/sweepview.cpp:310
+#: src/sweepgraph.cpp:678 src/utilizationgraph.cpp:121
 #, kde-format
 msgctxt "@info:tooltip frequency"
 msgid "<b>%1 MHz</b>"
 msgstr "<b>%1 MHz</b>"
 
-#: src/sweepview.cpp:311
-#, kde-format
-msgctxt "@info:tooltip"
-msgid "Current: %1"
-msgstr "Huidig: %1"
-
-#: src/sweepview.cpp:312
+#: src/sweepgraph.cpp:681
 #, kde-format
 msgctxt "@info:tooltip"
 msgid "Average: %1"
 msgstr "Gemiddeld: %1"
 
-#: src/sweepview.cpp:313
+#: src/sweepgraph.cpp:681
+#, kde-format
+msgctxt "@info:tooltip"
+msgid "Current: %1"
+msgstr "Huidig: %1"
+
+#: src/sweepgraph.cpp:682
 #, kde-format
 msgctxt "@info:tooltip"
 msgid "Maximum: %1"
 msgstr "Maximum: %1"
 
-#: src/sweepview.cpp:314
+#: src/sweepgraph.cpp:683 src/utilizationgraph.cpp:123
 #, kde-format
-msgctxt "@info:tooltip percentage of the time"
-msgid "In use: %1%"
-msgstr "In gebruik: %1%"
+msgctxt "@info:tooltip percentage of the time, signal"
+msgid "%1% of the time at %2 dBm or more"
+msgstr "%1% van de tijd op %2 dBm of sterker"
 
-#: src/sweepview.cpp:331
+#: src/sweepnavigator.cpp:24
+#, kde-format
+msgctxt "@info:accessible"
+msgid "Look back in time"
+msgstr "Terugkijken in de tijd"
+
+#: src/sweepnavigator.cpp:26
+#, kde-format
+msgid ""
+"Everything measured in the last hour, the newest on top. Click or drag to "
+"look back; measuring goes on. With the keyboard: the arrow keys, Page Up and "
+"Page Down, and Home for the present."
+msgstr ""
+"Alles wat in het laatste uur is gemeten, het nieuwste bovenaan. Klik of "
+"sleep om terug te kijken; het meten gaat door. Met het toetsenbord: de "
+"pijltjestoetsen, Page Up en Page Down, en Home voor het heden."
+
+#: src/sweepview.cpp:81
 #, kde-format
 msgctxt "@info:accessible"
 msgid "Spectrum per channel, as a table"
 msgstr "Spectrum per kanaal, als tabel"
 
-#: src/sweepview.cpp:336
+#: src/sweepview.cpp:86
 #, kde-format
 msgctxt "@title:column signal"
 msgid "Average"
 msgstr "Gemiddeld"
 
-#: src/sweepview.cpp:337
+#: src/sweepview.cpp:87
 #, kde-format
 msgctxt "@title:column signal"
 msgid "Maximum"
 msgstr "Maximum"
 
-#: src/sweepview.cpp:338
+#: src/sweepview.cpp:88
 #, kde-format
 msgctxt "@title:column part of the time"
 msgid "In Use"
 msgstr "In gebruik"
 
-#: src/sweepview.cpp:412
+#: src/sweepview.cpp:94
+#, kde-format
+msgctxt "@title:tab part of the time that a frequency is in use"
+msgid "Utilization"
+msgstr "Bezetting"
+
+#: src/sweepview.cpp:96
+#, kde-format
+msgctxt "@title:tab examples of what signals look like"
+msgid "Signal Shapes"
+msgstr "Signaalvormen"
+
+#: src/sweepview.cpp:123
+#, kde-format
+msgctxt "@option:check line in the graph"
+msgid "Current"
+msgstr "Huidig"
+
+#: src/sweepview.cpp:124
+#, kde-format
+msgid "The strength in the last measurement of the period shown."
+msgstr "De sterkte in de laatste meting van het getoonde tijdvak."
+
+#: src/sweepview.cpp:125
+#, kde-format
+msgctxt "@option:check line in the graph"
+msgid "Average"
+msgstr "Gemiddeld"
+
+#: src/sweepview.cpp:125
+#, kde-format
+msgid "The average strength in the period shown."
+msgstr "De gemiddelde sterkte in het getoonde tijdvak."
+
+#: src/sweepview.cpp:126
+#, kde-format
+msgctxt "@option:check line in the graph"
+msgid "Maximum"
+msgstr "Maximum"
+
+#: src/sweepview.cpp:126
+#, kde-format
+msgid "The highest strength in the period shown."
+msgstr "De hoogste sterkte in het getoonde tijdvak."
+
+#: src/sweepview.cpp:129
+#, kde-format
+msgctxt "@option:check colours in the graph"
+msgid "Density"
+msgstr "Dichtheid"
+
+#: src/sweepview.cpp:130
+#, kde-format
+msgid ""
+"How much of the time a signal was at least this strong, in the period shown: "
+"from dark blue (rarely) by way of green and yellow to red (half of the time "
+"or more)."
+msgstr ""
+"Hoeveel van de tijd een signaal minstens zo sterk was, in het getoonde "
+"tijdvak: van donkerblauw (zelden) via groen en geel tot rood (de helft van "
+"de tijd of meer)."
+
+#: src/sweepview.cpp:173
+#, kde-format
+msgctxt "@label:listbox what the horizontal axis shows"
+msgid "Axis:"
+msgstr "As:"
+
+#: src/sweepview.cpp:187
+#, kde-format
+msgid "How long a period the graphs and the table show."
+msgstr "Hoe lang het tijdvak is dat de grafieken en de tabel tonen."
+
+#: src/sweepview.cpp:188
+#, kde-format
+msgctxt "@item:inlistbox period"
+msgid "30 seconds"
+msgstr "30 seconden"
+
+#: src/sweepview.cpp:190
+#, kde-format
+msgctxt "@item:inlistbox period"
+msgid "%1 minute"
+msgid_plural "%1 minutes"
+msgstr[0] "%1 minuut"
+msgstr[1] "%1 minuten"
+
+#: src/sweepview.cpp:198
+#, kde-format
+msgctxt "@label:listbox"
+msgid "Period:"
+msgstr "Tijdvak:"
+
+#: src/sweepview.cpp:205
+#, kde-format
+msgctxt "@action:button back to the present"
+msgid "Live"
+msgstr "Live"
+
+#: src/sweepview.cpp:206
+#, kde-format
+msgid "Back to the newest measurements."
+msgstr "Terug naar de nieuwste metingen."
+
+#: src/sweepview.cpp:222
+#, kde-format
+msgctxt "@info:accessible"
+msgid "Examples of signals"
+msgstr "Voorbeelden van signalen"
+
+#: src/sweepview.cpp:240
+#, kde-format
+msgctxt "@action:button"
+msgid "New Shape…"
+msgstr "Nieuwe vorm…"
+
+#: src/sweepview.cpp:242
+#, kde-format
+msgid ""
+"Make an example of your own from a part of the graph, for instance of a "
+"device you want to recognise elsewhere."
+msgstr "Maak een eigen voorbeeld van een deel van de grafiek, bijvoorbeeld van een apparaat dat je ergens anders wilt herkennen."
+
+#: src/sweepview.cpp:243
+#, kde-format
+msgctxt "@action:button"
+msgid "Delete"
+msgstr "Verwijderen"
+
+#: src/sweepview.cpp:281
+#, kde-format
+msgctxt "@item:valuesuffix signal"
+msgid " dBm"
+msgstr " dBm"
+
+#: src/sweepview.cpp:282
+#, kde-format
+msgid ""
+"A frequency counts as in use while its signal is at least this strong. Also "
+"for the column In Use in the table."
+msgstr ""
+"Een frequentie telt als in gebruik zolang het signaal minstens zo sterk is. "
+"Geldt ook voor de kolom In gebruik in de tabel."
+
+#: src/sweepview.cpp:283
+#, kde-format
+msgctxt "@label:spinbox"
+msgid "In use from:"
+msgstr "In gebruik vanaf:"
+
+#: src/sweepview.cpp:317
+#, kde-format
+msgctxt "@item no example in the graph"
+msgid "None"
+msgstr "Geen"
+
+#: src/sweepview.cpp:347
+#, kde-format
+msgid ""
+"What is sending here? Choose an example and compare it with the graph. These "
+"are examples: SignalSquirrel does not decide for you what a signal is."
+msgstr ""
+"Wat zendt hier? Kies een voorbeeld en vergelijk het met de grafiek. Het zijn "
+"voorbeelden: SignalSquirrel beslist niet voor je wat een signaal is."
+
+#: src/sweepview.cpp:351
+#, kde-format
+msgid "Drag it up or down in the graph, or use the arrow keys there."
+msgstr ""
+"Sleep het in de grafiek omhoog of omlaag, of gebruik daar de pijltjestoetsen."
+
+#: src/sweepview.cpp:352
+#, kde-format
+msgid "Drag it over a signal in the graph, or use the arrow keys there."
+msgstr ""
+"Sleep het in de grafiek over een signaal, of gebruik daar de pijltjestoetsen."
+
+#: src/sweepview.cpp:360
+#, kde-format
+msgctxt "@item:inlistbox horizontal axis"
+msgid "Frequency (MHz)"
+msgstr "Frequentie (MHz)"
+
+#: src/sweepview.cpp:361
+#, kde-format
+msgctxt "@item:inlistbox horizontal axis"
+msgid "Wi-Fi channels"
+msgstr "Wifikanalen"
+
+#: src/sweepview.cpp:363
+#, kde-format
+msgctxt "@item:inlistbox horizontal axis"
+msgid "Zigbee channels"
+msgstr "Zigbee-kanalen"
+
+#: src/sweepview.cpp:406
+#, kde-format
+msgid "The signal shapes cannot be saved: %1"
+msgstr "De signaalvormen kunnen niet worden opgeslagen: %1"
+
+#: src/sweepview.cpp:415
+#, kde-format
+msgid ""
+"Drag over the signal in the graph, or fill in the frequencies. Choose the "
+"period in which it shows best."
+msgstr "Sleep in de grafiek over het signaal of vul de frequenties in. Kies het tijdvak waarin het het best te zien is."
+
+#: src/sweepview.cpp:422
+#, kde-format
+msgctxt "@label:textbox"
+msgid "Name:"
+msgstr "Naam:"
+
+#: src/sweepview.cpp:427
+#, kde-format
+msgctxt "@item:valuesuffix frequency"
+msgid " MHz"
+msgstr " MHz"
+
+#: src/sweepview.cpp:442
+#, kde-format
+msgctxt "@label:spinbox highest frequency"
+msgid "to"
+msgstr "tot"
+
+#: src/sweepview.cpp:448
+#, kde-format
+msgctxt "@label:spinbox lowest frequency"
+msgid "From:"
+msgstr "Van:"
+
+#: src/sweepview.cpp:453
+#, kde-format
+msgctxt "@item:inlistbox line in the graph"
+msgid "Maximum"
+msgstr "Maximum"
+
+#: src/sweepview.cpp:454
+#, kde-format
+msgctxt "@item:inlistbox line in the graph"
+msgid "Average"
+msgstr "Gemiddeld"
+
+#: src/sweepview.cpp:455
+#, kde-format
+msgctxt "@item:inlistbox line in the graph"
+msgid "Current"
+msgstr "Huidig"
+
+#: src/sweepview.cpp:456
+#, kde-format
+msgctxt "@label:listbox which line becomes the shape"
+msgid "Line:"
+msgstr "Lijn:"
+
+#: src/sweepview.cpp:460
+#, kde-format
+msgctxt "@label:textbox"
+msgid "Note:"
+msgstr "Notitie:"
+
+#: src/sweepview.cpp:477
+#, kde-format
+msgctxt "@action:button"
+msgid "Save"
+msgstr "Opslaan"
+
+#: src/sweepview.cpp:479
+#, kde-format
+msgctxt "@action:button"
+msgid "Cancel"
+msgstr "Annuleren"
+
+#: src/sweepview.cpp:504
+#, kde-format
+msgid "No signal stands out there. Choose a wider range or another period."
+msgstr "Daar steekt geen signaal bovenuit. Kies een breder bereik of een ander tijdvak."
+
+#: src/sweepview.cpp:509
+#, kde-format
+msgid "There are %1 shapes of your own. Delete one first."
+msgstr "Er zijn al %1 eigen vormen. Verwijder er eerst een."
+
+#: src/sweepview.cpp:563
+#, kde-format
+msgid "Delete the signal shape \"%1\"?"
+msgstr "Signaalvorm \"%1\" verwijderen?"
+
+#: src/sweepview.cpp:564
+#, kde-format
+msgctxt "@title:window"
+msgid "Delete Signal Shape"
+msgstr "Signaalvorm verwijderen"
+
+#: src/sweepview.cpp:591
+#, kde-format
+msgctxt "@info:placeholder"
+msgid "Name, BSSID or channel"
+msgstr "Naam, BSSID of kanaal"
+
+#: src/sweepview.cpp:593
+#, kde-format
+msgctxt "@label:textbox"
+msgid "Search:"
+msgstr "Zoeken:"
+
+#: src/sweepview.cpp:599
+#, kde-format
+msgctxt "@action:button choose networks"
+msgid "All"
+msgstr "Alle"
+
+#: src/sweepview.cpp:599
+#, kde-format
+msgctxt "@action:button choose networks"
+msgid "None"
+msgstr "Geen"
+
+#: src/sweepview.cpp:600
+#, kde-format
+msgid "Draw every network in the list, and new ones too."
+msgstr "Teken elk netwerk in de lijst, en ook nieuwe."
+
+#: src/sweepview.cpp:600
+#, kde-format
+msgid "Draw none of the networks in the list."
+msgstr "Teken geen van de netwerken in de lijst."
+
+#: src/sweepview.cpp:608
+#, kde-format
+msgctxt "@info:accessible"
+msgid "Networks to draw in the graph"
+msgstr "Netwerken om in de grafiek te tekenen"
+
+#: src/sweepview.cpp:613
+#, kde-format
+msgctxt "@title:column"
+msgid "Network"
+msgstr "Netwerk"
+
+#: src/sweepview.cpp:694
+#, kde-format
+msgctxt "@item network without a name"
+msgid "(hidden)"
+msgstr "(verborgen)"
+
+#: src/sweepview.cpp:778
 #, kde-format
 msgctxt "@info remark on a channel"
 msgid "Signals without a network in sight: possible interference."
 msgstr "Signalen zonder dat er een netwerk te zien is: mogelijk storing."
 
-#: src/sweepview.cpp:421
+#: src/sweepview.cpp:787
 #, kde-format
 msgctxt "@info:accessible channel, percentage of the time, signal"
 msgid "Channel %1: in use %2% of the time, at most %3 dBm."
 msgstr "Kanaal %1: %2% van de tijd in gebruik, hoogstens %3 dBm."
 
-#: src/sweepview.cpp:439
+#: src/sweepview.cpp:805
 #, kde-format
 msgctxt "@info:accessible"
 msgid "No signals in this band."
 msgstr "Geen signalen in deze band."
 
-#: src/sweepview.cpp:439
+#: src/sweepview.cpp:805
 #, kde-format
 msgctxt "@info:accessible"
 msgid "Nothing measured yet."
@@ -3679,6 +4214,12 @@ msgstr "BSSID: %1<br/>Kanaal: %2<br/>Signaal: %3 dBm<br/>%4 s geleden"
 msgctxt "@info:tooltip"
 msgid "Your current connection"
 msgstr "Je huidige verbinding"
+
+#: src/utilizationgraph.cpp:22
+#, kde-format
+msgctxt "@info:accessible"
+msgid "Utilization per frequency"
+msgstr "Bezetting per frequentie"
 
 #: src/wifitypes.cpp:69
 #, kde-format

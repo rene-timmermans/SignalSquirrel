@@ -3,6 +3,17 @@
 Nieuwe functies en verbeteringen per versie. Installatiepakketten staan bij de
 [releases](https://github.com/rene-timmermans/SignalSquirrel/releases).
 
+## [1.4.0](https://github.com/rene-timmermans/SignalSquirrel/releases/tag/v1.4.0) (28 december 2026)
+
+Het live spectrum van een Wi-Spy laat nu zien wat er echt in de lucht gebeurt, op dit moment en in het afgelopen uur.
+
+- **Dichtheid.** Kleuren tonen hoeveel van de tijd een signaal aanwezig is, van donkerblauw (zelden) tot rood (de helft van de tijd of meer). **Huidig**, **Gemiddeld**, **Maximum** en **Dichtheid** zet je los van elkaar aan en uit.
+- **Terugkijken.** Een strook naast de grafiek toont alles van het laatste uur. Sleep erin om een eerder moment te bekijken terwijl het meten doorgaat, en kies een **Tijdvak** van 30 seconden tot een uur.
+- **Bezetting.** Een nieuw tabblad toont per frequentie hoeveel van de tijd die in gebruik is, vanaf een drempel die je zelf instelt.
+- **Signaalvormen.** Vergelijk een signaal met voorbeelden van bekende zenders, zoals Bluetooth, Zigbee en een magnetron, of maak met **Nieuwe vorm** een eigen voorbeeld van een deel van de grafiek.
+- **Netwerken kiezen.** Vink aan welke netwerken in de grafiek komen. Onder de grafiek staan naar keuze frequenties, wifikanalen of Zigbee-kanalen.
+- **Getest met een echte Wi-Spy.** Het live spectrum werkt met een Wi-Spy DBx3, in 2,4 en 5 GHz.
+
 ## [1.3.0](https://github.com/rene-timmermans/SignalSquirrel/releases/tag/v1.3.0) (23 december 2026)
 
 Plattegronden laad je nu rechtstreeks uit een pdf-bestand, en de nieuwe pagina Spectrum laat zien hoe druk het echt is in de lucht.

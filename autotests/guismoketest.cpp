@@ -23,6 +23,7 @@
 #include "spectrumview.h"
 #include "speedtestview.h"
 #include "survey.h"
+#include "sweepnavigator.h"
 #include "sweepview.h"
 #include "testhttpserver.h"
 #include "timegraph.h"
@@ -52,8 +53,10 @@
 #include <QCheckBox>
 #include <QComboBox>
 #include <QDateTime>
+#include <QDialogButtonBox>
 #include <QDir>
 #include <QDockWidget>
+#include <QDoubleSpinBox>
 #include <QElapsedTimer>
 #include <QFile>
 #include <QFileDialog>
@@ -67,6 +70,7 @@
 #include <QLineEdit>
 #include <QLineF>
 #include <QListWidget>
+#include <QMouseEvent>
 #include <QPainter>
 #include <QPdfWriter>
 #include <QPersistentModelIndex>
@@ -77,6 +81,7 @@
 #include <QScopeGuard>
 #include <QScrollBar>
 #include <QSignalSpy>
+#include <QSpinBox>
 #include <QSplitter>
 #include <QStandardPaths>
 #include <QStatusBar>
@@ -281,6 +286,7 @@ private Q_SLOTS:
         logo.fill(Qt::darkMagenta);
         about.setProgramLogo(QIcon(logo));
         KAboutData::setApplicationData(about);
+        QFile::remove(QStandardPaths::writableLocation(QStandardPaths::AppDataLocation) + QStringLiteral("/signal-shapes.json"));
         // The example of a first start is tested on its own, in firstStartOpensTheExample().
         KSharedConfig::openConfig()->group(QStringLiteral("General")).writeEntry("ExampleShown", true);
         writeConfigNow(*KSharedConfig::openConfig());
@@ -1530,6 +1536,361 @@ private Q_SLOTS:
         QCOMPARE(int(m_analyzer.state->open), 0);
         m_analyzer.devices.clear();
         discard(window);
+    }
+
+    void analyzerGraphLayersAndAxes()
+    {
+        const auto key = QStringLiteral("Spectrum");
+        KSharedConfig::openConfig()->deleteGroup(key);
+        const qint64 start = QDateTime(QDate(2026, 12, 28), QTime(8, 30, 0)).toMSecsSinceEpoch();
+        const auto labels = [](const QList<SweepGraph::Tick> &ticks) {
+            QStringList result;
+            for (const auto &t : ticks) {
+                result << t.label;
+            }
+            return result;
+        };
+        const auto button = [](SweepView &view, const char *name) {
+            return view.findChild<QToolButton *>(QLatin1StringView(name));
+        };
+        {
+            SweepView view;
+            view.resize(900, 700);
+            auto *graph = view.graph();
+            auto *axis = view.findChild<QComboBox *>(QStringLiteral("sweepAxis"));
+            QVERIFY(axis);
+            QCOMPARE(graph->layers(), SweepGraph::Layers(SweepGraph::Current | SweepGraph::Density));
+
+            // A signal of -50 dBm in half of the sweeps, one every 200 ms.
+            Sweep s{2400000, 1000000, QList<float>(95, -104)};
+            for (int i = 0; i < 100; ++i) {
+                std::fill(s.dbm.begin() + 36, s.dbm.begin() + 45, i % 2 ? -104.0f : -49.5f);
+                graph->add(s, start + i * 200);
+            }
+            // 08:30:19.8 is on top, two minutes fit in the picture.
+            QCOMPARE(labels(graph->timeTicks(4)),
+                     QStringList({QStringLiteral("08:30:00"), QStringLiteral("08:29:30"), QStringLiteral("08:29:00"), QStringLiteral("08:28:30")}));
+            QCOMPARE(graph->timeTicks(4).first().position, double(start));
+
+            // Half of the time there: red from the signal down, and only when asked for.
+            const auto coloured = [&] {
+                const QImage image = view.grab().toImage();
+                int count = 0;
+                for (int y = 0; y < image.height(); ++y) {
+                    for (int x = 0; x < image.width(); ++x) {
+                        count += image.pixelColor(x, y) == SweepGraph::densityColor(50) ? 1 : 0;
+                    }
+                }
+                return count;
+            };
+            QVERIFY(coloured() > 100);
+            button(view, "sweepDensity")->click();
+            QCOMPARE(graph->layers(), SweepGraph::Layers(SweepGraph::Current));
+            QVERIFY(coloured() < 20);
+            button(view, "sweepMaximum")->click();
+            QVERIFY(graph->layers().testFlag(SweepGraph::Maximum));
+
+            QCOMPARE(labels(graph->frequencyTicks(12)).first(), QStringLiteral("2410"));
+            QCOMPARE(labels(graph->frequencyTicks(30)).first(), QStringLiteral("2405"));
+            axis->setCurrentIndex(1);
+            Q_EMIT axis->activated(1);
+            QCOMPARE(labels(graph->frequencyTicks(12)).last(), QStringLiteral("14"));
+            axis->setCurrentIndex(2);
+            Q_EMIT axis->activated(2);
+            QCOMPARE(labels(graph->frequencyTicks(12)).size(), 16);
+            QCOMPARE(graph->frequencyTicks(12).last().position, 2480.0); // channel 26
+            // No Zigbee in 5 GHz: the frequency, until 2.4 GHz is back.
+            view.setBand(Band::Band5);
+            QCOMPARE(axis->count(), 2);
+            QCOMPARE(axis->currentIndex(), 0);
+            QCOMPARE(labels(graph->frequencyTicks(12)).first(), QStringLiteral("5200"));
+            view.setBand(Band::Band24);
+            QCOMPARE(axis->currentIndex(), 2);
+            QVERIFY(graph->timeTicks(4).isEmpty());
+        }
+        // The choices are remembered.
+        SweepView again;
+        QCOMPARE(again.graph()->layers(), SweepGraph::Layers(SweepGraph::Current | SweepGraph::Maximum));
+        QCOMPARE(again.graph()->axis(), SweepGraph::Axis::ZigbeeChannels);
+        KSharedConfig::openConfig()->deleteGroup(key);
+    }
+
+    void analyzerLooksBackInTime()
+    {
+        const auto key = QStringLiteral("Spectrum");
+        KSharedConfig::openConfig()->deleteGroup(key);
+        SweepView view;
+        view.resize(1000, 800);
+        view.show();
+        QVERIFY(QTest::qWaitForWindowExposed(&view));
+        auto *graph = view.graph();
+        auto *navigator = view.findChild<SweepNavigator *>();
+        auto *live = view.findChild<QToolButton *>(QStringLiteral("sweepLive"));
+        auto *span = view.findChild<QComboBox *>(QStringLiteral("sweepSpan"));
+        auto *table = view.findChild<QTreeWidget *>(QStringLiteral("sweepTable"));
+        QVERIFY(navigator && live && span && table);
+        QCOMPARE(graph->span(), 120000);
+        QTest::keyClick(navigator, Qt::Key_Down); // nothing measured yet
+        QVERIFY(graph->isLive());
+
+        // Ten minutes, a sweep per second; only in the third a strong signal.
+        const qint64 start = 1000000000;
+        Sweep s{2400000, 1000000, QList<float>(95, -104)};
+        for (int i = 1; i <= 600; ++i) {
+            s.dbm[37] = i > 120 && i <= 180 ? -40.0f : -104.0f;
+            graph->add(s, start + i * 1000);
+        }
+        QCOMPARE(navigator->range(), 600000);
+        QVERIFY(graph->isLive() && !live->isEnabled());
+        QCOMPARE(graph->history().sweeps().size(), 120);
+        QCOMPARE(graph->history().maximum().at(37), -104.0f);
+
+        // Looking back: everything follows, and new measurements do not move it.
+        graph->setEnd(start + 180000);
+        QVERIFY(!graph->isLive() && live->isEnabled());
+        QCOMPARE(graph->history().sweeps().size(), 120);
+        QCOMPARE(graph->history().maximum().at(37), -40.0f);
+        QCOMPARE(graph->history().activePercent(37), 50.0);
+        QCOMPARE(graph->history().latest().dbm.at(37), -40.0f);
+        QVERIFY(table->topLevelItem(5)->text(SweepView::MaximumColumn).contains(QStringLiteral("40")));
+        snapshot(&view, QStringLiteral("spectrum-looking-back"));
+        s.dbm[37] = -104;
+        graph->add(s, start + 601000);
+        QCOMPARE(graph->end(), start + 180000);
+        QCOMPARE(graph->history().sweeps().size(), 120);
+        QCOMPARE(graph->recording().entries().size(), 601);
+        live->click();
+        QVERIFY(graph->isLive() && !live->isEnabled());
+        QCOMPARE(graph->end(), start + 601000);
+
+        // With the keyboard, not beyond what there is, and with the mouse.
+        QTest::keyClick(navigator, Qt::Key_PageDown);
+        QCOMPARE(graph->end(), start + 481000);
+        QTest::keyClick(navigator, Qt::Key_Up);
+        QCOMPARE(graph->end(), start + 493000);
+        QTest::keyClick(navigator, Qt::Key_End);
+        QCOMPARE(graph->end(), start + 121000);
+        QTest::keyClick(navigator, Qt::Key_Home);
+        QVERIFY(graph->isLive());
+        QTest::mouseClick(navigator, Qt::LeftButton, {}, {navigator->width() - 20, navigator->height() / 2});
+        QVERIFY(!graph->isLive());
+        QVERIFY(graph->end() > start + 300000 && graph->end() < start + 450000);
+
+        // Another length, remembered; the end stays.
+        auto *threshold = view.findChild<QSpinBox *>(QStringLiteral("sweepThreshold"));
+        QVERIFY(threshold);
+        graph->setEnd(start + 180000);
+        const QString before = table->topLevelItem(5)->text(SweepView::ActiveColumn);
+        threshold->setValue(-105);
+        QVERIFY(table->topLevelItem(5)->text(SweepView::ActiveColumn).contains(QStringLiteral("100")));
+        QVERIFY(before != table->topLevelItem(5)->text(SweepView::ActiveColumn));
+        const qint64 end = graph->end();
+        span->setCurrentIndex(0);
+        Q_EMIT span->activated(0);
+        QCOMPARE(graph->end(), end);
+        QCOMPARE(graph->history().sweeps().size(), 30);
+        SweepView again;
+        QCOMPARE(again.graph()->span(), 30000);
+        QCOMPARE(again.findChild<QSpinBox *>(QStringLiteral("sweepThreshold"))->value(), -105);
+        view.clear();
+        QVERIFY(graph->isLive() && !live->isEnabled() && graph->recording().isEmpty());
+        KSharedConfig::openConfig()->deleteGroup(key);
+    }
+
+    void analyzerComparesWithSignalShapes()
+    {
+        KSharedConfig::openConfig()->deleteGroup(QStringLiteral("Spectrum"));
+        SweepView view;
+        view.resize(1000, 800);
+        view.show();
+        QVERIFY(QTest::qWaitForWindowExposed(&view));
+        auto *graph = view.graph();
+        auto *list = view.findChild<QListWidget *>(QStringLiteral("sweepShapes"));
+        auto *text = view.findChild<QLabel *>(QStringLiteral("sweepShapeText"));
+        auto *pages = view.findChild<QTabWidget *>(QStringLiteral("sweepPages"));
+        QVERIFY(list && text && pages);
+        pages->setCurrentIndex(3);
+        QCOMPARE(list->count(), SignalShapes::in(Band::Band24).size() + 1);
+        QVERIFY(graph->shape().outline.isEmpty());
+        const auto choose = [&](const QString &id) {
+            for (int i = 0; i < list->count(); ++i) {
+                if (list->item(i)->data(Qt::UserRole).toString() == id) {
+                    list->setCurrentRow(i);
+                }
+            }
+            return graph->shape().id == id;
+        };
+        const Sweep s{2400000, 1000000, QList<float>(95, -104)};
+        graph->add(s, 1000000);
+        QVERIFY(choose(QStringLiteral("zigbee")));
+        QVERIFY(text->text().contains(graph->shape().name));
+        QCOMPARE(graph->shapePosition(), QPointF(2425, -50));
+        QTest::keyClick(graph, Qt::Key_Right);
+        QTest::keyClick(graph, Qt::Key_Down);
+        QCOMPARE(graph->shapePosition(), QPointF(2426, -51));
+        QTest::mouseClick(graph, Qt::LeftButton, {}, {graph->width() / 2, 60});
+        QVERIFY(graph->shapePosition().x() > 2440 && graph->shapePosition().x() < 2460);
+        QVERIFY(choose(QStringLiteral("microwave")));
+        snapshot(&view, QStringLiteral("spectrum-shapes"));
+        // Bluetooth is always in the same place.
+        QVERIFY(choose(QStringLiteral("bluetooth")));
+        QTest::keyClick(graph, Qt::Key_Right);
+        QTest::keyClick(graph, Qt::Key_Up);
+        QCOMPARE(graph->shapePosition(), QPointF(2441, -49));
+        // Another band has other examples and starts without one.
+        view.setBand(Band::Band5);
+        QCOMPARE(list->count(), SignalShapes::in(Band::Band5).size() + 1);
+        QVERIFY(graph->shape().outline.isEmpty());
+        QVERIFY(choose(QStringLiteral("wifi-80")));
+        QVERIFY(choose(QString()));
+        QVERIFY(graph->shape().outline.isEmpty());
+    }
+
+    void analyzerKeepsOwnSignalShapes()
+    {
+        const QString folder = QStandardPaths::writableLocation(QStandardPaths::AppDataLocation);
+        const QString path = folder + QStringLiteral("/signal-shapes.json");
+        QFile::remove(path);
+        QFile::remove(path + QStringLiteral(".damaged"));
+        Sweep s{2400000, 1000000, QList<float>(95, -100)};
+        std::fill(s.dbm.begin() + 50, s.dbm.begin() + 56, -50.0f);
+        {
+            SweepView view;
+            view.resize(1100, 850);
+            view.show();
+            QVERIFY(QTest::qWaitForWindowExposed(&view));
+            auto *graph = view.graph();
+            graph->add(s, 1000000);
+            view.findChild<QTabWidget *>(QStringLiteral("sweepPages"))->setCurrentIndex(3);
+            auto *list = view.findChild<QListWidget *>(QStringLiteral("sweepShapes"));
+            auto *create = view.findChild<QPushButton *>(QStringLiteral("sweepNewShape"));
+            auto *remove = view.findChild<QPushButton *>(QStringLiteral("sweepDeleteShape"));
+            auto *save = view.findChild<QPushButton *>(QStringLiteral("sweepSaveShape"));
+            auto *cancel = view.findChild<QPushButton *>(QStringLiteral("sweepCancelShape"));
+            auto *name = view.findChild<QLineEdit *>(QStringLiteral("sweepShapeName"));
+            auto *from = view.findChild<QDoubleSpinBox *>(QStringLiteral("sweepShapeFrom"));
+            auto *to = view.findChild<QDoubleSpinBox *>(QStringLiteral("sweepShapeTo"));
+            QVERIFY(list && create && remove && save && cancel && name && from && to);
+            const int before = list->count();
+            QVERIFY(!remove->isVisible());
+            create->click();
+            QVERIFY(save->isVisible() && !save->isEnabled() && !list->isEnabled());
+            // Dragging in the graph fills in the frequencies.
+            const int y = 80;
+            QTest::mousePress(graph, Qt::LeftButton, {}, {graph->width() / 2, y});
+            QMouseEvent move(QEvent::MouseMove,
+                             QPointF(graph->width() / 2.0 + 150, y),
+                             graph->mapToGlobal(QPointF(graph->width() / 2.0 + 150, y)),
+                             Qt::NoButton,
+                             Qt::LeftButton,
+                             {});
+            QApplication::sendEvent(graph, &move);
+            QTest::mouseRelease(graph, Qt::LeftButton, {}, {graph->width() / 2 + 150, y});
+            QVERIFY(graph->rangeTo() > graph->rangeFrom() + 5);
+            QVERIFY(std::abs(from->value() - graph->rangeFrom()) < 0.1 && std::abs(to->value() - graph->rangeTo()) < 0.1);
+            // Nothing there: said, not saved.
+            from->setValue(2410);
+            to->setValue(2430);
+            name->setText(QStringLiteral("Camera"));
+            save->click();
+            QVERIFY(save->isVisible() && !QFile::exists(path));
+            from->setValue(2445);
+            to->setValue(2462);
+            QCOMPARE(graph->rangeFrom(), 2445.0);
+            snapshot(&view, QStringLiteral("spectrum-new-shape"));
+            save->click();
+            QVERIFY(!save->isVisible() && list->isEnabled());
+            QCOMPARE(list->count(), before + 1);
+            QCOMPARE(graph->shape().name, QStringLiteral("Camera"));
+            QVERIFY(remove->isVisible());
+            create->click();
+            cancel->click();
+            QCOMPARE(list->count(), before + 1);
+        }
+        // Kept, only for its own band, and deleted after confirmation.
+        {
+            SweepView view;
+            view.show();
+            auto *list = view.findChild<QListWidget *>(QStringLiteral("sweepShapes"));
+            view.setBand(Band::Band5);
+            QCOMPARE(list->count(), SignalShapes::in(Band::Band5).size() + 1);
+            view.setBand(Band::Band24);
+            QCOMPARE(list->item(1)->text(), QStringLiteral("Camera"));
+            list->setCurrentRow(1);
+            for (const bool confirm : {false, true}) {
+                answerNextDialog(confirm ? KStandardGuiItem::del().text() : KStandardGuiItem::cancel().text());
+                view.findChild<QPushButton *>(QStringLiteral("sweepDeleteShape"))->click();
+                QCOMPARE(list->count(), SignalShapes::in(Band::Band24).size() + (confirm ? 1 : 2));
+            }
+        }
+        // A damaged file is set aside, not overwritten.
+        QFile file(path);
+        QVERIFY(file.open(QIODevice::WriteOnly));
+        file.write("damaged");
+        file.close();
+        SweepView view;
+        QCOMPARE(view.findChild<QListWidget *>(QStringLiteral("sweepShapes"))->count(), SignalShapes::in(Band::Band24).size() + 1);
+        QVERIFY(!QFile::exists(path) && QFile::exists(path + QStringLiteral(".damaged")));
+        QFile::remove(path + QStringLiteral(".damaged"));
+    }
+
+    void analyzerDrawsTheChosenNetworks()
+    {
+        const auto network = [](const char *bssid, const char *ssid, int channel, int mhz, double dbm) {
+            BssInfo b;
+            b.bssid = QLatin1StringView(bssid);
+            b.ssid = QLatin1StringView(ssid);
+            b.channel = channel;
+            b.freqMhz = mhz;
+            b.signalDbm = dbm;
+            return b;
+        };
+        const auto first = network("00:00:5e:00:53:01", "Example", 1, 2412, -50);
+        const auto second = network("00:00:5e:00:53:02", "Guest", 6, 2437, -60);
+        const auto third = network("00:00:5e:00:53:03", "", 11, 2462, -70);
+        const auto other = network("00:00:5e:00:53:04", "Example", 36, 5180, -55);
+        SweepView view;
+        view.resize(1000, 800);
+        view.show();
+        QVERIFY(QTest::qWaitForWindowExposed(&view));
+        view.findChild<QTabWidget *>(QStringLiteral("sweepPages"))->setCurrentIndex(2);
+        auto *table = view.findChild<QTreeWidget *>(QStringLiteral("sweepNetworks"));
+        auto *filter = view.findChild<QLineEdit *>(QStringLiteral("sweepNetworkFilter"));
+        auto *all = view.findChild<QToolButton *>(QStringLiteral("sweepNetworksAll"));
+        auto *none = view.findChild<QToolButton *>(QStringLiteral("sweepNetworksNone"));
+        QVERIFY(table && filter && all && none);
+        const auto drawn = [&] {
+            QStringList names;
+            for (const auto &b : view.graph()->networks()) {
+                names << b.bssid.right(2);
+            }
+            names.sort();
+            return names.join(u' ');
+        };
+        view.setNetworks({first, second, other});
+        QCOMPARE(table->topLevelItemCount(), 2); // of this band
+        QCOMPARE(drawn(), QStringLiteral("01 02 04"));
+        // The strongest first; not that one.
+        table->topLevelItem(0)->setCheckState(0, Qt::Unchecked);
+        QCOMPARE(drawn(), QStringLiteral("02 04"));
+        // The choice survives a scan, and a new network appears.
+        view.setNetworks({first, second, third, other});
+        QCOMPARE(drawn(), QStringLiteral("02 03 04"));
+        QCOMPARE(table->topLevelItem(0)->checkState(0), Qt::Unchecked);
+        // None: a new one stays away too. With a search only what it found.
+        none->click();
+        QCOMPARE(drawn(), QString());
+        view.setNetworks({first, second, third, network("00:00:5e:00:53:05", "New", 1, 2412, -40)});
+        QCOMPARE(drawn(), QString());
+        filter->setText(QStringLiteral("gue"));
+        QCOMPARE(table->topLevelItemCount(), 1);
+        all->click();
+        filter->clear();
+        QCOMPARE(table->topLevelItemCount(), 4);
+        QCOMPARE(drawn(), QStringLiteral("02"));
+        snapshot(&view, QStringLiteral("spectrum-networks"));
+        all->click();
+        QCOMPARE(drawn(), QStringLiteral("01 02 03 05"));
     }
 
     void drawnViewsDescribeTheirValues()

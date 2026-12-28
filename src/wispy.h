@@ -14,9 +14,9 @@ struct Sweep {
     int resolutionHz = 0;
     QList<float> dbm;
 
-    double mhzAt(qsizetype i) const
+    double mhzAt(double i) const
     {
-        return (startKhz + double(i) * resolutionHz / 1000) / 1000;
+        return (startKhz + i * resolutionHz / 1000) / 1000;
     }
 };
 Q_DECLARE_METATYPE(Sweep)

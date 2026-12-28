@@ -63,8 +63,10 @@ Het kantoor, de netwerken en alle meetwaarden in deze afbeeldingen zijn fictief.
 - Hoeveel van de tijd elk kanaal echt bezet is, met het verloop over de laatste scans eronder.
 - Wijst op drukte die niet als wifi is te herkennen en op een hoge ruisvloer: mogelijke storing door andere apparaten.
 - Gebruikt de metingen van je adapter als de Linux-driver die doorgeeft, en anders de drukte die access points zelf melden.
-- Met een Wi-Spy (USB-spectrumanalyzer van MetaGeek) het echte spectrum, live: huidig, gemiddeld en maximaal
-  signaal, het verloop in de tijd en de gevonden netwerken eroverheen.
+- Met een Wi-Spy (USB-spectrumanalyzer van MetaGeek) het echte spectrum, live: hoeveel van de tijd elk signaal
+  aanwezig is, huidig, gemiddeld en maximaal signaal, en de netwerken die je kiest eroverheen.
+- Tot een uur terugkijken terwijl het meten doorgaat, en de bezetting per frequentie vanaf een eigen drempel.
+- Signalen vergelijken met voorbeelden van bekende zenders, of met vormen die je zelf uit een meting maakt.
 
 **Tijdgrafiek**
 - Het signaal van elk access point in een band over de laatste minuten tot een uur, een lijn per access point.
@@ -158,10 +160,13 @@ gewoon weer open.
 
 ## Wat er nieuw is
 
+**[1.4.0](https://github.com/rene-timmermans/SignalSquirrel/releases/tag/v1.4.0)** Het live spectrum van een Wi-Spy toont met kleuren hoeveel van de tijd een signaal aanwezig is. Je
+kijkt tot een uur terug terwijl het meten doorgaat, ziet de bezetting per frequentie en vergelijkt signalen
+met voorbeelden van bekende zenders of met eigen vormen. Getest met een echte Wi-Spy DBx3.
+
 **[1.3.0](https://github.com/rene-timmermans/SignalSquirrel/releases/tag/v1.3.0)** Laad een plattegrond rechtstreeks uit een pdf-bestand; bij meer pagina's kies je de
 juiste uit een venster met voorbeelden. De nieuwe pagina Spectrum laat zien hoeveel van de tijd elk kanaal
-bezet is en wijst op mogelijke storing. Met een Wi-Spy zie je het echte spectrum; dat is nog niet met een
-echt apparaat getest.
+bezet is en wijst op mogelijke storing. Met een Wi-Spy zie je het echte spectrum.
 
 **[1.2.0](https://github.com/rene-timmermans/SignalSquirrel/releases/tag/v1.2.0)** Metingen van verschillende plekken blijven gescheiden: het uur Tijdgrafiek dat met een survey is
 opgeslagen, loopt niet meer door nieuwe scans heen, en Nieuw en Openen beginnen met een lege grafiek. Een
@@ -180,12 +185,6 @@ een uur waarschuwt de pagina, en voor een survey raadt hij je eigen LibreSpeed-s
 werkt met het toetsenbord en een schermlezer leest de grafieken voor. De Tijdgrafiek gaat mee met een
 survey, en de geschiedenis van de snelheidstest kun je als CSV exporteren. Bij de eerste start opent een
 voorbeeldsurvey van een verzonnen kantoor, zodat je meteen ziet hoe het werkt.
-
-**[0.5.1](https://github.com/rene-timmermans/SignalSquirrel/releases/tag/v0.5.1)** Een robuustere snelheidstest en tijdgrafiek. De snelheidstest verstuurt hoogstens ongeveer 300 MB per test, leest niet meer onbeperkt wat
-een server terugstuurt, weigert compressie en doorverwijzingen en meldt een mislukte verbinding als
-fout in plaats van een te lage uitslag. Tijdens de test wordt niet gescand, en *Via* toont de interface
-richting de testserver. De tijdgrafiek blijft vlot bij heel veel access points en verspringt niet meer
-als de klok wordt verzet. *Info over SignalSquirrel* is een eenvoudig venster, zoals in de zusterprogramma's.
 
 Alle versies staan bij de [releases](https://github.com/rene-timmermans/SignalSquirrel/releases).
 

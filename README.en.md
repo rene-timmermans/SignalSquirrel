@@ -62,8 +62,10 @@ The office, networks and measurements in these screenshots are fictional.
 - How much of the time every channel is really busy, with the course over the latest scans below it.
 - Points out load that is not recognised as Wi-Fi and a high noise floor: possible interference from other devices.
 - Uses the measurements of your adapter when the Linux driver provides them, and otherwise the load access points report.
-- With a Wi-Spy (MetaGeek's USB spectrum analyser) the real spectrum, live: current, average and maximum signal,
-  the course over time and the networks that were found drawn over it.
+- With a Wi-Spy (MetaGeek's USB spectrum analyser) the real spectrum, live: how much of the time every
+  signal is there, current, average and maximum signal, and the networks you choose drawn over it.
+- Look back up to an hour while measuring goes on, and see the utilization per frequency from your own threshold.
+- Compare signals with examples of well-known transmitters, or with shapes you make from a measurement yourself.
 
 **Time Graph**
 - The signal of every access point in a band over the last minutes up to an hour, one line per access point.
@@ -155,10 +157,13 @@ including the menus, dialogs and the handbook, uses the new language. Your open 
 
 ## What's new
 
+**[1.4.0](https://github.com/rene-timmermans/SignalSquirrel/releases/tag/v1.4.0)** The live spectrum of a Wi-Spy shows in colours how much of the time a signal is there. You look back
+up to an hour while measuring goes on, see the utilization per frequency, and compare signals with examples
+of well-known transmitters or with shapes of your own. Tested with a real Wi-Spy DBx3.
+
 **[1.3.0](https://github.com/rene-timmermans/SignalSquirrel/releases/tag/v1.3.0)** Load a floor plan straight from a PDF file; when it has more pages, you choose the
 right one from a window with previews. The new Spectrum page shows how much of the time every channel is
-busy and points out possible interference. With a Wi-Spy you see the real spectrum; that has not been
-tested with a real device yet.
+busy and points out possible interference. With a Wi-Spy you see the real spectrum.
 
 **[1.2.0](https://github.com/rene-timmermans/SignalSquirrel/releases/tag/v1.2.0)** Measurements of different places stay apart: the hour of Time Graph saved with a survey no longer
 mixes with new scans, and New and Open start with an empty graph. A very large floor plan is scaled down,
@@ -176,12 +181,6 @@ page warns, and for a site survey it recommends your own LibreSpeed server. Ever
 keyboard and the graphs are read out by a screen reader. The Time Graph is saved with a survey, and
 the speed test history can be exported as CSV. A first start opens an example survey of a made-up
 office, so you see at once how it works.
-
-**[0.5.1](https://github.com/rene-timmermans/SignalSquirrel/releases/tag/v0.5.1)** A sturdier speed test and time graph. The speed test transfers at most about 300 MB per test, no longer reads without limit what a
-server sends back, refuses compression and redirects, and reports a failed connection as an error
-instead of a result that is too low. No scans run during the test, and *Via* shows the interface
-towards the test server. The time graph stays fast with very many access points and no longer jumps
-when the clock is changed. *About SignalSquirrel* is a plain window like in the sister applications.
 
 All versions are listed under [releases](https://github.com/rene-timmermans/SignalSquirrel/releases).
 

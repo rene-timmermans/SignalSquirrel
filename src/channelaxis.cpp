@@ -6,7 +6,6 @@
 #include <QPainter>
 
 #include <algorithm>
-#include <array>
 
 double ChannelAxis::xFor(double mhz, Band band, const QRectF &plot)
 {
@@ -32,17 +31,25 @@ void ChannelAxis::paint(QPainter &p, Band band, const QRectF &plot, const QColor
     }
 }
 
-QColor ChannelAxis::heat(double percent)
+QColor ChannelAxis::gradient(const QList<QColor> &stops, double position)
 {
-    static const std::array<QColor, 5> stops{QColor(0x1b, 0x2a, 0x49),
-                                             QColor(0x1f, 0x78, 0xb4),
-                                             QColor(0x2e, 0xcc, 0x71),
-                                             QColor(0xf1, 0xc4, 0x0f),
-                                             QColor(0xe7, 0x4c, 0x3c)};
-    const double position = std::clamp(percent, 0.0, 100.0) / 100 * double(stops.size() - 1);
-    const auto index = std::min(size_t(position), stops.size() - 2);
-    const double t = position - double(index);
+    if (stops.size() < 2) {
+        return stops.value(0);
+    }
+    const double at = std::clamp(position, 0.0, 1.0) * double(stops.size() - 1);
+    const auto index = std::min(qsizetype(at), stops.size() - 2);
+    const double t = at - double(index);
     const QColor &a = stops.at(index);
     const QColor &b = stops.at(index + 1);
     return QColor(qRound(a.red() + t * (b.red() - a.red())), qRound(a.green() + t * (b.green() - a.green())), qRound(a.blue() + t * (b.blue() - a.blue())));
+}
+
+QColor ChannelAxis::heat(double percent)
+{
+    static const QList<QColor> stops{QColor(0x1b, 0x2a, 0x49),
+                                     QColor(0x1f, 0x78, 0xb4),
+                                     QColor(0x2e, 0xcc, 0x71),
+                                     QColor(0xf1, 0xc4, 0x0f),
+                                     QColor(0xe7, 0x4c, 0x3c)};
+    return gradient(stops, percent / 100);
 }
