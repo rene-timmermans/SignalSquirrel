@@ -37,8 +37,8 @@
       <image type="source" width="1472" height="920">https://raw.githubusercontent.com/rene-timmermans/SignalSquirrel/main/docs/screenshots/channels.png</image>
     </screenshot>
     <screenshot>
-      <caption>Spectrum shows channel load and possible interference</caption>
-      <caption xml:lang="nl">Spectrum toont de kanaalbezetting en mogelijke storing</caption>
+      <caption>Live spectrum with a Wi-Spy: who uses the air, and how much of the time</caption>
+      <caption xml:lang="nl">Live spectrum met een Wi-Spy: wat de lucht gebruikt, en hoeveel van de tijd</caption>
       <image type="source" width="1472" height="920">https://raw.githubusercontent.com/rene-timmermans/SignalSquirrel/main/docs/screenshots/spectrum.png</image>
     </screenshot>
     <screenshot>
