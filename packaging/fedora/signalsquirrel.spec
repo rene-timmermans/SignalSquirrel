@@ -3,7 +3,7 @@
 %{!?test_evidence_dir:%global test_evidence_dir %{_builddir}/%{name}-%{version}}
 
 Name:           signalsquirrel
-Version:        1.3.0
+Version:        1.4.0
 Release:        1%{?dist}
 Summary:        Wi-Fi site survey, heatmaps and 802.11k/v/r roaming diagnostics
 License:        GPL-3.0-or-later
@@ -78,6 +78,8 @@ cp "%{__cmake_builddir}/Testing/Temporary/LastTest.log" %{test_evidence_dir}/tes
 %{_datadir}/icons/hicolor/*/apps/com.infodatek.signalsquirrel.png
 
 %changelog
+* Mon Dec 28 2026 René Timmermans <rene.timmermans@gmail.com> - 1.4.0-1
+- Wi-Spy spectrum with density, looking back in time, utilization and signal shapes
 * Wed Dec 23 2026 René Timmermans <rene.timmermans@gmail.com> - 1.3.0-1
 - PDF files as floor plan; Spectrum page with channel load and Wi-Spy support
 * Wed Dec 23 2026 René Timmermans <rene.timmermans@gmail.com> - 1.2.0-1

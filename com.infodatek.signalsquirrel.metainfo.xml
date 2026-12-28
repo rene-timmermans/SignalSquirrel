@@ -49,6 +49,18 @@
   </screenshots>
   <launchable type="desktop-id">com.infodatek.signalsquirrel.desktop</launchable>
   <releases>
+    <release version="1.4.0" date="2026-12-28">
+      <description>
+        <p>The live spectrum of a Wi-Spy shows what is really going on, now and in the past hour.</p>
+        <ul>
+          <li>Density colours show how much of the time a signal is there</li>
+          <li>Look back at any moment of the past hour while measuring goes on</li>
+          <li>Utilization per frequency, with a threshold you set yourself</li>
+          <li>Compare signals with examples of well-known devices, or with shapes of your own</li>
+          <li>Choose which networks are drawn, and Wi-Fi or Zigbee channels on the axis</li>
+        </ul>
+      </description>
+    </release>
     <release version="1.3.0" date="2026-12-23">
       <description>
         <p>Floor plans straight from a PDF file, and a Spectrum page that shows how busy the air really is.</p>
