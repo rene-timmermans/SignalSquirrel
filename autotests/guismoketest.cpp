@@ -221,6 +221,64 @@ private:
         timer->start();
     }
 
+    // Four minutes in 2.4 GHz that never happened: access points on channels 1,
+    // 6 and 11 that send in short bursts, and Bluetooth all over the band.
+    static void addOfficeSweeps(SweepGraph *graph, qint64 endMs)
+    {
+        QRandomGenerator random(713);
+        const struct {
+            double mhz;
+            double dbm;
+            double bursts; // chance that one starts, per step
+        } radios[] = {{2412, -66, 0.09}, {2437, -52, 0.10}, {2462, -68, 0.08}};
+        constexpr int StepMs = 550;
+        constexpr int Sweeps = 4 * 60 * 1000 / StepMs;
+        for (int t = 0; t < Sweeps; ++t) {
+            Sweep s{2400000, 333300, QList<float>(285)};
+            for (float &dbm : s.dbm) {
+                dbm = float(-106 + random.bounded(5.0));
+            }
+            const auto raise = [&s](qsizetype i, double dbm) {
+                if (i >= 0 && i < s.dbm.size()) {
+                    s.dbm[i] = std::max(s.dbm.at(i), float(dbm));
+                }
+            };
+            for (const auto &radio : radios) {
+                int left = 0;
+                double level = 0;
+                for (qsizetype i = 0; i < s.dbm.size(); ++i) {
+                    const double away = std::abs(s.mhzAt(double(i)) - radio.mhz) / 10;
+                    if (left == 0 && random.bounded(1.0) < radio.bursts) {
+                        left = 1 + random.bounded(4);
+                        level = radio.dbm - 38 * std::pow(random.bounded(1.0), 0.8);
+                    }
+                    if (left > 0) {
+                        --left;
+                        if (away < 1) {
+                            raise(i, level - 16 * away * away - random.bounded(4.0));
+                        }
+                    }
+                }
+            }
+            // Beacons on channel 6 come round a little later in every sweep.
+            for (int wave = 0; wave < 2; ++wave) {
+                const double mhz = 2429 + std::fmod(t * 0.62 + wave * 8.5, 17.0);
+                const auto at = qsizetype((mhz - 2400) / 0.3333);
+                for (int i = 0; i < 6; ++i) {
+                    const double away = (s.mhzAt(double(at + i)) - 2437) / 10;
+                    raise(at + i, -57 - 22 * away * away - random.bounded(6.0));
+                }
+            }
+            for (int hop = 3 + random.bounded(7); hop > 0; --hop) {
+                const int at = 6 + 3 * random.bounded(79);
+                const double dbm = -44 - 50 * std::sqrt(random.bounded(1.0));
+                raise(at, dbm);
+                raise(at + 1, dbm - random.bounded(12.0));
+            }
+            graph->add(s, endMs - qint64(Sweeps - 1 - t) * StepMs);
+        }
+    }
+
     MainWindow *fakeWindow()
     {
         MainWindow::Backend backend;
@@ -1081,38 +1139,36 @@ private Q_SLOTS:
                 auto *view = window->findChild<SpectrumView *>();
                 QVERIFY(view);
                 auto *band = view->findChild<QComboBox *>(QStringLiteral("spectrumBand"));
-                auto *split = view->findChild<QSplitter *>();
-                auto *table = view->findChild<QTreeWidget *>(QStringLiteral("spectrumTable"));
-                QVERIFY(band && split && table);
+                auto *graph = view->findChild<SweepGraph *>();
+                auto *look = view->findChild<QTimer *>(QStringLiteral("spectrumDevices"));
+                auto *sweeps = view->findChild<SweepView *>();
+                QVERIFY(band && graph && look && sweeps);
                 band->setCurrentIndex(band->findData(int(Band::Band24)));
                 Q_EMIT band->activated(band->currentIndex());
-                split->setSizes({490, 205});
-                table->sortByColumn(SpectrumView::LoadColumn, Qt::DescendingOrder);
-                view->clear();
-                // Simulate two bursts of interference centred on channel 9.
-                QRandomGenerator prng(713);
-                const int levels[] = {41, 28, 12, 8, 18, 60, 42, 19, 10, 15, 23, 12, 6};
-                quint64 busy[14] = {}, rx[14] = {};
-                for (int t = 0; t < 60; ++t) {
-                    QList<ChannelSurvey> readings;
-                    for (int c = 1; c <= 13; ++c) {
-                        ChannelSurvey value;
-                        const int wifi = std::max(3, levels[c - 1] + prng.bounded(13) - 6 + int(6 * std::cos(t * 0.27 + c)));
-                        int other = prng.bounded(7) + 1;
-                        if (c >= 8 && c <= 10 && (t > 43 || (t > 14 && t < 25))) {
-                            other += (c == 9 ? 61 : 17);
-                        }
-                        value.freqMhz = 2407 + 5 * c;
-                        value.noiseDbm = c == 9 && other > 50 ? -74 : -96 + prng.bounded(5);
-                        value.timeMs = 1000 * (t + 1);
-                        busy[c] += (wifi + other) * 10;
-                        value.busyMs = busy[c];
-                        rx[c] += wifi * 10;
-                        value.rxMs = rx[c];
-                        readings << value;
-                    }
-                    view->addScan(readings, m_scanner->results, 2000 * t);
-                }
+                // The device itself says nothing, the measurements are made up below.
+                m_analyzer.state->silent = true;
+                m_analyzer.devices = {WiSpy::Device{QStringLiteral("one"), 0x1dd5, 0x5002}};
+                look->setInterval(20);
+                QTRY_VERIFY(graph->isVisible());
+                // A name or two per channel keeps the graph readable.
+                QList<BssInfo> networks = m_scanner->results;
+                networks.removeIf([](const BssInfo &b) {
+                    return b.ssid.isEmpty() || b.ssid == QLatin1String("Printer-Direct") || (b.ssid == QLatin1String("Office Guest")) != (b.channel == 11);
+                });
+                view->addScan({}, networks, now);
+                addOfficeSweeps(graph, QDateTime::currentMSecsSinceEpoch());
+                sweeps->refreshTable();
+                // Density over half a minute, with the utilization below it.
+                graph->setSpan(30000);
+                auto *current = view->findChild<QToolButton *>(QStringLiteral("sweepCurrent"));
+                auto *span = view->findChild<QComboBox *>(QStringLiteral("sweepSpan"));
+                auto *threshold = view->findChild<QSpinBox *>(QStringLiteral("sweepThreshold"));
+                auto *pages = sweeps->findChild<QTabWidget *>();
+                QVERIFY(current && span && threshold && pages);
+                current->setChecked(false);
+                span->setCurrentIndex(span->findData(30)); // seconds
+                threshold->setValue(-100);
+                pages->setCurrentIndex(1);
             }
             QTest::qWait(200);
             if (qstrcmp(shot.file, "channels") == 0) {
@@ -1125,7 +1181,10 @@ private Q_SLOTS:
             QVERIFY(!window->grab().isNull());
             snapshot(window, QString::fromLatin1(shot.file));
         }
-        // Leave the settings as the other cases expect them.
+        // Leave the settings and the devices as the other cases expect them.
+        m_analyzer.devices.clear();
+        m_analyzer.state->silent = false;
+        KSharedConfig::openConfig()->deleteGroup(QStringLiteral("Spectrum"));
         url->clear();
         kind->setCurrentIndex(kind->findData(int(SpeedTestServer::Cloudflare)));
         state.writeEntry("History", previousHistory);
